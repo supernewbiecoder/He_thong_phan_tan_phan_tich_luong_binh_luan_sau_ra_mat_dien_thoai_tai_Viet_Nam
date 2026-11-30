@@ -1,6 +1,6 @@
 # Kế hoạch dự án
 
-> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-12-01.
 
 Đây là chỗ duy nhất ghi tiến độ của dự án. Trưởng nhóm cập nhật mục 1–3 mỗi tuần. Ai mở PR thì sửa dòng công việc của mình ở mục 4 trong cùng PR đó. Luật chi tiết của từng phần không nằm ở đây, mà ở đặc tả của phần đó ([mục lục tài liệu](../README.md)).
 
@@ -10,9 +10,9 @@
 
 Nhóm đã có dữ liệu bản v4: 473.786 bình luận YouTube, kèm SHA-256 để ai cũng kiểm được mình đang dùng đúng bản ([đặc tả thu thập mục 7](../1-thu-thap/dac-ta.md#7-phiên-bản-dữ-liệu)). Bộ nhãn đã chốt ngày 26/11, kèm [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
 
-Code đã chạy được cả chuỗi: tiền xử lý, gán nhãn bằng luật từ khóa tạm thời (`rule-v1.1`), trả lời Q1–Q5, nạp MongoDB, dashboard. Toàn bộ test qua (30/11). Ngoài git, nhóm đã cho Gemini gán nhãn khoảng 400 nghìn bình luận.
+Code đã chạy được cả chuỗi: tiền xử lý, gán nhãn bằng luật từ khóa tạm thời (`rule-v1.1`), trả lời Q1–Q5, nạp MongoDB, dashboard. Toàn bộ test qua. Ngày 01/12 đã chạy tiền xử lý trên v4, ra file chung cho cả nhóm ([đặc tả tầng 2 mục 6](../2-tien-xu-ly/dac-ta.md#6-phiên-bản)), và đã chia video thành phần train và phần test (`data/labels/split.json`). Ngoài git, nhóm đã cho Gemini gán nhãn khoảng 400 nghìn bình luận.
 
-Những thứ còn thiếu: chưa chạy tiền xử lý trên v4 để cả nhóm dùng chung một file; chưa chia video thành phần huấn luyện và phần kiểm tra; chưa ai gán tay tập test; chưa có mô hình theo bộ nhãn mới. Vì luật từ khóa chưa được đo, mọi con số hiện có đều là **số liệu minh họa**.
+Những thứ còn thiếu: nhãn Gemini chưa có hồ sơ, chưa kiểm; chưa ai gán tay tập test; chưa có mô hình theo bộ nhãn mới. Vì luật từ khóa chưa được đo, mọi con số hiện có đều là **số liệu minh họa**.
 
 ### Ngày 30/11 nhóm đổi hướng thế nào, vì sao
 
@@ -30,7 +30,7 @@ Các việc nối nhau thành một chuỗi, chậm một việc là chậm cả
 2. Muốn lấy mẫu cho tập test thì phải chia video thành phần train và phần test trước, để không bình luận nào của video test lọt vào dữ liệu huấn luyện.
 3. Muốn chia video và lấy mẫu thì phải có file tiền xử lý chạy trên v4.
 
-Vì vậy ba việc phải làm ngay là: chạy tiền xử lý trên v4 (1.1), chia video (1.2), và kiểm nhãn Gemini (1.3).
+Bước 3 và việc chia video đã xong ngày 01/12 (1.1, 1.2). Việc phải làm ngay bây giờ là kiểm nhãn Gemini (1.3) và viết code lấy mẫu người gán (2.2), để cả nhóm bắt đầu đợt hiệu chỉnh.
 
 ### Rủi ro
 
@@ -58,8 +58,8 @@ Chuẩn bị mọi thứ mà tập test và mô hình cần. Không cần nhãn 
 
 | # | Việc | Ai | Xong khi |
 |---|---|---|---|
-| 1.1 | Chạy tiền xử lý trên v4 (`python -m src.run --den suy_luan`), phát hành một file chung kèm SHA-256, điền số vào [báo cáo tầng 2](../2-tien-xu-ly/bao-cao.md) (CV6) | ___ | Cả nhóm dùng chung một file đã ghi phiên bản |
-| 1.2 | Chia video thành train và test theo `video_id`, khoảng 20–25% số video vào test, ghi `data/labels/split.json` (CV7) | ___ | Không video nào nằm ở cả hai phần |
+| 1.1 | Chạy tiền xử lý trên v4 (`python -m src.run --den suy_luan`), phát hành một file chung kèm SHA-256, điền số vào [báo cáo tầng 2](../2-tien-xu-ly/bao-cao.md) (CV6) | Trưởng nhóm (Claude chạy) | Xong 01/12. Còn: đưa file lên kho chung của nhóm; chạy notebook để điền nốt báo cáo |
+| 1.2 | Chia video thành train và test theo `video_id`, khoảng 20–25% số video vào test, ghi `data/labels/split.json` (CV7) | Trưởng nhóm (Claude viết code) | Xong 01/12: 940 video test, 20% số bình luận |
 | 1.3 | Lập hồ sơ lần gán Gemini (model, prompt, bản hướng dẫn đã dùng, ngày); đưa nhãn về định dạng chung; đếm dòng lỗi ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) (CV1) | ___ | Biết bao nhiêu nhãn dùng được, lỗi loại gì |
 
 ### GĐ2. Tập test người gán
@@ -111,7 +111,7 @@ Theo [AGENTS.md](../../AGENTS.md), không ai (kể cả trợ lý AI) được t
 | 10 | **Môn có bắt buộc phần hệ thống phân tán (Kafka, Spark streaming) không** (cần ngay) | Tên đề tài có chữ "hệ thống phân tán", "luồng". Hiện mới có Kafka 1 máy để thử |
 | 11 | **Ai nhận việc nào** (cần ngay) | Cột "Ai" ở mục 2 gần như trống |
 | 5 | Phân tích bao nhiêu dòng máy, đặt lại Q1–Q6 thế nào (thay cho bộ 4 máy, đã bỏ ngày 26/11) | Quyết sau khi xong ABSA. Ảnh hưởng `muc-tieu.md`, code phân tích, dashboard |
-| 2 | Bình luận không nêu tên máy: lấy máy của video, hay bỏ trống | Hơn một nửa bình luận rơi vào trường hợp này, nên nó quyết định Q3, Q4 có đủ dữ liệu không. Chờ đo ở CV10 |
+| 2 | Bình luận không nêu tên máy: lấy máy của video, hay bỏ trống | Hơn một nửa bình luận rơi vào trường hợp này. Khi chạy luật mốc trên v4 (01/12, số liệu minh họa), 238.401 trên 307.557 nhận xét (77,5%) chỉ biết máy nhờ đoán theo video. Bỏ bước này thì Q1–Q5 mất khoảng ba phần tư dữ liệu; giữ thì phải đo đoán đúng bao nhiêu. Chờ đo ở CV10 |
 | 1 | Có lấy bình luận 7 ngày trước ra mắt không | Crawler hiện bắt đầu từ ngày ra mắt; muốn có thì phải sửa crawler và crawl lại |
 | 3 | Có bỏ `author_name` khỏi file dữ liệu chia sẻ không | Tên hiển thị là dữ liệu cá nhân, README hứa không lưu |
 | 8 | Tiếp tục crawl bằng 2 khóa API ở 2 project, hay về 1 khóa và xin tăng hạn mức | Chính sách YouTube không cho mở nhiều project để tăng hạn mức ([hướng dẫn crawl 2 máy](../1-thu-thap/huong-dan-crawl-2-may.md)) |
@@ -136,8 +136,8 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 | 3 | Cơ sở dữ liệu | ✅ ⚠️ | MongoDB 8 collection, script tạo, nạp, kiểm (Việt, 07/11; Nguyễn Lê Quân sửa 26/11) | Chưa nạp bảng `videos` |
 | 4 | Contract dữ liệu | ✅ | `aspect-mention` v3, `comment-event` v3 | `author_name` (quyết định 3) |
 | 5 | Dữ liệu ngoài | ⚠️ | Chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (phudatdam, 09/11; sửa 26/11) | Ưu tiên thấp, chỉ để thử nghiệm |
-| 6 | Tiền xử lý | ⚠️ | Đủ bước, có test, đặc tả, báo cáo (trưởng nhóm, 16–20/11) | Chưa chạy trên v4 (việc 1.1) |
-| 7 | Khung đánh giá | ❌ | | Chưa có `split.json`, `evaluate.py` |
+| 6 | Tiền xử lý | ✅ ⚠️ | Đủ bước, có test, đặc tả, báo cáo (trưởng nhóm, 16–20/11). Đã chạy trên v4 ngày 01/12, file chung SHA-256 `ecdb9cdb…3efe` | File chưa đưa lên kho chung; báo cáo còn ô chờ notebook; 8 quyết định ở đặc tả tầng 2 mục 7 |
+| 7 | Khung đánh giá | ⚠️ | Chia video: `src/models/split.py` + test; `data/labels/split.json` trên v4 (01/12): 940 video, 94.753 bình luận ở phần test | Chưa có `evaluate.py` |
 | 8 | Mô hình khía cạnh | ❌ | Bản cũ đã gỡ khỏi `main`; nhánh `xhquan/cong-viec-8` theo bộ nhãn cũ, không merge | Làm lại, chung một mô hình ABSA với CV9 |
 | 9 | Mô hình cảm xúc | ❌ | Bản cũ đã gỡ; nhánh `kien/cong-viec-9` không merge | Như CV8 |
 | 10 | Máy được nhắc | ⚠️ | Luật mốc nhận tên máy (trưởng nhóm, 20/11) | Chưa đo, chưa nhận câu so sánh. Làm sau ABSA |
@@ -146,7 +146,7 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 | 13 | Dashboard | ✅ ⚠️ | API và dashboard 4 tab đọc MongoDB (Nguyễn Lê Quân, 17/11, sửa 26/11) | Số trên dashboard là số liệu minh họa |
 | 14 | Báo cáo | ⚠️ | Báo cáo tầng 2, báo cáo khám phá nhãn | Báo cáo tầng 2 còn thiếu số; chưa có báo cáo tổng |
 | 15 | Nguồn ngoài YouTube | ❌ | | |
-| — | Chuỗi chạy theo lô | ✅ ⚠️ | `python -m src.run` (trưởng nhóm, 20/11) | Chưa chạy trên v4 |
+| — | Chuỗi chạy theo lô | ✅ ⚠️ | `python -m src.run` (trưởng nhóm, 20/11). Đã chạy tới bước suy luận trên v4 (01/12) | Bước phân tích và nạp DB chưa chạy trên v4: bộ máy trong `config/analysis.yaml` còn là bộ cũ (quyết định 5) |
 | — | Crawler | ✅ ⚠️ | Code, config, dữ liệu v4 | Quyết định 1, 8 |
 
 ## 5. Ai làm gì

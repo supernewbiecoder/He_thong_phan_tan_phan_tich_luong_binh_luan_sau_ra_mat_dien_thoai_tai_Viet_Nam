@@ -83,6 +83,18 @@ Khung chung cho mọi mô hình là Công việc 7:
   - mọi điểm có khoảng tin cậy, tính bằng cách rút lại theo video;
   - kèm 20–30 ví dụ đoán sai, chia theo nguyên nhân (phủ định, mỉa mai, so sánh, reply).
 
+### Cách chia video
+
+Code: `src/models/split.py` (lệnh `python -m src.models.split`), test ở `tests/test_models_split.py`, phiên bản luật là hằng `SPLIT_VERSION`.
+
+Mỗi video nằm trọn ở một phía. Việc chia làm riêng trong từng nhóm video cùng máy (trường `model` của video; video so sánh nhiều máy như `ip15prm|s24u` là một nhóm riêng), để dòng máy nào cũng có video ở phần test. Trong mỗi nhóm, xếp video từ nhiều bình luận tới ít, rồi cứ 5 video lấy 1 video vào test. Video đầu tiên được lấy là một trong 5 video đầu danh sách, chọn ngẫu nhiên bằng seed cố định. Lấy cách quãng trên danh sách đã xếp như vậy thì phần test có cả video lớn lẫn video nhỏ, nên tỷ lệ bình luận ở phần test cũng gần 20%, không bị lệch vì vài video tặng quà rất đông. Nhóm có ít hơn 5 video có thể không có video nào ở phần test.
+
+Thông số: seed `20261201`, tỷ lệ test 20%. Kế hoạch cho phép 20–25%; chọn 20% vì tập test chỉ cần khoảng 1.000 bình luận, còn lại để học. Đầu vào là file thô v4 (chỉ đọc `video_id` và `model`), nên cách chia không phụ thuộc phiên bản tiền xử lý.
+
+File ra `data/labels/split.json` ghi: phiên bản luật, seed, tỷ lệ, SHA-256 và số dòng của file vào, hai danh sách `train_video_ids`, `test_video_ids`, và bảng tổng kết số video, số bình luận mỗi phía theo từng máy. File không ghi giờ chạy, nên chạy lại trên cùng dữ liệu ra file giống hệt.
+
+**Không tự ghi đè.** Nếu `split.json` đã có mà kết quả mới khác, lệnh dừng và báo lỗi; chỉ ghi đè khi thêm `--ghi-de`. Một khi đã lấy mẫu người gán từ video test, đổi cách chia là làm hỏng tập test, nên đổi phải có chủ ý.
+
 Thư mục dữ liệu (ngoài git):
 
 ```text

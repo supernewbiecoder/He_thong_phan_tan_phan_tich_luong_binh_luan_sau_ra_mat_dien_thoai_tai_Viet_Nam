@@ -1,10 +1,10 @@
 # Đặc tả tầng 2: tiền xử lý bình luận
 
-> Mục đích: Luật chung của tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam): các bước, đầu vào, đầu ra, trường nào dùng cho việc gì, kiểm thử, phiên bản, quyết định đang chờ; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Luật chung của tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam): các bước, đầu vào, đầu ra, trường nào dùng cho việc gì, kiểm thử, phiên bản, quyết định đang chờ; cập nhật lần cuối: 2026-12-01.
 
 **Phạm vi:** code trong `src/processing/`. Luật chi tiết từng bước nằm ở 4 đặc tả con (mục 1). Cách chạy: [hướng dẫn](huong-dan.md). Số liệu sau khi chạy: [báo cáo](bao-cao.md). File này không chép lại những thứ đó.
 
-**Trạng thái:** phiên bản code `processing-2.0` (20/11: thêm bước 2.4). Code, từ điển và test đã có; **chưa chạy trên dữ liệu v4**. Các điểm ở mục 7 chờ nhóm quyết.
+**Trạng thái:** phiên bản code `processing-2.0` (20/11: thêm bước 2.4). Code, từ điển và test đã có. Đã chạy trên dữ liệu v4 ngày 01/12; file ra là bản dùng chung cho cả nhóm (mục 6). Các điểm ở mục 7 chờ nhóm quyết.
 
 **Từ 20/11 (phương án A):** đơn vị phân tích là **cả bình luận**, không phải mệnh đề ([muc-tieu.md mục 4](../0-chung/muc-tieu.md#4-phạm-vi)). Bước 2.3 vẫn chạy, nhưng mệnh đề chỉ còn hai vai trò: chỉ vị trí bằng chứng của mỗi nhận xét, và là đơn vị chấm của luật mốc ở bước suy luận (mục 3).
 
@@ -115,7 +115,7 @@ Chạy bằng `unittest` (không cần cài thêm). Chỉ dùng câu tự soạn
 | Phiên bản code | File vào (phiên bản, SHA-256) | File ra | Số dòng | Số mệnh đề | SHA-256 file ra | Ngày | Ghi chú |
 |---|---|---|---|---|---|---|---|
 | `processing-1.0` | v4, `722d0e1e…2b45` | `data/processed/comments.jsonl` | | | | | Không phát hành, thay bằng 2.0 |
-| `processing-2.0` | v4, `722d0e1e…2b45` | `data/processed/comments.jsonl` | ___ | ___ | ___ | ___ | Thêm bước 2.4 (3 trường cờ). Chưa chạy. Điền sau lần chạy đầu |
+| `processing-2.0` | v4, `722d0e1e…2b45` | `data/processed/comments.jsonl` | 473.786 | 848.133 | `ecdb9cdb6e63cd3f77cc7bfd01d0dd2706a46cee3b37fa4df75982436a633efe` | 01/12/2026 (`processed_at` 2026-11-30T18:25:25Z) | Thêm bước 2.4 (3 trường cờ). Bản phát hành chung, chạy bằng `python -m src.run --den suy_luan` |
 
 `processed_at` đổi mỗi lần chạy, nên hai lần chạy cùng code vẫn cho SHA-256 file ra khác nhau. Muốn so hai lần chạy thì so `so_binh_luan_moi_buoc_sua` và `menh_de` trong manifest.
 

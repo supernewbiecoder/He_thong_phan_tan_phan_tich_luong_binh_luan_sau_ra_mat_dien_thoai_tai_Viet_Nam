@@ -1,6 +1,6 @@
 # Bản đồ code: file nào để làm gì
 
-> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì, khi nào phải sửa; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì, khi nào phải sửa; cập nhật lần cuối: 2026-12-01.
 
 **Đọc theo thứ tự này:** mục 1 để thấy dữ liệu đi qua những thư mục nào; mục 2 để tra một file cụ thể; mục 4 khi cần sửa một thứ mà không biết sửa ở đâu.
 
@@ -83,6 +83,7 @@ Chạy từ `src/ingest/` bằng `python -m crawler.main <lệnh>`. Hướng d�
 | `sentiment/rules.py` | Luật thái độ mốc (`tich_cuc`, `tieu_cuc`, `khong_danh_gia`): cụm khen/chê, phủ định, câu hỏi | Không nhận `so_sanh`. Chưa đo trên nhãn người |
 | `target_model.py` | Nhận tên máy theo danh mục, xác định máy được nhắc cho từng nhận xét (xét cả bình luận, comment cha, máy của video), tính `days_since_launch` | Chưa nhận câu so sánh (`compare_with`) |
 | `owner_defect.py` | Luật mốc `is_owner` (chiều 5) cho Q5 | Không thấy dấu hiệu thì `null`. Luật loại lỗi đã bỏ (bộ loại lỗi chưa chốt) |
+| `split.py` | Công việc 7: chia video thành train và test. Trong mỗi nhóm video cùng máy, xếp theo số bình luận rồi cứ 5 video lấy 1 vào test (seed cố định). Ghi `data/labels/split.json`; kết quả khác file đã có thì không tự ghi đè | Đọc file thô v4, chỉ dùng `video_id`, `model`. [Đặc tả](../4-mo-hinh/dac-ta.md) mục 5 |
 | `external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA (nhãn theo đoạn) về bộ nhãn chốt; tạo trang duyệt nhãn `FEATURES`. Đọc dataset đặt cạnh repo, ghi `data/external/normalized/` | `FEATURES` chưa chốt |
 | `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam so với luật `flags.py` trên nhãn người của mẫu A; chọn bằng cross-validation trên video train, chấm một lần trên video test; ghi `data/labels/spam_ml_eval.json`, model ở `artifacts/spam/` | Dừng nếu dưới 20 bình luận spam có nhãn người trong video train. [Đặc tả](../4-mo-hinh/dac-ta-spam.md) đổi 30/11: học trên nhãn LLM, chấm trên mẫu gộp; code chờ sửa |
 
@@ -169,6 +170,7 @@ Chạy hết: `python -m pytest tests -q` (cần `pytest` và `src/analysis/requ
 | `test_labeling_sheet.py` | Tầng 3: bộ nhãn chốt khớp contract v3; lấy mẫu A, phiếu, kiểm và gộp phiếu, ước lượng, mô hình spam từ chối khi thiếu nhãn |
 | `test_models_run.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates của Công việc 12 |
 | `test_models_external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA |
+| `test_models_split.py` | Công việc 7: chia video, mỗi video một phía, chạy lại ra file giống hệt, 20% mỗi nhóm máy, không tự ghi đè |
 | `test_analysis_validation.py`, `test_analysis_aggregation.py`, `test_analysis_questions.py` + `fixtures/` | Công việc 12: kiểm tra đầu vào, đếm aggregates, khoảng tin cậy, Holm. `fixtures/` cũng là dữ liệu cho `--demo` |
 | `test_serving_api.py` | Tầng 6–7: nạp DB (`load_db.py`) và API dashboard; chạy bằng mongomock, hay MongoDB thật khi có `TEST_MONGO_URI` |
 
@@ -187,7 +189,7 @@ Kiểm tra dữ liệu crawl dùng `src/ingest/check_data.py`.
 | `data/external/`, `data/uit_visd4sa/` | Dataset ngoài đã chuẩn hóa (Công việc 5, 8) | Được; chạy lại `src/models/external_absa.py` |
 | `data/aspect_mentions.jsonl`, `.comments.jsonl`, `.manifest.json` | Đầu ra bước suy luận | Được; chạy lại `python -m src.models.run` |
 | `data/aggregates/` | Đầu ra tầng 5 | Được |
-| `data/labels/` | Mẫu A, phiếu gán nhãn, nhãn chuẩn, sổ phân xử, kết quả đo luật spam | **Không**: có phần người gán đã điền; chia sẻ qua kho chung của nhóm |
+| `data/labels/` | File chia video `split.json`, nhãn Gemini (`llm/`), phiếu gán nhãn, nhãn chuẩn, sổ phân xử, kết quả đo luật spam | **Không**: có phần người gán đã điền; chia sẻ qua kho chung của nhóm |
 | `data/` (phần còn lại) | `comments.jsonl` cùng kích thước với bản v4 (có lẽ là bản sao), danh sách video đã crawl | Hỏi trưởng nhóm trước |
 | `artifacts/**/*.pkl`, `*.joblib` | File model đã huấn luyện | Được; huấn luyện lại để tạo |
 | `__pycache__/` | File Python tự sinh | Được, tự sinh lại |
