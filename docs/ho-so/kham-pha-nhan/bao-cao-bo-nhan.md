@@ -2,7 +2,7 @@
 
 > Mục đích: Số bình luận có mỗi nhãn của bộ nhãn nháp, theo mã tự do của A; lô gặp lần đầu; bão hòa; cập nhật lần cuối: 2026-11-25.
 
-**File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.label_set`. Nguồn: `data/kham-pha/phieu_ma_hoa_mo.csv` (SHA-256 `f4a7922a…d170`), dữ liệu v4. Định nghĩa nhãn: [đặc tả bộ nhãn](dac-ta-bo-nhan.md); ánh xạ mã → nhãn: `src/labeling/label_set.py`.
+**File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.label_set`. Nguồn: `data/kham-pha/phieu_ma_hoa_mo.csv` (SHA-256 `f4a7922a…d170`), dữ liệu v4. Định nghĩa nhãn: [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md); ánh xạ mã → nhãn: `src/labeling/label_set.py`.
 
 **Cách đọc:** mỗi số là **số bình luận** có ít nhất một mã rơi vào nhãn, đếm bằng luật từ khóa trên mã tự do của A (do AI mã, chưa có người kiểm từng mã). Đây là bằng chứng nhãn có trong dữ liệu, **không phải phân bố**: không ghi phần trăm. Phân bố tính ở B7, sau khi gán lại theo bộ nhãn và có người kiểm. Chiều 5 và 6 đếm gần đúng từ mã (mã tự do không ghi đủ hai điều này).
 

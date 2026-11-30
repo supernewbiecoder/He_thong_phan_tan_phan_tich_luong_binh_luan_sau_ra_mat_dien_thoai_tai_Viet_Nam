@@ -1,4 +1,4 @@
-"""Mục đích: Làm sạch nhẹ chữ bình luận để hiển thị trên phiếu và cho HAC đọc, không đổi chữ; che tên người dùng được nhắc dạng @tên và +Tên Họ trên những gì ghi ra cho người đọc (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 2, 3.1); cập nhật lần cuối: 2026-11-23."""
+"""Mục đích: Làm sạch nhẹ chữ bình luận để hiển thị trên phiếu và cho HAC đọc, không đổi chữ; che tên người dùng được nhắc dạng @tên và +Tên Họ trên những gì ghi ra cho người đọc (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 2, 3.1); cập nhật lần cuối: 2026-11-30."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Mục đích: Nhãn B7: đọc và kiểm nhãn của A, ghi phieu_b7.csv, xuất phiếu cho B kiểm, áp phần B sửa (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 7c, 8); cập nhật lần cuối: 2026-11-25.
+"""Mục đích: Nhãn B7: đọc và kiểm nhãn của A, ghi phieu_b7.csv, xuất phiếu cho B kiểm, áp phần B sửa (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 7c, 8); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.b7_labels nap         # nhan_b7_A.txt -> phieu_b7.csv
@@ -251,7 +251,7 @@ def nhan_cuoi(dong: list[dict], kiem: list[dict], het: bool = False) -> tuple[li
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description="Nhãn B7 (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 7c, 8)")
+    p = argparse.ArgumentParser(description="Nhãn B7 (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 7c, 8)")
     p.add_argument("viec", choices=("nap", "phieu-kiem", "phieu-kiem-2"))
     viec = p.parse_args(argv).viec
     sys.stdout.reconfigure(encoding="utf-8")

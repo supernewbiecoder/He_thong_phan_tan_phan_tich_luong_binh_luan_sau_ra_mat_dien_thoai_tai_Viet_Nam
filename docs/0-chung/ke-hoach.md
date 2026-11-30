@@ -1,348 +1,248 @@
-# Kế hoạch dự án: tình hình, việc tiếp theo, yêu cầu từng công việc
+# Kế hoạch dự án
 
-> Mục đích: Một chỗ duy nhất cho kế hoạch: tình hình hiện tại, việc làm tiếp, quyết định đang chờ, tiến độ và yêu cầu của 15 công việc, phân công, quy tắc làm việc; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-11-30.
 
-**Cập nhật 26/11, sau nhánh `kham-pha-nhan`:**
-- Bộ nhãn đã chốt: [đặc tả bộ nhãn mục 8](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611); cách gán: [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
-- Trưởng nhóm quyết **không chọn bộ 4 máy** (thay quyết định 5 ở mục 3).
-- Lộ trình mới cho cả dự án: [kế hoạch tổng thể](ke-hoach-tong-the.md) (đề xuất, chờ duyệt). Duyệt xong thì thay mục 2 dưới đây.
-- Đã gỡ khỏi `main`: mô hình và báo cáo cũ của Công việc 8, 9 (còn ở nhánh `xhquan/cong-viec-8`, `kien/cong-viec-9`), guideline v0.3 và guideline v1 nháp.
-- Quá trình khám phá nhãn: [kế hoạch nhánh](ke-hoach-kham-pha-nhan.md), [báo cáo quá trình](bao-cao-qua-trinh.md).
-
-**Cập nhật 26/11, refactor theo bộ nhãn chốt (Nguyễn Lê Quân, nhánh `nlquan`, theo giao việc của trưởng nhóm):**
-- Contract `aspect-mention` lên **v3**, [thiết kế dữ liệu](thiet-ke-du-lieu.md) sửa theo: 11 khía cạnh + `may_chung`, `hang_nguoi_dung`, `khac`; thái độ `tich_cuc`/`tieu_cuc`/`so_sanh`/`khong_danh_gia`; thêm `purposes`, `model_mention`, `target_model_source`; `defect_type` luôn `null` (chờ bộ loại lỗi). Danh sách nhãn trong code chỉ ở `src/labeling/final_labels.py`. Bỏ mọi chỗ dùng 9 khía cạnh và 9 loại lỗi cũ.
-- Luật mốc lên `rule-v1.1`; CV12 sửa theo v3 (Q5 tính theo khía cạnh; bootstrap mặc định 2.000 lần); UIT-ViSD4SA ánh xạ về nhãn chốt.
-- DB: `init_db.py` theo v3, thêm `analysis_results`; gỡ `seed_db.py`; thêm `src/storage/load_db.py` và bước `nap_db` của `python -m src.run`.
-- CV13: API + dashboard 4 tab vào `main` (`src/serving/`, [hướng dẫn](../7-hien-thi/huong-dan.md)), đọc DB, ghi rõ "số liệu minh họa".
-- CV11: phiếu gán nhãn mẫu A và đợt hiệu chỉnh 50 theo bộ nhãn chốt (`src/labeling/sheet.py`), kiểm và gộp phiếu, ước lượng, so luật với ML. Chờ cả nhóm gán.
-
-**Cách đọc:**
-- Mỗi tuần đọc mục 1–3 (khoảng 5 phút).
-- Nhận việc thì tìm dòng công việc của mình ở mục 4, rồi đọc yêu cầu chi tiết ở mục 6.
-
-**Ranh giới:** file này ghi kế hoạch và tiến độ. Luật của từng tầng nằm trong đặc tả của tầng đó ([mục lục tài liệu](../README.md)). Số liệu nằm trong đặc tả và báo cáo, không chép sang đây.
-
-Trạng thái lấy từ `main` trên máy trưởng nhóm ngày 20/11/2026 (đã gộp 6 nhánh ngày 16/11, **chưa push** lên GitHub).
+Đây là chỗ duy nhất ghi tiến độ của dự án. Trưởng nhóm cập nhật mục 1–3 mỗi tuần. Ai mở PR thì sửa dòng công việc của mình ở mục 4 trong cùng PR đó. Luật chi tiết của từng phần không nằm ở đây, mà ở đặc tả của phần đó ([mục lục tài liệu](../README.md)).
 
 ## 1. Tình hình
 
-- **Giai đoạn 0 chưa đóng.** Contract, dữ liệu crawl v4 kèm checksum, và code tầng 2 đủ bước (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam) đã có. Nhưng tầng 2 **chưa chạy trên v4**, chưa có file chung cho cả nhóm.
-- **16/11:** gộp 6 nhánh vào `main` (CV3, 5, 8, 9, 11+13, 12).
-- **20/11:** chốt **phương án A**: đơn vị phân tích là cả bình luận, đếm theo (bình luận, máy, khía cạnh) ([muc-tieu.md mục 4](muc-tieu.md#4-phạm-vi)). Chốt **chạy theo lô mỗi ngày**, streaming để sau. Code mới:
-  - bước 2.4 gắn cờ (`src/processing/flags.py`, tầng 2 lên `processing-2.0`);
-  - bước suy luận bằng luật mốc `rule-v1` (`src/models/run.py`, [đặc tả](../4-mo-hinh/dac-ta-suy-luan.md)), ghi `aspect_mentions` đúng contract v2 và qua được bước kiểm của Công việc 12;
-  - một lệnh chạy cả chuỗi `python -m src.run` ([luồng xử lý mục 2](luong-xu-ly.md#2-giai-đoạn-1-theo-lô));
-  - tài liệu gán nhãn mới: [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md) (mẫu A cho chất lượng dữ liệu, mẫu B cho tập test) và nháp guideline v1 theo bình luận (đã gỡ khỏi `main` 26/11);
-  - [AGENTS.md](../../AGENTS.md): luật bắt buộc cho trợ lý AI;
-  - quy ước thống kê thêm phép kiểm sai số mô hình, độ nhạy và luật chọn mô hình ([muc-tieu.md mục 6](muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu)).
+### Đang có gì
 
-  Số ra từ `rule-v1` là **số liệu minh họa**: luật chưa đo trên nhãn người.
-- **19/11:** tái cấu trúc repo: tài liệu xếp theo tầng ([mục lục](../README.md)), code đặt tên theo việc. Gỡ code CV11 + CV13 của nhánh `nlquan` (hỏng, nhãn do regex sinh) và file model CV8; các thứ đã gỡ vẫn còn trên nhánh gốc.
-- **Ba việc đang chặn cả dự án:**
-  1. Chưa có tập test gán tay (Công việc 1). Mọi điểm F1 hiện có đều đo trên nhãn LLM hoặc dataset ngoài, chưa nói được mô hình đúng hay sai trên YouTube.
-  2. Quy tắc gán máy cho bình luận không nêu tên (Công việc 10) mới có bản luật mốc, chưa đo. Phần lớn bình luận không gọi tên máy nào, nên Q3 và Q4 có làm được hay không phụ thuộc vào quy tắc này.
-  3. `main` trên máy trưởng nhóm đi trước GitHub nhiều commit và còn thay đổi chưa commit. Cả nhóm vẫn thấy cấu trúc cũ cho tới khi push.
-- **Rủi ro chung:** nhiều phần được xây trên đầu vào chưa kiểm chứng: nhãn LLM, dữ liệu seed giả của DB, dữ liệu cũ (CV9 dùng bản 225.968 dòng). Đưa vào phân tích khi chưa kiểm thì các lỗi này đi thẳng vào kết quả Q1–Q5.
+Nhóm đã có dữ liệu bản v4: 473.786 bình luận YouTube, kèm SHA-256 để ai cũng kiểm được mình đang dùng đúng bản ([đặc tả thu thập mục 7](../1-thu-thap/dac-ta.md#7-phiên-bản-dữ-liệu)). Bộ nhãn đã chốt ngày 26/11, kèm [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
+
+Code đã chạy được cả chuỗi: tiền xử lý, gán nhãn bằng luật từ khóa tạm thời (`rule-v1.1`), trả lời Q1–Q5, nạp MongoDB, dashboard. Toàn bộ test qua (30/11). Ngoài git, nhóm đã cho Gemini gán nhãn khoảng 400 nghìn bình luận.
+
+Những thứ còn thiếu: chưa chạy tiền xử lý trên v4 để cả nhóm dùng chung một file; chưa chia video thành phần huấn luyện và phần kiểm tra; chưa ai gán tay tập test; chưa có mô hình theo bộ nhãn mới. Vì luật từ khóa chưa được đo, mọi con số hiện có đều là **số liệu minh họa**.
+
+### Ngày 30/11 nhóm đổi hướng thế nào, vì sao
+
+Khi đọc kỹ dữ liệu ở nhánh khám phá nhãn, nhóm thấy bình luận YouTube khác hẳn các bộ dữ liệu đánh giá sản phẩm có sẵn: khoảng một phần ba không nói gì về điện thoại, nhiều bình luận là cãi nhau, đùa, xin quà ([báo cáo phân bố nhãn](../ho-so/kham-pha-nhan/bao-cao-phan-bo-nhan.md)). Mô hình học từ dữ liệu có sẵn sẽ đoán sai nhiều trên YouTube. Từ đó trưởng nhóm quyết:
+
+- **Tự gán nhãn cho chính dữ liệu YouTube.** Gemini gán nhãn toàn bộ bình luận để làm dữ liệu huấn luyện. Cả nhóm gán tay khoảng 1.000 bình luận để làm "đáp án" chấm điểm. Đáp án phải do người gán, vì không thể dùng Gemini để chấm chính Gemini.
+- **Làm mô hình ABSA trước.** Mô hình đọc một bình luận và cho biết nó nói về khía cạnh nào, khen hay chê. Chọn phân tích bao nhiêu dòng máy thì để sau, khi có mô hình (quyết định 5).
+- **Mô hình chính là BERT tiếng Việt**, nhưng luôn đặt cạnh những cách đơn giản hơn (luật từ khóa, TF-IDF + hồi quy logistic) và cạnh chính Gemini. Mô hình học từ nhãn Gemini thì khó giỏi hơn Gemini. Mô hình vẫn cần vì nó chạy nhanh, rẻ, chạy lại ra cùng kết quả, và chạy được trong luồng streaming.
+- **Không mở lại các nhánh cũ.** `xhquan/cong-viec-8`, `kien/cong-viec-9`, `task12` và các nhánh trước 26/11 viết theo bộ nhãn cũ: không merge.
+
+### Đang vướng ở đâu
+
+Các việc nối nhau thành một chuỗi, chậm một việc là chậm cả mô hình:
+1. Muốn chấm mô hình thì phải có tập test người gán.
+2. Muốn lấy mẫu cho tập test thì phải chia video thành phần train và phần test trước, để không bình luận nào của video test lọt vào dữ liệu huấn luyện.
+3. Muốn chia video và lấy mẫu thì phải có file tiền xử lý chạy trên v4.
+
+Vì vậy ba việc phải làm ngay là: chạy tiền xử lý trên v4 (1.1), chia video (1.2), và kiểm nhãn Gemini (1.3).
+
+### Rủi ro
+
+- **Gemini sai có quy luật thì mô hình học theo.** Ở nhánh khám phá nhãn, trưởng nhóm phải sửa nhãn do AI gán ở 17% số bình luận được kiểm ([báo cáo phân bố mục 10](../ho-so/kham-pha-nhan/bao-cao-phan-bo-nhan.md#10-kiểm-của-trưởng-nhóm)). Chỉ tập test người gán mới cho biết Gemini sai ở đâu, nên càng làm sớm càng tốt.
+- **Phần "máy nào" trong nhãn Gemini chưa dùng ngay được.** Trong hai phiếu thử do Gemini gán, bên hơn trong câu so sánh thường bị ghi bằng chữ tự do, tên máy mỗi chỗ viết một kiểu. Mô hình ABSA không cần phần này, nhưng Q3, Q4 thì cần. Phải kiểm trên cả 400 nghìn nhãn (1.3).
+- **Chưa biết hạn nộp và chưa biết có bắt buộc streaming không** (quyết định 9, 10). Tên đề tài có chữ "hệ thống phân tán" và "luồng". Nếu bắt buộc, phần streaming là khối việc lớn chưa ai bắt đầu.
 
 ## 2. Lộ trình
 
-Làm theo thứ tự giai đoạn; trong một giai đoạn, các việc không chờ nhau thì làm song song. Cột **Nhãn**: ✋ là cần nhãn người, chưa có nhãn thì chưa xong được. Tiêu chí "xong" chung ở mục 7. Ai nhận việc thì điền tên vào cột **Ai**.
+Có năm giai đoạn. Ba giai đoạn đầu dẫn tới mô hình ABSA; giai đoạn cuối chờ quyết định phạm vi phân tích. Trong một giai đoạn, việc nào không chờ việc nào thì làm song song. Ai nhận việc thì điền tên vào cột "Ai".
 
-### 2.1 Giai đoạn 0: nền móng
+### GĐ0. Nền móng
 
-| # | Việc | CV | Ai | Đầu ra | Xong khi | Nhãn |
-|---|---|---|---|---|---|---|
-| 0.1 | Push `main` lên GitHub; báo cả nhóm đọc [mục lục tài liệu](../README.md) và [AGENTS.md](../../AGENTS.md) | — | Trưởng nhóm | `main` trên GitHub | Cả nhóm clone được, `python -m pytest tests -q` qua | |
-| 0.2 | Chạy `python -m src.run --den suy_luan` trên v4; chạy notebook tầng 2; điền [báo cáo tầng 2](../2-tien-xu-ly/bao-cao.md) mục 3.2–3.7 | 6 | Trưởng nhóm | File tầng 2, `aspect_mentions` `rule-v1.1`, manifest | Bảng phiên bản tầng 2 có dòng `processing-2.0`; có số trong báo cáo | |
+Đưa bộ nhãn mới vào code và tài liệu, để cả nhóm làm trên cùng một nền.
 
-### 2.2 Giai đoạn 1: dữ liệu và nhãn người
+| # | Việc | Ai | Xong khi |
+|---|---|---|---|
+| 0.1 | Đưa `main` lên GitHub | Trưởng nhóm | Xong |
+| 0.2 | Bộ nhãn chốt, hướng dẫn gán, contract v3, luật mốc `rule-v1.1`, DB và dashboard theo bộ nhãn mới | Trưởng nhóm, Nguyễn Lê Quân | Xong 26/11 |
+| 0.3 | Sửa và sắp xếp lại tài liệu theo hướng mới | Trưởng nhóm | Tài liệu khớp nhau, hồ sơ cũ tách riêng |
 
-Quy trình gán nhãn: [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md). Cách gán từng bình luận: guideline v1 (nháp) (đã gỡ khỏi `main` 26/11).
+### GĐ1. Dữ liệu nền và nhãn Gemini
 
-| # | Việc | CV | Ai | Đầu ra | Xong khi | Nhãn |
-|---|---|---|---|---|---|---|
-| 1.1 | Chốt bộ 4 máy, sửa `config/analysis.yaml`, chạy `python -m src.run --tu phan_tich` | 2 | ___ | Q1–Q5 minh họa đầu tiên | `business_questions.json` có số, ghi "số liệu minh họa" | |
-| 1.2 | Chia video train/test theo `video_id`, phân tầng theo máy | 7 | ___ | `data/labels/split.json` | Seed cố định, ~20–25% video vào test | |
-| 1.3 | Duyệt nháp guideline v1 | 1 | Kiên + trưởng nhóm | Guideline `v1.0-nhap` đã duyệt | Hai người đồng ý, ghi vào lịch sử thay đổi | |
-| 1.4 | Viết script lấy mẫu A/B, kiểm phiếu, tính đồng thuận, tính ước lượng (`src/labeling/`). **26/11: xong phần mẫu A và hiệu chỉnh** (`sheet.py`, `check_sheet.py`, `estimate.py`); mẫu B chờ 1.2 | 1, 11 | Nguyễn Lê Quân | 4 script + test | Chạy được trên dữ liệu giả; đúng [đặc tả gán nhãn mục 9](../3-gan-nhan/dac-ta.md#9-file-và-script) | |
-| 1.5 | Hiệu chỉnh: cả nhóm gán 50 bình luận, họp, sửa guideline thành `v1.0` | 1 | Cả nhóm | Guideline `v1.0` | Kappa ≥ 0,6 cho khía cạnh và cảm xúc | ✋ |
-| 1.6 | Gán mẫu A (~850, 200 gán đôi): ước lượng spam, không liên quan, ngoại ngữ; đo luật gắn cờ | 1, 11 | Cả nhóm gán; CV11 phân tích | `docs/3-gan-nhan/bao-cao.md` phần mẫu A | Có tỷ lệ kèm khoảng tin cậy; precision, recall của luật | ✋ |
-| 1.7 | Gán mẫu B (800, gán đôi, phân xử), đóng băng | 1 | Cả nhóm | `gold_labels` tập test + SHA-256 | Kappa ≥ 0,6; mọi chỗ lệch đã phân xử | ✋ |
-| 1.8 | Nhãn train bằng LLM theo `v1.0`; người kiểm 200 bình luận | 1, 9 | CV9 | Nhãn train | Báo cáo tỷ lệ LLM đúng; `llm_label.py` đọc guideline v1, ghi đúng định dạng JSON của guideline mục 6 | ✋ |
-| 1.9 | DB theo contract v3. **26/11: có `init_db.py` v3, `load_db.py`, bước `nap_db`** | 3, 13 | Nguyễn Lê Quân | `init_db.py`, script nạp | Nạp được `aspect_mentions` `rule-v1.1`, chạy lại không sinh bản trùng | |
-| 1.10 | Map UIT-ViSFD về 11 khía cạnh của bộ nhãn chốt (cùng đơn vị bình luận). UIT-ViSD4SA đã map 26/11 | 5 | ___ | Dữ liệu đã chuyển, data card | Bảng map có lý do cho từng nhãn | |
+Chuẩn bị mọi thứ mà tập test và mô hình cần. Không cần nhãn người, làm được ngay.
 
-### 2.3 Giai đoạn 2: đo và mô hình
+| # | Việc | Ai | Xong khi |
+|---|---|---|---|
+| 1.1 | Chạy tiền xử lý trên v4 (`python -m src.run --den suy_luan`), phát hành một file chung kèm SHA-256, điền số vào [báo cáo tầng 2](../2-tien-xu-ly/bao-cao.md) (CV6) | ___ | Cả nhóm dùng chung một file đã ghi phiên bản |
+| 1.2 | Chia video thành train và test theo `video_id`, khoảng 20–25% số video vào test, ghi `data/labels/split.json` (CV7) | ___ | Không video nào nằm ở cả hai phần |
+| 1.3 | Lập hồ sơ lần gán Gemini (model, prompt, bản hướng dẫn đã dùng, ngày); đưa nhãn về định dạng chung; đếm dòng lỗi ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) (CV1) | ___ | Biết bao nhiêu nhãn dùng được, lỗi loại gì |
 
-| # | Việc | CV | Ai | Đầu ra | Xong khi | Nhãn |
-|---|---|---|---|---|---|---|
-| 2.1 | `evaluate.py` dùng chung; chấm `rule-v1.1` trên mẫu B: F1 từng khía cạnh, macro-F1 thái độ, máy được nhắc, `is_owner`; **ma trận nhầm lẫn theo máy × khía cạnh** | 7 | ___ | Bảng điểm `rule-v1.1` | Chấm trên tập test đã đóng băng | ✋ |
-| 2.2 | Mô hình khía cạnh: TF-IDF, PhoBERT nếu cần | 8 | B1 | Bảng so với `rule-v1.1` | Chọn theo [luật chọn mô hình](muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu) | ✋ |
-| 2.3 | Mô hình cảm xúc theo (bình luận, khía cạnh) | 9 | B2 | Như trên | Như trên; có phân tích lỗi phủ định, mỉa mai | ✋ |
-| 2.4 | Máy được nhắc: đo `rule-v1.1`, quyết bước "máy của video" (quyết định 2), thêm câu so sánh | 10 | B3 | Luật đã đo, `compare_with` | Precision/recall, tỷ lệ `null` trên tập test | ✋ |
-| 2.5 | Spam: giữ luật hay đổi (từ kết quả 1.6) | 11 | B3 | Quyết định + lý do | Có số đo từ mẫu A | ✋ |
-| 2.6 | Thay luật bằng phần đã chọn trong `src/models/run.py`, đổi `MODEL_VERSION` | 8–10 | B1–B3 | Phiên bản suy luận mới | Test qua; chạy lại cả chuỗi; [đặc tả suy luận](../4-mo-hinh/dac-ta-suy-luan.md) đã sửa | |
+### GĐ2. Tập test người gán
 
-### 2.4 Giai đoạn 3: kết quả
+Cả nhóm gán tay khoảng 1.000 bình luận của video test. Đây là đáp án dùng để chấm mọi thứ về sau.
 
-| # | Việc | CV | Ai | Đầu ra | Xong khi | Nhãn |
-|---|---|---|---|---|---|---|
-| 3.1 | Q1–Q5 chính thức với phiên bản suy luận đã chọn | 12 | C | `business_questions.json` | Ghi rõ phiên bản dữ liệu, `MODEL_VERSION` | |
-| 3.2 | Phép kiểm sai số mô hình cho Q2–Q4 ([muc-tieu.md mục 6](muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu)) | 12, 7 | C | Bảng: kết luận × còn đứng hay không | Mỗi kết luận Q2–Q4 có kết quả kiểm | ✋ (dùng ma trận ở 2.1) |
-| 3.3 | Bộ kiểm độ nhạy: bỏ video, kênh lớn nhất; mỗi tác giả một phiếu; chỉ bình luận gốc; bỏ video tặng quà; bỏ cờ Q6 | 12 | C | Bảng: kết luận × phép kiểm | Kết luận đổi chiều ở phép nào thì ghi trong báo cáo | |
-| 3.4 | Q6: gắn cờ phối hợp, duyệt tay các ca bị gắn cờ, thử thêm bình luận giả xem bao nhiêu thì kết luận đảo | B8 | ___ | Bảng tỷ lệ nghi vấn, độ chính xác luật gắn cờ | Theo [muc-tieu.md Q6](muc-tieu.md#q6-có-tài-khoản-ảo-seeding-quậy-phá-không-đề-xuất-chờ-nhóm-chốt) | ✋ (duyệt tay) |
-| 3.5 | Dashboard đọc kết quả Công việc 12. **26/11: có, đọc DB qua bước `nap_db`, số minh họa** | 13 | Nguyễn Lê Quân | Dashboard | Chỗ nào còn số minh họa thì ghi rõ | |
-| 3.6 | Báo cáo + slide | 14 | Mỗi người phần mình | Báo cáo tổng | Mỗi kết luận kèm khoảng tin cậy, phép kiểm sai số và độ nhạy | |
-| — | Streaming (để sau) | — | | | | |
+| # | Việc | Ai | Xong khi |
+|---|---|---|---|
+| 2.1 | Sửa chỗ hướng dẫn gán lệch đặc tả về cách ghi câu so sánh | Trưởng nhóm | Xong 30/11 |
+| 2.2 | Viết code: lấy mẫu người gán, xuất phiếu hiệu chỉnh, nhập nhãn Gemini, ghi bảng `gold_labels` (CV1, CV11) | ___ | Chạy được trên dữ liệu giả, có test |
+| 2.3 | Hiệu chỉnh: cả nhóm gán chung 50 bình luận, họp về chỗ lệch, sửa hướng dẫn thành bản `v1.0`. Hướng dẫn đổi thì cho Gemini gán lại phần bị ảnh hưởng | Cả nhóm | Hai người bất kỳ gán khá giống nhau (kappa ≥ 0,6) |
+| 2.4 | Gán khoảng 1.000 bình luận, mỗi bình luận hai người gán độc lập, người thứ ba phân xử chỗ lệch, rồi khóa lại | Cả nhóm | Có tập test kèm SHA-256 |
 
-**Làm được ngay, không chờ nhãn:** 0.1, 0.2, 1.1–1.4, 1.9, 1.10; viết khung `evaluate.py` (2.1) và bộ kiểm độ nhạy (3.3) trên đầu ra `rule-v1.1`; dashboard (3.5) đã dựng bằng số liệu minh họa.
+### GĐ3. Mô hình ABSA
+
+Huấn luyện trên nhãn Gemini của video train, chấm trên tập test.
+
+| # | Việc | Ai | Xong khi |
+|---|---|---|---|
+| 3.1 | Viết `evaluate.py` dùng chung: điểm từng nhãn, khoảng tin cậy. Viết khung ngay bằng dữ liệu giả (CV7) | ___ | Chấm được luật mốc và nhãn Gemini trên tập test |
+| 3.2 | Mô hình mốc TF-IDF + hồi quy logistic (CV8, CV9) | B1 | Có bảng điểm trên tập test |
+| 3.3 | Mô hình BERT tiếng Việt nhiều đầu ra ([đặc tả mô hình mục 6](../4-mo-hinh/dac-ta.md#6-huấn-luyện-và-lưu-mô-hình)) (CV8, CV9) | B1, B2 | Có bảng điểm, có phân tích lỗi phủ định, mỉa mai, so sánh |
+| 3.4 | Đo luật lọc spam và tiếng Việt; thử mô hình spam ([đặc tả spam](../4-mo-hinh/dac-ta-spam.md)) (CV11) | Nguyễn Lê Quân | Quyết giữ hay đổi luật, có số đo |
+| 3.5 | Chọn mô hình, đưa vào bước suy luận `src/models/run.py`, đổi `MODEL_VERSION` (CV8, CV9) | B1, B2 | Chạy lại cả chuỗi, test qua |
+
+Huấn luyện thử 3.2 và 3.3 bắt đầu được ngay khi có 1.1 và 1.2; chỉ phần chấm điểm phải chờ tập test.
+
+### GĐ4. Sau ABSA
+
+Chưa lên chi tiết, vì còn chờ quyết định phạm vi phân tích (quyết định 5). Thứ tự dự kiến:
+
+| # | Việc |
+|---|---|
+| 4.1 | Quyết phân tích bao nhiêu dòng máy, đặt lại Q1–Q6 (đề xuất ở [kế hoạch tổng thể mục 5](../ho-so/ke-hoach-tong-the.md#5-q1q6-khi-không-có-bộ-4-máy-đề-xuất)); sửa `muc-tieu.md` và code phân tích, hiện chỉ nhận đúng bộ 4 máy (CV12) |
+| 4.2 | Máy được nhắc, câu so sánh, chuẩn hóa tên máy; xem lại luật cho máy không gọi tên (CV10) |
+| 4.3 | Danh mục máy: nguồn ngày ra mắt, đời trước, đối thủ cùng thời điểm (CV2) |
+| 4.4 | Bộ loại lỗi cho Q5, làm trên một mẫu riêng các bình luận báo lỗi (CV1) |
+| 4.5 | Trả lời Q1–Q6, kèm phép kiểm sai số mô hình và độ nhạy (CV12) |
+| 4.6 | DB và dashboard với nhãn thật; streaming nếu môn bắt buộc (CV3, CV13) |
+| 4.7 | Báo cáo, slide, kiểm tái lập (CV14). Viết dần từ bây giờ |
 
 ## 3. Quyết định đang chờ trưởng nhóm
 
-| # | Quyết định | Lựa chọn | Ảnh hưởng tới |
-|---|---|---|---|
-| 1 | Cửa sổ trước ra mắt | Q1–Q5 dùng `[0, 28)` (CV12). Phần `-7` ngày: sửa crawler rồi crawl lại, hoặc bỏ khỏi thiết kế dữ liệu | Thiết kế dữ liệu, crawler |
-| 2 | Bình luận không nêu tên máy | Luật mốc `rule-v1.1` đang làm: mệnh đề → mệnh đề trước → cả bình luận → comment cha → máy của video → `null` ([đặc tả suy luận mục 5](../4-mo-hinh/dac-ta-suy-luan.md#5-máy-được-nhắc)). Giữ bước "máy của video", hay để `null` khi chỉ dựa vào video: chờ CV10 đo | Cỡ mẫu Q1–Q5, nhất là Q3, Q4 |
-| 3 | `author_name` trong dữ liệu chia sẻ | Bỏ khỏi file chia sẻ, hoặc sửa yêu cầu trong README | Contract `comment-event` v3, quyền riêng tư |
-| 4 | Baseline luật khía cạnh | Đề xuất lấy `rule-v1.1` (`src/models/aspect/keywords.py`) làm mốc chung; `rule-v0` của CV8 (`rule_baseline.py`) đã gỡ khỏi `main` 26/11, `seed_db.py` cũng đã gỡ | CV8, CV12 |
-| 5 | Bộ 4 máy chính thức | Chốt (CV2) | CV12 và mọi phân tích |
-| 6 | Nhãn `FEATURES` của dataset ngoài | Phần cứng / phần mềm / tùy ngữ cảnh / bỏ | CV5, CV8 |
-| 7 | Câu khen chê chung ("máy quá ngon") | **Đã giải quyết 26/11:** nhãn `may_chung` trong bộ nhãn chốt và contract v3. Còn chờ: Q1 có gộp `may_chung` không | Q1 |
-| 8 | Crawl bằng 2 khóa API ở 2 project ([huong-dan-crawl-2-may.md](../1-thu-thap/huong-dan-crawl-2-may.md)) | Tiếp tục, hay về 1 khóa và xin tăng hạn mức | Chính sách YouTube API (mục III.D), tốc độ crawl |
+Theo [AGENTS.md](../../AGENTS.md), không ai (kể cả trợ lý AI) được tự chọn thay những quyết định dưới đây. Số thứ tự giữ nguyên vì tài liệu khác dẫn theo số; quyết định 4 đã giải quyết.
 
-**Đã chốt ngày 20/11:**
-1. Phương án A: đơn vị là cả bình luận.
-2. Chạy theo lô mỗi ngày, streaming để sau.
-3. ~~Giữ nguyên contract `aspect-mention` v2~~: thay bằng **v3 ngày 26/11** theo bộ nhãn chốt. Theo phương án A, `clause_idx`, `clause_text` là mệnh đề làm bằng chứng ([đặc tả suy luận mục 2](../4-mo-hinh/dac-ta-suy-luan.md#2-đơn-vị-và-quy-tắc-gộp)).
+| # | Cần quyết | Vì sao quan trọng |
+|---|---|---|
+| 9 | **Hạn nộp đồ án và hạn từng giai đoạn** (cần ngay) | Không có hạn thì không biết phải cắt phần nào. Q3b (so sánh trực tiếp) và Q6 là hai phần cắt được |
+| 10 | **Môn có bắt buộc phần hệ thống phân tán (Kafka, Spark streaming) không** (cần ngay) | Tên đề tài có chữ "hệ thống phân tán", "luồng". Hiện mới có Kafka 1 máy để thử |
+| 11 | **Ai nhận việc nào** (cần ngay) | Cột "Ai" ở mục 2 gần như trống |
+| 5 | Phân tích bao nhiêu dòng máy, đặt lại Q1–Q6 thế nào (thay cho bộ 4 máy, đã bỏ ngày 26/11) | Quyết sau khi xong ABSA. Ảnh hưởng `muc-tieu.md`, code phân tích, dashboard |
+| 2 | Bình luận không nêu tên máy: lấy máy của video, hay bỏ trống | Hơn một nửa bình luận rơi vào trường hợp này, nên nó quyết định Q3, Q4 có đủ dữ liệu không. Chờ đo ở CV10 |
+| 1 | Có lấy bình luận 7 ngày trước ra mắt không | Crawler hiện bắt đầu từ ngày ra mắt; muốn có thì phải sửa crawler và crawl lại |
+| 3 | Có bỏ `author_name` khỏi file dữ liệu chia sẻ không | Tên hiển thị là dữ liệu cá nhân, README hứa không lưu |
+| 8 | Tiếp tục crawl bằng 2 khóa API ở 2 project, hay về 1 khóa và xin tăng hạn mức | Chính sách YouTube không cho mở nhiều project để tăng hạn mức ([hướng dẫn crawl 2 máy](../1-thu-thap/huong-dan-crawl-2-may.md)) |
+| 6 | Nhãn `FEATURES` của dữ liệu ngoài xếp vào phần cứng hay phần mềm | Ưu tiên thấp, vì dữ liệu ngoài giờ chỉ dùng để thử nghiệm |
+| 7 | Q1 có tính cả lời khen chê chung về cả máy (`may_chung`) không | Đổi cách tính Q1 |
 
-**Đã chốt ngày 26/11:** contract v3 giữ chiều mục đích (quyết định 5 của [kế hoạch tổng thể](ke-hoach-tong-the.md#6-quyết-định-trưởng-nhóm-cần-chốt-trước-khi-bắt-đầu)).
+Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ điển viết tắt, video tặng quà…) nằm ở [đặc tả tầng 2 mục 7](../2-tien-xu-ly/dac-ta.md#7-quyết-định-đang-chờ-nhóm).
 
-Quyết định riêng của tầng 2 (kiểu dấu thanh, từ điển viết tắt, video tặng quà, luật tách mệnh đề, luật gắn cờ…): [đặc tả tầng 2 mục 7](../2-tien-xu-ly/dac-ta.md#7-quyết-định-đang-chờ-nhóm).
+**Đã quyết:**
+- **20/11:** đơn vị phân tích là cả bình luận, đếm theo (bình luận, máy, khía cạnh); chạy theo lô mỗi ngày, streaming để sau.
+- **26/11:** chốt bộ nhãn; contract dữ liệu lên v3, giữ chiều mục đích; bỏ bộ 4 máy.
+- **30/11:** làm ABSA trước; nhãn Gemini dùng để huấn luyện, không bao giờ dùng làm tập test; tập test là một mẫu khoảng 1.000 bình luận do người gán, thay cho hai mẫu A và B của kế hoạch cũ ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)); mô hình chính là BERT, chấm cùng luật mốc `rule-v1.1`, TF-IDF + hồi quy logistic và nhãn Gemini (giải quyết quyết định 4); luật gán máy cho nhận xét về máy không gọi tên giữ nguyên, xem lại ở CV10; lộ trình gộp về file này.
 
 ## 4. Tiến độ
 
-### 4.1 Từng công việc
+✅ đã có trên `main` · ⚠️ có nhưng còn phải sửa · ❌ chưa có, hoặc bản cũ đã gỡ.
 
-Ký hiệu: ✅ đã có trên `main` · ⚠️ có nhưng còn vấn đề phải sửa · ❌ chưa có (hoặc bản cũ đã gỡ).
-
-| CV | Việc | Trạng thái | Đã có (ai, ở đâu) | Còn thiếu / vấn đề |
+| CV | Việc | | Đang có | Còn thiếu |
 |---|---|---|---|---|
-| 1 | Gán nhãn | ⚠️ | Guideline v0.3 huong-dan-gan-nhan.md (đã gỡ khỏi `main` 26/11) (Kiên), đã chỉnh qua 2 lần thử với Gemini | Guideline v0.3 gán theo mệnh đề: phải viết **v1 theo cả bình luận** (bản v0.3 giữ nguyên vì báo cáo CV9 ghi SHA). Chưa hiệu chỉnh cả nhóm. Chưa có tập test người gán, chưa có kappa |
-| 2 | Danh mục máy | ⚠️ | `config/pipeline.yaml` là đúng config đã dùng để crawl bản v4: 139 mã máy, 50 kênh; mọi máy trong dữ liệu đều có `launch_date` | Chưa ghi nguồn cho `launch_date`. Chưa có `predecessor`. 12 máy khai trong config nhưng không có dữ liệu. Bộ 4 máy chưa chốt |
-| 3 | DB | ✅ ⚠️ | MongoDB 8 collection, `src/storage/` (`init_db`, `load_db`, `verify_db`), [đặc tả](../6-luu-tru/dac-ta.md) (Việt / davebui306, 07/11; sửa theo contract v3 và thêm `load_db.py`, Nguyễn Lê Quân, 26/11) | `seed_db.py` (dữ liệu giả) đã gỡ 26/11. Chưa nạp `videos`. Đặc tả DB còn nhiều đoạn mô tả bản 28/10 |
-| 4 | Contract | ✅ | `aspect-mention` **v3** (26/11, theo bộ nhãn chốt); `comment-event` v3 (11/11), khớp từng trường với crawler và dữ liệu v4 | `author_name` vẫn nằm trong dữ liệu và contract, trái README (quyết định 3) |
-| 5 | Dataset ngoài | ⚠️ | Chuẩn hóa UIT-ViSD4SA (có span) + test + trang duyệt `FEATURES`: `src/models/external_absa.py` (phudatdam, 09/11). Bỏ ViSFD vì không có span | Chờ nhóm duyệt 50 mẫu `FEATURES`. Yêu cầu CV5 ở mục 6 còn ghi ViSFD. Ghi ra `data/external/normalized/`, trong khi CV8 đọc `data/uit_visd4sa/` |
-| 6 | Tiền xử lý | ⚠️ | Tầng 2 cho v4 (`processing-2.0`): làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam (`src/processing/`), lệnh chạy ghi file + manifest, 39 test, [đặc tả](../2-tien-xu-ly/dac-ta.md) + 4 đặc tả con, [báo cáo](../2-tien-xu-ly/bao-cao.md) (trưởng nhóm, 16–20/11). Bản cũ `cleaner/` đã gỡ, còn ở commit `59e2d16` | Chưa chạy trên v4, chưa có file chung. Luật gắn cờ là mốc, chưa đo (CV11). 8 quyết định ở đặc tả tầng 2 mục 7 |
-| 7 | Khung đánh giá | ❌ | | Không có file chia tập chung hay `evaluate.py`. CV9 tự chia theo video, CV8 dùng tập test của dataset ngoài, nên điểm các mô hình không so được với nhau |
-| 8 | Mô hình khía cạnh | ⚠️ | TF-IDF + LinearSVC đa nhãn, `src/models/aspect/`, báo cáo (đã gỡ khỏi `main` 26/11) (Nguyễn Xuân Hồng Quân, 11/11): macro-F1 0,71 trên tập test UIT-ViSD4SA | Đo trên đánh giá Thế Giới Di Động, chưa trên YouTube. Không bao giờ đoán phần mềm (mã cũ `SOFTWARE`). Luật `rule-v0` xếp nóng máy vào phần cứng khác (mã cũ `HARDWARE_OTHER`), trái thiết kế dữ liệu. Lệnh tái lập trong báo cáo không chạy; báo cáo tả bước dùng nhãn YouTube mà code không có. File model `.pkl` đã gỡ khỏi git (không nạp được theo hướng dẫn) |
-| 9 | Mô hình cảm xúc | ⚠️ | Nhãn LLM (Gemini/NVIDIA), tập train/val chia theo video, baseline TF-IDF + LR: `src/models/sentiment/`, báo cáo (đã gỡ khỏi `main` 26/11), hướng dẫn (đã gỡ khỏi `main` 26/11) (Kiên, 09/11) | Điểm mới đo trên nhãn LLM, dữ liệu cũ 225.968 dòng. Với file tầng 2 mới, `extract_clauses.py` phải chạy với `--index-base 0`. File nhãn chỉ có trên máy Kiên |
-| 10 | Máy được nhắc | ⚠️ | Luật mốc `rule-v1.1`: nhận tên máy có chữ số theo `config/pipeline.yaml`, xét mệnh đề → mệnh đề trước → cả bình luận → comment cha → video (`src/models/target_model.py`, trưởng nhóm, 20/11) | Chưa đo. Chưa nhận câu so sánh (`compare_with` luôn `null`). Tên hãng trơn ("táo", "ss") không nhận |
-| 11 | Spam | ⚠️ | Luật mốc `src/processing/flags.py` (20/11), [đặc tả](../2-tien-xu-ly/dac-ta-gan-co.md). Code đo luật và so với ML (Nguyễn Lê Quân, 26/11): phiếu mẫu A `src/labeling/sheet.py`, gộp nhãn `check_sheet.py`, ước lượng `estimate.py`, mô hình `src/models/spam/` ([đặc tả](../4-mo-hinh/dac-ta-spam.md)). Bản 28/10 (nhãn do regex sinh) và bản 17/11 (640 nhãn LLM trên dữ liệu cũ) không đưa vào `main` | Chờ cả nhóm gán mẫu A (lộ trình 1.6), rồi chạy `estimate.py`, `src.models.spam.train` và quyết giữ luật hay đổi |
-| 12 | Aggregates + Q1–Q5 | ✅ | `src/analysis/`: kiểm tra đầu vào, aggregates, Q1–Q5, bootstrap-t theo cụm video, Holm, 235 test + dữ liệu demo, [hướng dẫn](../5-phan-tich/huong-dan.md) (Hải Minh, 09/11). Từ 20/11 nhận đầu ra của bước suy luận qua `python -m src.run` (đã thử trên dữ liệu giả) | `config/analysis.yaml` vẫn là bộ máy cũ (S23U/S22U/iPhone 14 PM/Xiaomi 13U): phải đổi theo CV2 thì mới có mention để tính |
-| 13 | Dashboard | ✅ ⚠️ | API + dashboard 4 tab (`src/serving/`, Nguyễn Lê Quân, 17/11, sửa theo v3 26/11): đọc MongoDB do bước `nap_db` nạp, lấy kiểm định từ CV12, không bịa số streaming; [hướng dẫn](../7-hien-thi/huong-dan.md) | Số là **số liệu minh họa** (`rule-v1.1`, bộ 4 máy cũ). Chưa có cảnh báo, chưa có word cloud |
-| 14 | Báo cáo | ⚠️ | File "Đánh giá tính khả thi" (Claude Docs, 08/11). Báo cáo tầng 2 [bao-cao.md](../2-tien-xu-ly/bao-cao.md) (16–19/11); báo cáo CV8, CV9 ở `docs/4-mo-hinh/` | Báo cáo tầng 2 còn chờ số liệu mục 3.2–3.6. Chưa có báo cáo tổng |
+| 1 | Gán nhãn | ⚠️ | Bộ nhãn chốt, hướng dẫn gán (trưởng nhóm, 26/11). Code xuất phiếu, kiểm và gộp phiếu, đo đồng thuận (Nguyễn Lê Quân, 26/11). Nhãn Gemini khoảng 400 nghìn bình luận (ngoài git) | Hồ sơ và kiểm định dạng nhãn Gemini. Code lấy mẫu còn theo mẫu A cũ. Chưa hiệu chỉnh, chưa có tập test |
+| 2 | Danh mục máy | ⚠️ | `config/pipeline.yaml`: 139 máy, 50 kênh, mọi máy có ngày ra mắt | Chưa ghi nguồn ngày ra mắt, chưa có đời trước. Làm sau ABSA |
+| 3 | Cơ sở dữ liệu | ✅ ⚠️ | MongoDB 8 collection, script tạo, nạp, kiểm (Việt, 07/11; Nguyễn Lê Quân sửa 26/11) | Chưa nạp bảng `videos` |
+| 4 | Contract dữ liệu | ✅ | `aspect-mention` v3, `comment-event` v3 | `author_name` (quyết định 3) |
+| 5 | Dữ liệu ngoài | ⚠️ | Chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (phudatdam, 09/11; sửa 26/11) | Ưu tiên thấp, chỉ để thử nghiệm |
+| 6 | Tiền xử lý | ⚠️ | Đủ bước, có test, đặc tả, báo cáo (trưởng nhóm, 16–20/11) | Chưa chạy trên v4 (việc 1.1) |
+| 7 | Khung đánh giá | ❌ | | Chưa có `split.json`, `evaluate.py` |
+| 8 | Mô hình khía cạnh | ❌ | Bản cũ đã gỡ khỏi `main`; nhánh `xhquan/cong-viec-8` theo bộ nhãn cũ, không merge | Làm lại, chung một mô hình ABSA với CV9 |
+| 9 | Mô hình cảm xúc | ❌ | Bản cũ đã gỡ; nhánh `kien/cong-viec-9` không merge | Như CV8 |
+| 10 | Máy được nhắc | ⚠️ | Luật mốc nhận tên máy (trưởng nhóm, 20/11) | Chưa đo, chưa nhận câu so sánh. Làm sau ABSA |
+| 11 | Spam | ⚠️ | Luật lọc, code đo luật và so với mô hình (Nguyễn Lê Quân, 26/11) | Code còn đọc nhãn mẫu A cũ, phải sửa theo đặc tả 30/11 |
+| 12 | Phân tích Q1–Q5 | ✅ ⚠️ | Đếm, khoảng tin cậy, kiểm định, có test (Hải Minh, 09/11; sửa 26/11) | Chỉ nhận đúng bộ 4 máy. Chờ quyết định 5 |
+| 13 | Dashboard | ✅ ⚠️ | API và dashboard 4 tab đọc MongoDB (Nguyễn Lê Quân, 17/11, sửa 26/11) | Số trên dashboard là số liệu minh họa |
+| 14 | Báo cáo | ⚠️ | Báo cáo tầng 2, báo cáo khám phá nhãn | Báo cáo tầng 2 còn thiếu số; chưa có báo cáo tổng |
 | 15 | Nguồn ngoài YouTube | ❌ | | |
-| — | Chuỗi theo lô | ✅ ⚠️ | `python -m src.run`: tầng 2 → suy luận `rule-v1.1` → aggregates, Q1–Q5 → (tùy chọn) nạp DB; [luồng xử lý mục 2](luong-xu-ly.md#2-giai-đoạn-1-theo-lô) (trưởng nhóm, 20/11) | Chưa chạy trên v4. Kết quả là số liệu minh họa cho tới khi luật được đo hoặc thay bằng mô hình |
-| — | Crawler | ✅ ⚠️ | Code, config và dữ liệu của lần crawl ra bản v4: schema v3 với 6 trường `author_*`, 50 kênh, chia việc cho 2 máy ([hướng dẫn](../1-thu-thap/huong-dan-crawl-2-may.md)), `state.db` và `videos.jsonl` để tra từng video; [đặc tả thu thập](../1-thu-thap/dac-ta.md) | Cửa sổ crawl bắt đầu từ `launch_date`, không phải 7 ngày trước như thiết kế dữ liệu. Hướng dẫn crawler cấm dùng nhiều project để tăng hạn mức, nhưng cách chia 2 máy dùng 2 khóa ở 2 project (quyết định 8) |
+| — | Chuỗi chạy theo lô | ✅ ⚠️ | `python -m src.run` (trưởng nhóm, 20/11) | Chưa chạy trên v4 |
+| — | Crawler | ✅ ⚠️ | Code, config, dữ liệu v4 | Quyết định 1, 8 |
 
-`seed_db.py` (CV3, dữ liệu giả theo 9 khía cạnh cũ) đã gỡ ngày 26/11; lý do ghi trong lịch sử git của file này (bản 20/11).
-
-### 4.2 Giai đoạn
-
-| Giai đoạn | Công việc | Điều kiện để sang giai đoạn sau | Đạt chưa |
-|---|---|---|---|
-| 0. Nền móng | 4, 6 | Contract đã merge; cả nhóm chạy được tiền xử lý ra cùng một file dữ liệu | ❌ Contract, dữ liệu raw v4 và code tầng 2 đủ bước có; chưa chạy trên v4, chưa phát hành file chung |
-| 1. Dữ liệu & nhãn | 1, 2, 3, 5 (song song), 15 bước 1 | Có tập test gán tay với kappa ≥ 0,6; có ước lượng chất lượng dữ liệu từ mẫu A; DB nạp được dữ liệu | ❌ |
-| 2. Mô hình | 7, 8, 9, 10, 11 | Mỗi mô hình có bảng F1 so với `rule-v1.1` trên tập test chung, kèm ma trận nhầm lẫn theo máy × khía cạnh | ❌ CV8, CV9 có bảng, nhưng đo trên dataset ngoài hoặc nhãn LLM, không trên tập test chung |
-| 3. Kết quả | 12, 13, 14 | Q1–Q5 chạy lại được từ code, qua phép kiểm sai số mô hình và độ nhạy; báo cáo hoàn chỉnh | Code CV12 có, chờ đầu vào |
-
-### 4.3 Theo bài toán
-
-Mỗi câu hỏi ở [muc-tieu.md](muc-tieu.md) cần một số bài toán con. Bảng này cho biết bài toán nào đang thiếu thì câu hỏi nào bị chặn.
-
-| Mã | Bài toán | Câu hỏi cần | Công việc | Trạng thái |
-|---|---|---|---|---|
-| B1 | Tiền xử lý: làm sạch, chuẩn hóa, tách mệnh đề, lọc spam, nhận tiếng Việt | Q1–Q6 | 6, 11 | ⚠️ Code đủ; lọc spam, nhận tiếng Việt là luật mốc chưa đo |
-| B2 | Phát hiện khía cạnh | Q1–Q4 (Q6 khi đo độ nhạy) | 8 | ⚠️ Luật mốc `rule-v1.1` chạy trong chuỗi, chưa đo. Mô hình CV8 đo khác miền, không đoán phần mềm |
-| B3 | Cảm xúc theo khía cạnh | Q1, Q2, Q3a, Q4 | 9 | ⚠️ Luật mốc `rule-v1` chạy trong chuỗi, chưa đo. Mô hình CV9 đo trên nhãn LLM |
-| B4 | Máy được nhắc (nhận tên máy, nối vào danh mục) | Q1–Q5 | 10 | ⚠️ Luật mốc `rule-v1`, chưa đo |
-| B5 | So sánh trực tiếp (máy A hơn máy B ở khía cạnh nào) | Q3b | 10 | ❌ |
-| B6 | Người đã dùng máy (`is_owner`) | Q5 | 1 (gán nhãn) | ⚠️ Luật mốc `rule-v1` (không thấy dấu hiệu thì `null`), chưa đo |
-| B7 | Loại lỗi (`defect_type`) | Q5 | 1 (gán nhãn) | ⚠️ Luật mốc `rule-v1`, chưa đo |
-| B8 | Bình luận bất thường, phối hợp | Q6 | | ⚠️ Mới đếm câu trùng, đăng dồn (notebook `1_raw_audit` mục 2.9) |
-| B9 | Thống kê: khoảng tin cậy, kiểm định, Holm | Q1–Q6 | 12 | ✅ Code có, chờ đầu vào |
-
-B2, B3, B4 cần cho gần như mọi câu hỏi. B4 là chỗ rủi ro lớn nhất: gán nhầm máy là lời chê iPhone bị tính cho Samsung. Q3b (B5) và Q6 (B8) là phần mở rộng, cắt được mà không ảnh hưởng các câu còn lại.
-
-## 5. Nhóm, thứ tự và phụ thuộc
+## 5. Ai làm gì
 
 | Nhóm | Số người | Phụ trách |
 |---|---|---|
-| Trưởng nhóm | 1 | Chốt contract, review PR, giữ tài liệu thống nhất |
-| A. Dữ liệu & DB | 3 | Công việc 2, 3, 5, 6 |
-| B. Mô hình | 6 | Công việc 8, 9, 10, 11 (chia B1/B2/B3) |
-| C. Tích hợp & đánh giá | 2 | Công việc 7, 12, 13, 14 |
-| Cả nhóm | 11 | Công việc 1 (gán nhãn), Công việc 4 (chốt contract) |
+| Trưởng nhóm | 1 | Chốt quyết định, review PR, giữ tài liệu thống nhất, điều phối gán nhãn |
+| A. Dữ liệu và DB | 3 | CV2, CV3, CV5, CV6 |
+| B. Mô hình | 6 | CV8, CV9, CV10, CV11 (B1: khía cạnh, B2: thái độ, B3: lọc và máy được nhắc) |
+| C. Tích hợp và đánh giá | 2 | CV7, CV12, CV13, CV14 |
+| Cả nhóm | 11 | Gán nhãn (CV1) |
 
-Công việc 15 (nguồn dữ liệu mới) giao cho 1 người sau khi Công việc 6 xong.
-
-```mermaid
-flowchart LR
-    CV4[4. Chốt contract] --> CV1[1. Gán nhãn]
-    CV4 --> CV3[3. Thiết kế DB]
-    CV4 --> CV5[5. Dataset có nhãn]
-    CV6[6. Code tiền xử lý] --> CV1
-    CV2[2. Danh mục máy] --> CV3
-    CV2 --> CV10
-    CV1 --> CV7[7. Khung đánh giá]
-    CV5 --> CV8
-    CV7 --> CV8[8. Khía cạnh]
-    CV7 --> CV9[9. Cảm xúc]
-    CV7 --> CV10[10. Máy được nhắc]
-    CV7 --> CV11[11. Spam]
-    CV3 --> CV12[12. Aggregates + Q1–Q5]
-    CV8 --> CV12
-    CV9 --> CV12
-    CV10 --> CV12
-    CV12 --> CV13[13. Dashboard]
-    CV12 --> CV14[14. Báo cáo]
-    CV6 --> CV15[15. Nguồn mới]
-    CV2 --> CV15
-```
+Thứ tự phụ thuộc chính: tiền xử lý (CV6) → chia video (CV7) → tập test (CV1) → mô hình ABSA (CV8, CV9) → phân tích (CV12) → dashboard, báo cáo (CV13, CV14). Nhãn Gemini đi thẳng vào mô hình. CV15 làm sau khi CV6 xong.
 
 ## 6. Yêu cầu từng công việc
 
-Mỗi công việc điền **Phụ trách** và **Hạn** trước khi bắt đầu. Trạng thái hiện tại của từng việc ở mục 4.1.
+Mỗi công việc điền người phụ trách và hạn trước khi bắt đầu.
 
 ### Công việc 1: Gán nhãn dữ liệu YouTube
-- **Phụ trách:** cả nhóm (người viết guideline: ___) | **Hạn:** ___ | **Ưu tiên:** RẤT CAO
-- **Mô tả:** Gán nhãn 3000 **bình luận** (phương án A). Mỗi bình luận: danh sách (máy được nhắc, khía cạnh, khen/chê/trung tính), mỗi bộ kèm mệnh đề làm bằng chứng; bình luận không có khía cạnh thì danh sách rỗng. Với tập test gán thêm: đã dùng máy chưa, loại lỗi kỹ thuật (nếu có), có so sánh máy khác không.
-- **Yêu cầu:**
-  - Viết guideline **v1 theo cả bình luận** trước: định nghĩa từng khía cạnh, ví dụ khen/chê/trung tính, các trường hợp khó (mỉa mai, phủ định "không lag chút nào", so sánh 2 máy, reply, một bình luận vừa khen vừa chê cùng khía cạnh). Bản v0.3 giữ nguyên từng byte (báo cáo CV9 ghi SHA); v1 là file mới hoặc tăng `guideline_version`. Cả nhóm gán thử 50 bình luận, họp thống nhất rồi mới gán thật.
-  - Chọn mẫu rải đều theo video và theo máy trong phạm vi.
-  - **Tập test (~800 bình luận) bắt buộc do người gán**, mỗi bình luận 2 người độc lập, tính Cohen's kappa.
-  - Thêm **mẫu A** (~850 bình luận từ dữ liệu chưa lọc) để ước lượng spam, không liên quan, ngoại ngữ và đo luật gắn cờ.
-  - Cách lấy hai mẫu, phiếu, đồng thuận, phân xử: [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md). Nháp guideline v1: huong-dan-gan-nhan-binh-luan.md (đã gỡ khỏi `main` 26/11).
-  - Được dùng AI hỗ trợ gán phần train, nhưng ghi `label_source = "llm"` và cho người kiểm tra lại ~200 mẫu để biết AI đúng bao nhiêu %. Không dùng nhãn AI làm test.
-- **Đầu ra:** hướng dẫn gán (từ 26/11: `docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md`), file nhãn đúng [thiết kế dữ liệu mục 7](thiet-ke-du-lieu.md#7-gold_labels), chỉ số kappa.
-- **Phụ thuộc:** 4, 6
+Phụ trách: cả nhóm, trưởng nhóm điều phối · Hạn: ___ · Ưu tiên: rất cao
 
-### Công việc 2: Danh mục máy trong phạm vi
-- **Phụ trách:** ___ | **Hạn:** ___ | **Ưu tiên:** trung bình
-- **Mô tả:** Với mỗi máy: mã máy, tên, hãng, ngày ra mắt tại VN, đời trước, đối thủ cùng thời điểm và cùng phân khúc. Chốt bộ 4 máy cho Q1–Q5 (X, P, R1, R2).
-- **Yêu cầu:**
-  - Có nguồn dẫn cho ngày ra mắt.
-  - Sửa lỗi trong `config/pipeline.yaml`: Note 20 Ultra khai báo 2 tên (`notefive`, `note20u`); đối thủ không cùng thời điểm (iPhone 11 Pro – Note 20 Ultra, iPhone 18 Pro Max – Vivo X100 Pro).
-  - Thêm trường `predecessor` cho từng máy.
-- **Đầu ra:** báo cáo danh mục + `config/pipeline.yaml` đã sửa.
+Có hai nguồn nhãn. Nhãn Gemini cho khoảng 400 nghìn bình luận, dùng để huấn luyện: cần lập hồ sơ lần gán và kiểm định dạng. Nhãn người cho khoảng 1.000 bình luận của video test, dùng làm đáp án: gán theo [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md), hiệu chỉnh 50 bình luận trước, mỗi bình luận hai người gán độc lập trên phiếu trống (không xem nhãn Gemini), người thứ ba phân xử. Cách làm chi tiết: [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md). Sau ABSA còn phần bộ loại lỗi cho Q5.
 
-### Công việc 3: Thiết kế và dựng DB
-- **Phụ trách:** ___ | **Hạn:** ___ | **Ưu tiên:** cao
-- **Mô tả:** Dựng các collection theo [thiết kế dữ liệu](thiet-ke-du-lieu.md): `models`, `videos`, `comments`, `aspect_mentions`, `aggregates`, `alerts`, `gold_labels`.
-- **Yêu cầu:** `aggregates` lưu số đếm, không lưu %. Có index phục vụ Q3b và Q5. Script nạp dữ liệu chạy lại nhiều lần không sinh bản trùng.
-- **Đầu ra:** script tạo DB + script nạp dữ liệu + cập nhật thiết kế dữ liệu nếu có thay đổi.
-- **Phụ thuộc:** 2, 4
+### Công việc 2: Danh mục máy
+Phụ trách: ___ · Hạn: ___ · Ưu tiên: trung bình, làm sau ABSA
 
-### Công việc 4: Chốt contract dữ liệu
-- **Phụ trách:** trưởng nhóm | **Hạn:** 28/10 | **Ưu tiên:** RẤT CAO (làm đầu tiên)
-- **Mô tả:** Chốt bản thỏa thuận định dạng dữ liệu mà mọi nhóm phải tuân theo: trường nào, kiểu gì, nhận giá trị nào. Contract: [contracts/aspect-mention.schema.json](../../contracts/aspect-mention.schema.json), mô tả trong [thiết kế dữ liệu](thiet-ke-du-lieu.md).
-- **Yêu cầu:** Chốt danh sách khía cạnh kèm định nghĩa (bản 28/10: 9 khía cạnh; từ 26/11: bộ nhãn chốt, contract v3), danh sách loại lỗi (chờ bước 2.6 của kế hoạch tổng thể), cửa sổ thời gian (đề xuất 4 tuần). Sau khi chốt, đổi trường nào cũng phải tăng `schema_version` và báo cả nhóm.
-- **Đầu ra:** contract đã merge vào `main`, bỏ chữ "DRAFT".
+Mỗi máy cần mã, tên, hãng, ngày ra mắt có nguồn dẫn, đời trước (`predecessor`), đối thủ cùng thời điểm. Sửa các lỗi đã biết trong `config/pipeline.yaml`: Note 20 Ultra khai hai tên (`notefive`, `note20u`); vài cặp đối thủ không cùng thời điểm (iPhone 11 Pro với Note 20 Ultra, iPhone 18 Pro Max với Vivo X100 Pro). Thêm bảng chuẩn hóa tên máy từ cột `ten_may` của nhãn Gemini, để mỗi máy chỉ có một mã.
 
-### Công việc 5: Dataset tiếng Việt đã gán nhãn
-- **Phụ trách:** ___ | **Hạn:** ___ | **Ưu tiên:** cao
-- **Mô tả:** Tận dụng dữ liệu đã có người gán nhãn để có thêm dữ liệu huấn luyện. Ứng viên chính: **UIT-ViSFD** (~11 nghìn đánh giá smartphone trên trang thương mại điện tử, nhãn dạng `{CAMERA#Positive};{BATTERY#Negative}`). Tham khảo thêm **ViSpamReviews** cho spam. Kiểm tra lại số liệu trên bài báo và trang gốc.
-- **Yêu cầu:** Kiểm tra giấy phép. Lập bảng map khía cạnh về 11 khía cạnh của bộ nhãn chốt (UIT-ViSD4SA đã map 26/11, [đặc tả mô hình mục 3](../4-mo-hinh/dac-ta.md)) (xem [đặc tả mô hình mục 3](../4-mo-hinh/dac-ta.md#3-dữ-liệu-có-nhãn-từ-bên-ngoài)). Viết script chuyển về định dạng của nhóm.
-- **Đầu ra:** data card (nguồn, kích thước, phân bố nhãn), bảng map, dữ liệu đã chuyển đổi.
-- **Phụ thuộc:** 4
+### Công việc 3: Cơ sở dữ liệu
+Phụ trách: ___ · Hạn: ___ · Ưu tiên: trung bình
 
-### Công việc 6: Code tiền xử lý + phiên bản dữ liệu
-- **Phụ trách:** ___ | **Hạn:** ___ | **Ưu tiên:** RẤT CAO
-- **Mô tả:** Code tầng 2 ghi `data/processed/comments.jsonl`: làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam. Code đã có (`processing-2.0`); việc còn lại là chạy trên v4 và phát hành.
-- **Yêu cầu:** Commit toàn bộ code vào `src/processing/`. Ghi số dòng + checksum mỗi phiên bản dữ liệu. Cả nhóm dùng chung một phiên bản.
-- **Đầu ra:** một lệnh chạy ra `data/processed/comments.jsonl` (`python -m src.processing.run`, hoặc cả chuỗi `python -m src.run`); bảng phiên bản dữ liệu ở [đặc tả tầng 2 mục 6](../2-tien-xu-ly/dac-ta.md#6-phiên-bản).
+Các collection theo [thiết kế dữ liệu](thiet-ke-du-lieu.md). Bảng `aggregates` chỉ lưu số đếm, không lưu phần trăm. Có index cho Q3b và Q5. Nạp lại bao nhiêu lần cũng không sinh bản trùng.
+
+### Công việc 4: Contract dữ liệu
+Phụ trách: trưởng nhóm · Ưu tiên: đã xong
+
+Định dạng dữ liệu mà mọi phần phải theo ([contracts/](../../contracts/aspect-mention.schema.json), [thiết kế dữ liệu](thiet-ke-du-lieu.md)). Đổi trường nào cũng phải tăng `schema_version` và báo cả nhóm.
+
+### Công việc 5: Dữ liệu ngoài có nhãn
+Phụ trách: ___ · Hạn: ___ · Ưu tiên: thấp
+
+UIT-ViSD4SA đã chuẩn hóa về bộ nhãn chốt. Vì bình luận YouTube khác hẳn đánh giá trên sàn bán hàng, dữ liệu ngoài chỉ dùng để thử xem nó giúp được bao nhiêu khi chuyển sang YouTube, không thay nhãn YouTube và không làm tập test ([đặc tả mô hình mục 3](../4-mo-hinh/dac-ta.md#3-dữ-liệu-có-nhãn-từ-bên-ngoài)).
+
+### Công việc 6: Tiền xử lý
+Phụ trách: ___ · Hạn: ___ · Ưu tiên: rất cao
+
+Code đã đủ (`processing-2.0`). Việc còn lại là chạy trên v4, ghi số dòng và SHA-256 vào [bảng phiên bản](../2-tien-xu-ly/dac-ta.md#6-phiên-bản), phát hành một file chung cho cả nhóm.
 
 ### Công việc 7: Khung đánh giá chung
-- **Phụ trách:** ___ | **Hạn:** ___ | **Ưu tiên:** cao
-- **Mô tả:** Một cách chia train/test và một script tính điểm dùng chung cho mọi mô hình.
-- **Yêu cầu:** Chia theo `video_id`, xong **trước** khi lấy mẫu B (mẫu B chỉ lấy từ video test). Test set cố định, không dùng để chọn tham số. Metric: precision, recall, F1 theo nhãn + macro-F1. Thêm **ma trận nhầm lẫn theo máy × khía cạnh** cho Công việc 12 kiểm sai số mô hình. Chấm `rule-v1` trước tiên.
-- **Đầu ra:** `data/labels/split.json` + `evaluate.py`.
-- **Phụ thuộc:** 1
+Phụ trách: ___ · Hạn: ___ · Ưu tiên: rất cao
 
-### Công việc 8: Mô hình phân loại khía cạnh
-- **Phụ trách:** B1 (2 người: ___) | **Hạn:** ___ | **Ưu tiên:** cao
-- **Mô tả:** Phân loại **đa nhãn có giám sát** trên **cả bình luận**. Phân cụm chỉ để khám phá, không làm mô hình chính.
-- **Yêu cầu:** Baseline = luật từ khóa `rule-v1` (`src/models/aspect/keywords.py`). Thử TF-IDF + Logistic Regression/SVM; PhoBERT nếu đủ điều kiện. Mô hình xong thì thay vào bước suy luận theo [đặc tả suy luận mục 9](../4-mo-hinh/dac-ta-suy-luan.md#9-thay-luật-bằng-mô-hình).
-- **Đầu ra:** model + bảng F1 từng khía cạnh so với baseline.
-- **Phụ thuộc:** 4, 5, 7
+Hai thứ dùng chung cho mọi mô hình. Một là file chia video `split.json`: chia theo `video_id`, seed cố định, phải xong trước khi lấy mẫu người gán và trước khi huấn luyện. Hai là `evaluate.py`: tính precision, recall, F1 từng nhãn và cho thái độ, có trọng số của mẫu người gán, khoảng tin cậy theo video. Tập test không được dùng để chọn tham số.
 
-### Công việc 9: Mô hình cảm xúc theo khía cạnh
-- **Phụ trách:** B2 (2 người: ___) | **Hạn:** ___ | **Ưu tiên:** cao
-- **Mô tả:** Dự đoán `pos/neg/neu` cho từng cặp (bình luận, khía cạnh), mô hình đọc cả bình luận. Không chấm một cảm xúc chung cho cả bình luận. Một bình luận có thể vừa khen vừa chê cùng khía cạnh.
-- **Yêu cầu:** Baseline = luật `rule-v1` (`src/models/sentiment/rules.py`). Macro-F1, confusion matrix, phân tích lỗi trên phủ định và mỉa mai. Sửa `llm_label.py` để gán theo guideline v1 (cả bình luận, định dạng JSON ở guideline mục 6); nhãn LLM cũ theo mệnh đề không dùng lại. TF-IDF không tách được "camera đẹp, pin yếu" khi đọc cả bình luận: cần mô hình đọc theo khía cạnh (PhoBERT với đầu vào "khía cạnh + bình luận"), hoặc giữ cách chấm từng mệnh đề như luật mốc.
-- **Đầu ra:** model + báo cáo đánh giá.
-- **Phụ thuộc:** 4, 5, 7
+### Công việc 8 và 9: Mô hình ABSA (khía cạnh và thái độ)
+Phụ trách: B1 (khía cạnh), B2 (thái độ) · Hạn: ___ · Ưu tiên: rất cao
 
-### Công việc 10: Nhận diện máy được nhắc
-- **Phụ trách:** B3 (___) | **Hạn:** ___ | **Ưu tiên:** cao
-- **Mô tả:** Xác định `target_model` của mỗi nhận xét, xét cả bình luận. Bản nháp gán lời chê iPhone cho S23U vì thiếu bước này.
-- **Yêu cầu:** Luật mốc đã có (`src/models/target_model.py`): tên máy có chữ số trong mệnh đề → mệnh đề đứng trước → cả bình luận → comment cha → máy của video. Việc còn: đo precision/recall và tỷ lệ `null` trên tập test; quyết có giữ bước "máy của video" (quyết định 2); thêm tên gọi tắt; phát hiện câu so sánh (`compare_with`, `compare_winner`).
-- **Đầu ra:** module + kết quả đánh giá.
-- **Phụ thuộc:** 2, 4, 7
+Một mô hình đọc cả bình luận, cho biết bình luận nói về những khía cạnh nào và khen hay chê từng khía cạnh. Một khía cạnh có thể vừa được khen vừa bị chê. Học trên nhãn Gemini của video train. Đi từ đơn giản tới phức tạp: luật mốc, TF-IDF + hồi quy logistic, rồi BERT tiếng Việt. Chấm tất cả cùng nhãn Gemini trên tập test, chọn mô hình đơn giản nhất mà kết luận không đổi ([đặc tả mô hình](../4-mo-hinh/dac-ta.md)).
+
+### Công việc 10: Máy được nhắc
+Phụ trách: B3 · Hạn: ___ · Ưu tiên: cao, làm sau ABSA
+
+Xác định mỗi nhận xét nói về máy nào. Đã có luật mốc (`src/models/target_model.py`). Còn phải: đo luật trên tập test; quyết có lấy máy của video khi bình luận không nêu tên (quyết định 2); nhận câu so sánh và bên hơn; dùng bảng chuẩn hóa tên máy của CV2; xem lại luật cho máy không gọi tên ([đặc tả bộ nhãn mục 9](../3-gan-nhan/dac-ta-bo-nhan.md#9-hạn-chế)).
 
 ### Công việc 11: Phát hiện spam
-- **Phụ trách:** B3 (Nguyễn Lê Quân) | **Hạn:** ___ | **Ưu tiên:** trung bình
-- **Mô tả:** Đo bộ luật spam mốc `src/processing/flags.py` ([đặc tả](../2-tien-xu-ly/dac-ta-gan-co.md)) rồi so với một mô hình ML. Bộ luật cũ (~6% bị gắn cờ) đã bỏ vì gộp tiếng nước ngoài và bình luận chỉ có emoji vào spam.
-- **Yêu cầu:** Dùng nhãn **mẫu A** ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-mẫu-a-chất-lượng-dữ-liệu)): ước lượng tỷ lệ spam cho cả dữ liệu kèm khoảng tin cậy; precision, recall của luật. Không dùng accuracy. Tách "không phải tiếng Việt" ra khỏi "spam". Mô hình ML chỉ làm nếu luật kém rõ rệt: spam hiếm nên mẫu nhỏ không đủ train.
-- **Đầu ra:** so sánh luật và mô hình, chọn một phương án.
-- **Phụ thuộc:** 7
+Phụ trách: Nguyễn Lê Quân · Hạn: ___ · Ưu tiên: trung bình
 
-### Công việc 12: Tính aggregates + trả lời Q1–Q5
-- **Phụ trách:** C (___) | **Hạn:** ___ | **Ưu tiên:** trung bình
-- **Mô tả:** Tính `aggregates`, trả lời Q1–Q5 theo [muc-tieu.md](muc-tieu.md), từ `aspect_mentions` do bước suy luận ghi ra (`src/models/run.py`). Cả chuỗi chạy bằng `python -m src.run`.
-- **Yêu cầu:** Khoảng tin cậy (bootstrap theo video). Hiệu chỉnh Holm cho từng câu hỏi. Chỉ kết luận khi có ý nghĩa thống kê. Không dùng dự báo tuyến tính 4 điểm. Thêm **phép kiểm sai số mô hình** và **bộ kiểm độ nhạy** theo [muc-tieu.md mục 6](muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu) (lộ trình 3.2, 3.3).
-- **Phụ thuộc:** 3, 8, 9, 10
+Đo luật lọc spam và luật nhận tiếng Việt bằng nhãn người của mẫu gộp, rồi so với một mô hình học máy học trên nhãn Gemini. Chỉ thay luật khi mô hình tốt hơn rõ rệt ([đặc tả spam](../4-mo-hinh/dac-ta-spam.md)).
+
+### Công việc 12: Phân tích Q1–Q5
+Phụ trách: C · Hạn: ___ · Ưu tiên: trung bình, làm sau ABSA
+
+Đếm khen, chê từ bảng `aspect_mentions`, trả lời các câu hỏi theo [muc-tieu.md](muc-tieu.md): khoảng tin cậy bằng cách rút lại theo video, hiệu chỉnh Holm cho từng câu, chỉ kết luận khi có ý nghĩa thống kê, kèm phép kiểm sai số mô hình và độ nhạy. Code hiện chỉ nhận bộ 4 máy; sửa khi có quyết định 5.
 
 ### Công việc 13: Dashboard
-- **Phụ trách:** C (Nguyễn Lê Quân) | **Hạn:** ___ | **Ưu tiên:** trung bình
-- **Mô tả:** Chuyển dashboard từ JSON tĩnh sang đọc từ DB/API.
-- **Yêu cầu:** Chỗ nào còn số liệu minh họa phải ghi rõ "số liệu minh họa".
-- **Phụ thuộc:** 3, 12
+Phụ trách: Nguyễn Lê Quân · Hạn: ___ · Ưu tiên: trung bình
 
-### Công việc 14: Báo cáo + slide
-- **Phụ trách:** C + mỗi người viết phần của mình | **Hạn:** ___ | **Ưu tiên:** trung bình (làm liên tục)
-- **Mô tả:** Mỗi công việc xong nộp 1 đoạn: đã làm gì, kết quả, hạn chế. Không dồn vào tuần cuối.
+Dashboard đọc MongoDB qua API. Chỗ nào còn số liệu minh họa thì phải ghi rõ.
+
+### Công việc 14: Báo cáo và slide
+Phụ trách: C và mỗi người phần mình · Hạn: ___ · Ưu tiên: làm liên tục
+
+Mỗi công việc xong thì nộp một đoạn: đã làm gì, kết quả, hạn chế. Không dồn vào tuần cuối. Cuối cùng một người không làm phần đó chạy lại từ dữ liệu v4, phải ra đúng số trong báo cáo.
 
 ### Công việc 15: Bổ sung nguồn dữ liệu ngoài YouTube
-- **Phụ trách:** ___ | **Hạn:** ___ | **Ưu tiên:** trung bình (bước 1), thấp (bước 2)
-- **Mô tả:** Mục tiêu chính là có thêm bình luận từ **người đã dùng máy** cho Q5 và Q2 (YouTube có rất ít). Ưu tiên mục đánh giá sản phẩm trên trang bán hàng (TGDĐ, CellphoneS, FPT Shop), sau đó diễn đàn (Tinh tế, Voz). Không làm Facebook, TikTok, Shopee.
-  - **Bước 1 – khảo sát (1 tuần):** với mỗi nguồn: điều khoản/robots.txt có cho phép không; có dữ liệu trong cửa sổ ra mắt của 4 máy không; bao nhiêu bình luận mỗi máy; có nhãn "đã mua"/số sao không. Chốt **1** nguồn.
-  - **Bước 2 – thu thập:** crawler cho nguồn đã chốt, ghi đúng schema comment hiện có.
-- **Yêu cầu:** `source = "tgdd"`/`"tinhte"`…; `video_id` hiểu là "id trang/bài gốc"; dùng chung `AUTHOR_SALT`. Trường riêng của nguồn (số sao, "đã mua") để trong trường mở rộng; đổi schema thì tăng `schema_version`. Crawl có giới hạn tốc độ. Khi phân tích, báo cáo theo từng nguồn trước rồi mới gộp.
-- **Đầu ra:** báo cáo khảo sát; crawler + dữ liệu đúng schema + thống kê số bình luận mỗi máy.
-- **Phụ thuộc:** 2, 4, 6
+Phụ trách: ___ · Hạn: ___ · Ưu tiên: trung bình (khảo sát), thấp (thu thập)
 
-### Để sau: Demo streaming
-Chốt 20/11: làm chạy theo lô trước, streaming để sau, khi Công việc 12 đã ra Q1–Q5 trên dữ liệu thật: replay dữ liệu qua Kafka, xử lý bằng Spark, ghi vào DB. Xem [luồng xử lý mục 3](luong-xu-ly.md#3-giai-đoạn-2-streaming-để-sau).
+YouTube có rất ít bình luận của người đã dùng máy, mà Q2, Q5 cần loại này. Bước 1, khảo sát trong một tuần: mục đánh giá trên trang bán hàng (TGDĐ, CellphoneS, FPT Shop), rồi diễn đàn (Tinh tế, Voz); với mỗi nguồn xem điều khoản có cho lấy không, có dữ liệu trong cửa sổ ra mắt không, mỗi máy bao nhiêu bình luận, có nhãn "đã mua" hay số sao không; chốt một nguồn. Bước 2, viết crawler cho nguồn đó: ghi đúng schema bình luận hiện có (`source` là tên nguồn, `video_id` hiểu là id trang gốc, dùng chung `AUTHOR_SALT`), giới hạn tốc độ crawl. Không làm Facebook, TikTok, Shopee. Khi phân tích, báo cáo từng nguồn trước rồi mới gộp.
+
+### Để sau: streaming
+Chạy theo lô trước (chốt 20/11). Streaming làm khi đã có Q1–Q5 trên dữ liệu thật: phát lại dữ liệu qua Kafka, xử lý bằng Spark, ghi vào MongoDB ([luồng xử lý mục 3](luong-xu-ly.md#3-giai-đoạn-2-streaming-để-sau)). Có bắt buộc hay không: quyết định 10.
 
 ## 7. Quy tắc chung
 
-**Làm việc:**
-- Dùng trợ lý AI (Claude, ChatGPT, Copilot…) thì AI phải theo [AGENTS.md](../../AGENTS.md); người dùng AI chịu trách nhiệm kiểm lại kết quả.
-- Mỗi người làm trên branch riêng, mở PR vào `main`, có ít nhất 1 người review.
-- Mọi số liệu đưa vào báo cáo phải chạy lại được từ code trên repo, với phiên bản dữ liệu ghi rõ.
-- Không sửa file raw. Dữ liệu đã xử lý luôn có phiên bản mới.
-- Đổi định dạng dữ liệu = sửa contract + tăng `schema_version` + báo cả nhóm.
-- Biểu đồ dùng số liệu chưa qua mô hình đã đánh giá phải ghi "số liệu minh họa". Đầu ra của luật mốc `rule-v1` là số liệu minh họa.
-
-**Tiêu chí nghiệm thu** (một công việc chỉ tính là xong khi đủ cả):
-1. Chạy lại được bằng một lệnh từ repo, trên phiên bản dữ liệu chung.
-2. Việc có mô hình hay luật: có số đo trên tập test chung của Công việc 7, so với mốc `rule-v1`.
-3. Đặc tả, test và dòng ở mục 4.1 được sửa trong cùng PR.
-4. Gán nhãn: tính theo số bình luận đã gán và kappa của từng người.
-- Phiên bản dữ liệu (số dòng, checksum): [đặc tả thu thập mục 7](../1-thu-thap/dac-ta.md#7-phiên-bản-dữ-liệu) cho dữ liệu raw, [đặc tả tầng 2 mục 6](../2-tien-xu-ly/dac-ta.md#6-phiên-bản) cho dữ liệu đã xử lý.
-
-**Cập nhật file này:**
-- Ai mở PR thì sửa dòng công việc của mình ở mục 4.1 **trong cùng PR**: trạng thái, "đã có", "còn thiếu".
-- Trưởng nhóm cập nhật mục 1, 2 (lộ trình), 3, 4.2, 4.3 sau mỗi lần merge, ít nhất mỗi tuần một lần, và đổi ngày ở dòng "Mục đích".
-- Không thêm bảng tiến độ ở chỗ khác. Thấy chỗ khác ghi trạng thái thì thay bằng link tới file này.
+- Dùng trợ lý AI thì AI phải theo [AGENTS.md](../../AGENTS.md); người dùng AI chịu trách nhiệm kiểm lại kết quả.
+- Mỗi người làm trên nhánh riêng, mở PR vào `main`, có ít nhất một người review.
+- Số nào đưa vào báo cáo cũng phải chạy lại được từ code trong repo, ghi rõ phiên bản dữ liệu.
+- Không sửa dữ liệu thô. Dữ liệu đã xử lý luôn có phiên bản mới.
+- Biểu đồ dùng nhãn chưa được đo trên tập test phải ghi "số liệu minh họa".
+- Một công việc chỉ tính là xong khi: chạy lại được bằng một lệnh; nếu có luật hay mô hình thì có số đo trên tập test chung, so với luật mốc; đặc tả, test và dòng ở mục 4 được sửa trong cùng PR.

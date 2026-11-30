@@ -1,4 +1,4 @@
-"""Mục đích: Gom mã tự do thành bộ nhãn (B5): ánh xạ mã -> nhãn theo 6 chiều, đếm số bình luận mỗi nhãn, lô gặp lần đầu, bão hòa; ghi docs/3-gan-nhan/bao-cao-bo-nhan.md (luật: docs/3-gan-nhan/dac-ta-bo-nhan.md); cập nhật lần cuối: 2026-11-24.
+"""Mục đích: Gom mã tự do thành bộ nhãn (B5): ánh xạ mã -> nhãn theo 6 chiều, đếm số bình luận mỗi nhãn, lô gặp lần đầu, bão hòa; ghi docs/ho-so/kham-pha-nhan/bao-cao-bo-nhan.md (luật: docs/3-gan-nhan/dac-ta-bo-nhan.md); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.label_set
@@ -21,7 +21,7 @@ from .sample import GOC, LO_MA_HOA_MO, RA, _sha256, doc_csv
 
 PHIEU_A = RA / "phieu_ma_hoa_mo.csv"
 PHIEU_B = RA / "phieu_ma_hoa_mo_B.csv"
-BAO_CAO = GOC / "docs" / "3-gan-nhan" / "bao-cao-bo-nhan.md"
+BAO_CAO = GOC / "docs" / "ho-so" / "kham-pha-nhan" / "bao-cao-bo-nhan.md"
 
 # ---- Nhóm của một đối tượng: để suy nhãn chiều 2, và nhãn chiều 1 ---------------------------------
 # Xét theo thứ tự, gặp luật đầu tiên khớp thì dừng. Từ khóa khớp nguyên từ trong đối tượng (viết thường);
@@ -236,7 +236,7 @@ def viet_bao_cao(tk: dict, sha_a: str, phu_b: tuple | None, sha_b: str | None) -
         "",
         "**File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.label_set`. "
         f"Nguồn: `data/kham-pha/phieu_ma_hoa_mo.csv` (SHA-256 `{sha_a[:8]}…{sha_a[-4:]}`), dữ liệu v4. "
-        "Định nghĩa nhãn: [đặc tả bộ nhãn](dac-ta-bo-nhan.md); ánh xạ mã → nhãn: `src/labeling/label_set.py`.",
+        "Định nghĩa nhãn: [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md); ánh xạ mã → nhãn: `src/labeling/label_set.py`.",
         "",
         "**Cách đọc:** mỗi số là **số bình luận** có ít nhất một mã rơi vào nhãn, đếm bằng luật từ khóa trên mã tự do của A "
         "(do AI mã, chưa có người kiểm từng mã). Đây là bằng chứng nhãn có trong dữ liệu, **không phải phân bố**: "

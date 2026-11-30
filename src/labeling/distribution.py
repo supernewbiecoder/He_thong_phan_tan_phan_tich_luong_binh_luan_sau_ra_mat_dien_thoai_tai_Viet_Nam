@@ -1,4 +1,4 @@
-"""Mục đích: EDA phân bố nhãn B7: số đếm, tỷ lệ và khoảng tin cậy (chỉ khi B đã kiểm xong), thái độ, nhóm, đối chiếu; ghi docs/3-gan-nhan/bao-cao-phan-bo-nhan.md (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 8); cập nhật lần cuối: 2026-11-25.
+"""Mục đích: EDA phân bố nhãn B7: số đếm, tỷ lệ và khoảng tin cậy (chỉ khi B đã kiểm xong), thái độ, nhóm, đối chiếu; ghi docs/ho-so/kham-pha-nhan/bao-cao-phan-bo-nhan.md (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 8); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.distribution
@@ -22,7 +22,7 @@ from .lot_k import NHAN_K_PX, PHIEU_K
 from .label_set import KHIA_CANH, MUC_DICH, NGOAI_KHIA_CANH, gan_nhan
 from .sample import GOC, _sha256, doc_csv
 
-BAO_CAO = GOC / "docs" / "3-gan-nhan" / "bao-cao-phan-bo-nhan.md"
+BAO_CAO = GOC / "docs" / "ho-so" / "kham-pha-nhan" / "bao-cao-phan-bo-nhan.md"
 NHOM_NHO = 30          # nhóm dưới ngần này bình luận: không ghi phần trăm (đặc tả mục 8)
 IT_DU_LIEU = 30        # khen + chê dưới ngần này: chưa kết luận được thái độ (quy ước chung của đề tài)
 
@@ -143,7 +143,7 @@ def viet_bao_cao(tk: dict, tt: dict, dc: dict[str, dict], sha: str, ngay: str) -
          f"thái độ, nhóm, mức chắc chắn, đối chiếu; cập nhật lần cuối: {ngay}.", "",
          "**File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.distribution`. "
          f"Nguồn: `data/kham-pha/phieu_b7.csv` (SHA-256 `{sha[:8]}…{sha[-4:]}`), dữ liệu v4. "
-         "Luật: [đặc tả khám phá nhãn](dac-ta-kham-pha-nhan.md) mục 7c, 8. Định nghĩa nhãn: [đặc tả bộ nhãn](dac-ta-bo-nhan.md).", ""]
+         "Luật: [đặc tả khám phá nhãn](dac-ta-kham-pha-nhan.md) mục 7c, 8. Định nghĩa nhãn: [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md).", ""]
     if mo:
         s += [f"**Trạng thái: trưởng nhóm đã kiểm {tt['da_kiem']}/{tt['can_kiem']} bình luận phải xem.** Nhãn do AI gán.", ""]
     else:
@@ -252,7 +252,7 @@ def chay() -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    argparse.ArgumentParser(description="EDA nhãn B7 (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 8)").parse_args(argv)
+    argparse.ArgumentParser(description="EDA nhãn B7 (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 8)").parse_args(argv)
     kq = chay()
     sys.stdout.reconfigure(encoding="utf-8")
     print(kq)

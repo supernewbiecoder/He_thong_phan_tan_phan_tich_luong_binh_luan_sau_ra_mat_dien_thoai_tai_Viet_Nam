@@ -1,6 +1,6 @@
 # Đặc tả tầng 2: tiền xử lý bình luận
 
-> Mục đích: Luật chung của tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam): các bước, đầu vào, đầu ra, trường nào dùng cho việc gì, kiểm thử, phiên bản, quyết định đang chờ; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Luật chung của tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam): các bước, đầu vào, đầu ra, trường nào dùng cho việc gì, kiểm thử, phiên bản, quyết định đang chờ; cập nhật lần cuối: 2026-11-30.
 
 **Phạm vi:** code trong `src/processing/`. Luật chi tiết từng bước nằm ở 4 đặc tả con (mục 1). Cách chạy: [hướng dẫn](huong-dan.md). Số liệu sau khi chạy: [báo cáo](bao-cao.md). File này không chép lại những thứ đó.
 
@@ -130,7 +130,7 @@ Chạy bằng `unittest` (không cần cài thêm). Chỉ dùng câu tự soạn
 | 5 | Chữ không dấu | Giữ nguyên (hiện tại) hay thêm bước khôi phục dấu | `1_raw_audit` mục 2.7b |
 | 6 | Độ kéo dài, emoticon, like | Có thêm cột đặc trưng cho mô hình không | `2_2_normalize` mục 3.4, `1_raw_audit` mục 4.5 |
 | 7 | Tách mệnh đề: danh sách từ nối, ngưỡng `MIN_CHU`, có cắt ở "mà", "còn" không | Từ 20/11 mệnh đề không còn là đơn vị đếm, nên quyết định này chỉ ảnh hưởng luật mốc và vị trí bằng chứng. Giữ như [dac-ta-tach-menh-de.md](dac-ta-tach-menh-de.md) cho tới khi có lý do chỉnh | `2_3_clauses` mục 5–7, đọc mẫu |
-| 8 | Luật gắn cờ 2.4 | Giữ, hay chỉnh theo kết quả đo của Công việc 11 | Nhãn mẫu A ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-mẫu-a-chất-lượng-dữ-liệu)) |
+| 8 | Luật gắn cờ 2.4 | Giữ, hay chỉnh theo kết quả đo của Công việc 11 | Nhãn người của mẫu gộp ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)) |
 
 ## 8. Luật ↔ code
 

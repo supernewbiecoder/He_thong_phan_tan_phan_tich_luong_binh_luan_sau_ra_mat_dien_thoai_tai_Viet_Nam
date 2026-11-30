@@ -1,54 +1,145 @@
-# Đặc tả tầng 3: gán nhãn
+# Đặc tả gán nhãn
 
-> Mục đích: Quy định gán nhãn người cho cả dự án: lấy hai mẫu nào, lấy thế nào, phiếu gán có gì, gán đôi, đo đồng thuận, phân xử, và tính tỷ lệ spam, không liên quan… kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-11-30.
 
-**Trạng thái:** đặc tả nháp ngày 20/11. Từ 26/11 có code cho mẫu A và đợt hiệu chỉnh (mục 9); mẫu B chưa có code. Cách gán từng bình luận nằm ở [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md), file này không chép lại.
+Muốn dạy máy nhận ra khía cạnh và khen chê, phải có nhiều bình luận đã gắn nhãn để nó học. Muốn biết nó học có đúng không, phải có thêm một bộ bình luận đã biết đáp án để chấm. Hai việc này cần hai loại nhãn khác nhau, và tài liệu này quy định cả hai. Định nghĩa từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); cách gán một bình luận cụ thể nằm ở [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md).
 
-**Cập nhật 26/11:** bộ nhãn đã chốt ([đặc tả bộ nhãn mục 8](dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611)). Phần quy trình (hai mẫu, gán đôi, phân xử) vẫn dùng. Phiếu, nhãn mẫu A và đợt hiệu chỉnh đã sửa theo bộ nhãn chốt ngày 26/11 (bước 0.5 của [kế hoạch tổng thể](../0-chung/ke-hoach-tong-the.md)). Mẫu B (mục 4) còn viết theo bộ 4 máy và từ khóa cũ, chờ Công việc 7 chia video.
+Trạng thái (30/11): nhãn Gemini đã có, chưa có hồ sơ. Phần người gán chưa bắt đầu. Code xuất phiếu, kiểm và gộp phiếu dùng được; code lấy mẫu theo thiết kế ở mục 4 chưa viết (mục 10).
 
 ## 1. Vì sao cần nhãn người
 
-Code đã chạy được cả chuỗi bằng luật mốc `rule-v1.1`, nhưng chưa biết đúng hay sai. Nhãn người là **mốc độc lập** để:
-1. trả lời "dữ liệu có bao nhiêu spam, bao nhiêu bình luận không liên quan, bao nhiêu không phải tiếng Việt" (mẫu A);
-2. đo luật và mô hình: khía cạnh, cảm xúc, máy được nhắc, đã dùng máy, loại lỗi, so sánh (mẫu B);
-3. đo sai số của mô hình **theo từng máy, từng khía cạnh**, để biết sai số đó có làm lệch kết luận Q1–Q5 không ([muc-tieu.md mục 6](../0-chung/muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu)).
+Code đã chạy được cả chuỗi bằng luật từ khóa tạm thời `rule-v1.1`, và nhóm đã có nhãn Gemini cho gần như toàn bộ dữ liệu. Nhưng chưa ai biết luật đúng bao nhiêu, Gemini đúng bao nhiêu. Không thể dùng Gemini để chấm chính Gemini, cũng không thể dùng mô hình để chấm chính nó. Cần một mốc độc lập, và mốc đó là nhãn do người gán.
 
-Không dùng kết quả của luật hay mô hình để chứng minh chính nó đúng. Nhãn LLM chỉ dùng để huấn luyện, **không bao giờ** dùng làm tập test.
+Nhãn người dùng vào ba việc:
+1. Chấm nhãn Gemini, luật mốc và các mô hình: đoán khía cạnh, khen chê đúng bao nhiêu.
+2. Chấm luật lọc spam và luật nhận tiếng Việt, đồng thời ước lượng cả bộ dữ liệu có bao nhiêu spam, bao nhiêu bình luận không liên quan, bao nhiêu không phải tiếng Việt.
+3. Sau này, khi trả lời Q1–Q6, đo xem sai số của mô hình có làm đổi kết luận không ([muc-tieu.md mục 6](../0-chung/muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu)).
 
-## 2. Hai mẫu
+## 2. Hai nguồn nhãn
 
-| | Mẫu A: chất lượng dữ liệu | Mẫu B: tập test mô hình |
-|---|---|---|
-| Trả lời | Bao nhiêu spam, không liên quan, không phải tiếng Việt; luật gắn cờ đúng bao nhiêu | Luật, mô hình đúng bao nhiêu, theo máy × khía cạnh |
-| Lấy từ | **Toàn bộ** file tầng 2, chưa lọc gì (trừ bình luận rỗng) | Bình luận của 4 máy, đã lọc, chỉ trong **video test** |
-| Chia tầng theo | Cờ của luật 2.4 | Máy của video × khía cạnh theo từ khóa |
-| Cỡ | ~850 | ~800 |
-| Gán đôi | ~200 | Toàn bộ |
-| Cần có trước | File tầng 2 trên v4 | Bộ 4 máy (CV2), danh sách video test (CV7), guideline v1 đã hiệu chỉnh |
+**Nhãn Gemini** (`label_source = "llm"`): Gemini gán theo hướng dẫn gán chính thức cho khoảng 400 nghìn bình luận. Đây là dữ liệu để huấn luyện mô hình. Khi huấn luyện chỉ dùng bình luận thuộc video train, và nhãn này không bao giờ được dùng làm đáp án.
 
-**Vì sao phải có hai mẫu:** mẫu B lấy sau khi đã bỏ spam và tiếng nước ngoài theo luật. Bình luận thật bị luật loại nhầm không bao giờ có mặt trong mẫu B, nên mẫu B không đo được bộ lọc. Mẫu A lấy từ dữ liệu chưa lọc để đo phần đó.
+**Nhãn người** (`label_source = "human"`): cả nhóm gán tay khoảng 1.000 bình luận, lấy từ video test. Đây là đáp án để chấm. Mỗi bình luận do hai người gán độc lập, chỗ nào lệch thì người thứ ba quyết. Trước đó cả nhóm gán chung 50 bình luận của video train để thống nhất cách hiểu (đợt hiệu chỉnh).
 
-Cả hai mẫu gán theo **cùng một guideline, cùng một phiếu**. Bình luận mẫu A thuộc video train được dùng thêm làm dữ liệu huấn luyện. Bình luận thuộc video test thì không bao giờ dùng để huấn luyện.
+Kế hoạch cũ (20/11) có hai mẫu người gán: mẫu A lấy từ dữ liệu chưa lọc, để đo luật lọc spam; mẫu B lấy từ dữ liệu đã lọc, để làm tập test. Ngày 30/11 nhóm gộp làm một. Lý do: nay đã có nhãn Gemini cho mọi bình luận, nên có thể chọn mẫu một cách có chủ đích ngay trên dữ liệu chưa lọc. Một mẫu chọn khéo làm được cả hai việc, và bớt cho nhóm một đợt gán.
 
-## 3. Mẫu A: chất lượng dữ liệu
+## 3. Nhãn LLM (Gemini)
 
-**Khung:** mọi bình luận trong `data/processed/comments.jsonl` có `text_clean` khác rỗng. Ghi riêng số bình luận rỗng.
+**Phải ghi lại lần gán.** Nhãn LLM chỉ dùng được khi biết nó sinh ra thế nào. Với mỗi lần gán, ghi: tên và phiên bản model, nhiệt độ, prompt đầy đủ, bản hướng dẫn gán đã đưa vào prompt (`guideline_version`), ngày chạy, số bình luận gửi đi và nhận về, cùng đầu ra thô kèm SHA-256. Khi Google đổi phiên bản model, không ai chạy lại ra y hệt được nữa, nên đầu ra thô là thứ duy nhất để kiểm lại. Chỉ gửi chữ của bình luận (và bình luận cha), không gửi thông tin người viết ([AGENTS.md](../../AGENTS.md) mục 3). Lần gán khoảng 400 nghìn bình luận hiện chưa có hồ sơ: ___ (chờ điền).
 
-**Chia tầng theo cờ của bước 2.4:**
+**Đưa về định dạng chung.** Nhãn Gemini ghi theo đúng các cột mà người gán điền trên phiếu (mục 5), để đọc được bằng cùng bộ kiểm phiếu `src/labeling/check_sheet.py`. Đọc xong thì ghi ra `data/labels/llm/<lần gán>/nhan_llm.jsonl`, cùng định dạng với nhãn người đã gộp, thêm `label_source = "llm"`, `annotator` là tên model và `guideline_version`.
 
-| Tầng | Điều kiện | Cỡ mẫu | Đo được |
+Không để nhãn Gemini trong `data/labels/phieu/`, và không ghi mã người gán (`n01`…`n11`) vào cột `nguoi_gan`. Lệnh gộp phiếu coi mọi phiếu trong thư mục đó là của người, nên nhãn Gemini đặt nhầm chỗ sẽ thành "nhãn người" và lọt vào đáp án.
+
+**Kiểm trước khi dùng.** Đếm có bao nhiêu dòng đọc được, bao nhiêu dòng lỗi và lỗi loại gì, rồi ghi vào hồ sơ. Có một loại lỗi vẫn dùng được cho mô hình ABSA: dòng gọi tên hai máy nhưng không ghi nhận xét nào thuộc máy nào. Khía cạnh và khen chê vẫn đúng, chỉ phần máy bỏ trống.
+
+**Dùng thế nào.**
+- Dữ liệu huấn luyện và validation chỉ lấy bình luận thuộc video train, theo file chia video `split.json`.
+- Validation chia theo video chứ không chia theo bình luận. Bình luận giống hệt nhau (câu mẫu xin quà, câu đăng lại) chỉ được nằm ở một bên, không thì điểm validation cao giả.
+- Nhãn Gemini của bình luận thuộc video test chỉ dùng vào hai việc: chọn mẫu người gán (mục 4) và đo chính Gemini.
+
+**Đổi hướng dẫn thì gán lại.** Nếu đợt hiệu chỉnh làm đổi hướng dẫn gán (lên bản `v1.0`), phần nhãn Gemini bị ảnh hưởng phải gán lại. Không thì mô hình học theo một bản luật mà lại bị chấm theo bản luật khác.
+
+**Điều đã biết về lần gán 400 nghìn.** Lần gán này làm trước khi sửa một chỗ lệch trong hướng dẫn gán (30/11). Trong hai phiếu thử do Gemini gán, bên hơn trong câu so sánh phần lớn được ghi bằng chữ tự do ở cột `ghi_chu`, và tên máy mỗi chỗ viết một kiểu, nhiều máy không có trong danh mục. Mô hình ABSA không dùng hai phần này. Trước khi dùng nhãn Gemini cho phần "máy nào" và cho Q3b thì phải chuẩn hóa tên máy và gán lại phần so sánh. Cần kiểm lại trên cả 400 nghìn nhãn.
+
+## 4. Mẫu người gán gộp
+
+**Lấy từ đâu.** Mọi bình luận thuộc video test (theo `split.json`) có chữ, kể cả spam và tiếng nước ngoài. Không lọc trước, vì một trong các việc của mẫu là đo luật lọc.
+
+**Vì sao không lấy ngẫu nhiên.** Nhiều khía cạnh rất hiếm. Ví dụ `bao_hanh_sua_chua` chỉ chiếm 1,3% số bình luận về điện thoại ([báo cáo phân bố](../ho-so/kham-pha-nhan/bao-cao-phan-bo-nhan.md#2-nói-về-phần-nào-của-điện-thoại-nhiều-nhãn)). Muốn có 55 bình luận về bảo hành bằng cách bốc ngẫu nhiên thì phải bốc khoảng 4.200 bình luận về điện thoại. Vì vậy mẫu được chọn theo nhóm, gọi là **tầng**: chia bình luận thành nhiều tầng theo nhãn Gemini và theo cờ của luật lọc, rồi bốc ngẫu nhiên một số bình luận trong mỗi tầng. Tầng hiếm được bốc nhiều hơn tỷ lệ thật của nó. Mỗi bình luận mang một **trọng số** (tầng càng được bốc dày thì trọng số càng nhỏ), nên khi tính tỷ lệ cho cả dữ liệu, kết quả không bị lệch theo cách chọn.
+
+**Các tầng.** Mỗi bình luận rơi vào đúng một tầng: xét từ trên xuống, gặp điều kiện đúng đầu tiên thì dừng.
+
+| Tầng | Bình luận nào | Lấy khoảng | Để đo |
 |---|---|---|---|
-| A1 | `is_spam = true` | 150 | Precision của luật spam |
-| A2 | `is_spam = false`, `is_vietnamese = false` | 100 | Precision của luật nhận ngoại ngữ |
-| A3 | Còn lại | 600 | Spam bị sót, không liên quan, có khía cạnh, ngoại ngữ bị sót |
+| 1 | Luật gắn cờ spam | 60 | Luật spam đúng bao nhiêu |
+| 2 | Luật gắn cờ "không phải tiếng Việt" | 40 | Luật tiếng Việt đúng bao nhiêu |
+| 3 | Gemini nói là spam (mục đích `quang_cao`) hay không phải tiếng Việt, mà luật bỏ qua | 40 | Spam, ngoại ngữ mà luật bỏ sót |
+| 4–17 | Gemini gán ít nhất một nhãn chiều 2: xếp vào nhãn hiếm nhất mà bình luận có. Mỗi nhãn chiều 2 một tầng (11 khía cạnh, `may_chung`, `hang_nguoi_dung`, `khac`) | 55 mỗi tầng | Từng nhãn khía cạnh đúng bao nhiêu, khen chê đúng bao nhiêu |
+| 18 | Gemini nói bình luận không về điện thoại | 80 | Khía cạnh mà Gemini và mô hình bỏ sót |
+| 19 | Nhãn Gemini đọc không được | 20, hay lấy hết nếu ít hơn | |
 
-- Tầng nào có ít bình luận hơn cỡ mẫu thì lấy hết.
-- Lấy ngẫu nhiên đơn trong từng tầng, seed cố định `20261120`, ghi seed và SHA-256 file nguồn vào file mẫu.
-- **Gán đôi:** 200 bình luận lấy ngẫu nhiên tỷ lệ theo tầng, hai người gán độc lập. Phần còn lại một người gán.
-- Nhãn cần cho mẫu A: đủ các cột của phiếu (mục 5). **Spam thật** là bình luận có mục đích `quang_cao` (`qc`): bộ nhãn chốt gộp lừa đảo, cờ bạc vào đây.
-- Code: `python -m src.labeling.sheet` lấy mẫu và chia việc cho 11 người (mã `n01`…`n11`, đổi bằng `--nguoi`), mỗi người khoảng như nhau. Ước lượng ở mục này: `python -m src.labeling.estimate`.
+Tổng khoảng 1.000 bình luận. Thêm mấy quy định:
+- "Hiếm nhất" tính theo số bình luận Gemini gán nhãn đó trong phần video test.
+- Tầng nào có ít bình luận hơn số định lấy thì lấy hết. Số lấy của từng tầng chốt lại khi biết cỡ thật, và ghi vào file mẫu.
+- Mỗi video góp tối đa 15 bình luận, để mẫu không dồn vào vài video lớn. Vì giới hạn này, trọng số chỉ là gần đúng; báo cáo phải ghi rõ.
+- Bốc ngẫu nhiên trong từng tầng với seed cố định. Ghi seed và SHA-256 của file tiền xử lý, file nhãn Gemini, file `split.json` vào file mẫu.
+- Mọi bình luận gán đôi, phân xử xong thì khóa lại kèm SHA-256. Sửa nhãn sau khi khóa thì mọi mô hình phải chấm lại.
 
-**Ước lượng tỷ lệ cho cả dữ liệu.** Với mỗi đại lượng (tỷ lệ spam, không liên quan, ngoại ngữ, có ít nhất một bộ nhãn):
+**Vì sao trọng số vẫn chưa cứu hết các nhãn hiếm.** Với nhãn hiếm, những ca Gemini bỏ sót nằm rải rác ở các tầng lớn và có trọng số lớn. Vì vậy ước lượng "Gemini bắt được bao nhiêu phần trăm" (recall) của nhãn hiếm sẽ có khoảng tin cậy rộng. Báo cáo đúng như vậy, không giấu.
+
+**Đợt hiệu chỉnh 50 bình luận.** Lấy từ video train, theo cùng cách chia tầng, mỗi tầng ít nhất 2 bình luận nếu có. Cả nhóm cùng gán rồi họp thống nhất. Nhãn thống nhất của 50 bình luận này thành một tập dev nhỏ: dùng để chọn ngưỡng và xem lại mô hình, không bao giờ vào tập test.
+
+## 5. Phiếu gán nhãn
+
+Mỗi người gán một phiếu riêng. Phiếu là một bảng tính, xuất sẵn hai dạng: CSV (UTF-8) và Excel. Bản Excel có danh sách thả xuống cho các cột chọn một giá trị và gợi ý mã máy, kèm hai trang tra cứu: danh sách nhãn và danh mục máy (cũng xuất thành `danh_sach_nhan.csv`, `danh_muc_may.csv`). Người gán không xem phiếu của người kia cho tới khi cả hai xong. Cách điền và tự kiểm: [hướng dẫn gán chính thức mục 10](huong-dan-gan-nhan-chinh-thuc.md#10-phiếu-và-cách-làm).
+
+| Cột | Ai điền | Nội dung |
+|---|---|---|
+| `stt`, `comment_id`, `video_id` | Script | Số thứ tự, mã bình luận, mã video |
+| `may_video` | Script | Máy của video (trường `model`), không phải máy được nhắc |
+| `la_reply` | Script | `co` nếu là trả lời của một bình luận khác |
+| `binh_luan` | Script | Chữ của bình luận đã làm sạch; tên người được nhắc đã che thành `@[người dùng]` |
+| `binh_luan_cha` | Script | Bình luận được trả lời (nếu là reply), cắt ở 600 ký tự, đã che tên |
+| `nguoi_gan` | Người gán | Mã người gán, đã điền sẵn |
+| `tieng_viet` | Người gán | `co` hay `khong`, gán đầu tiên |
+| `lien_quan` | Người gán | Chiều 1: `D` `N` `B` `L` `X` |
+| `noi_ve_thai_do` | Người gán | Chiều 2 và 4, vd `cam+-, gia0`; gọi tên hai máy thì thêm `@mã máy`; so sánh `pin=@s24u>ip15prm` |
+| `muc_dich` | Người gán | Chiều 3, nhiều nhãn, vd `dg, hoi`; spam là `qc` |
+| `da_dung`, `may_nhac`, `ten_may` | Người gán | Chiều 5, chiều 6 và mã máy |
+| `chua_chac`, `ghi_chu` | Người gán | Chiều còn phân vân; chỗ khó, đề xuất sửa hướng dẫn |
+
+Phiếu không có thông tin gì về người viết bình luận (`author_name`, `author_hash`). Phiếu cũng không có tầng, trọng số, cờ của luật hay nhãn Gemini, để người gán không bị dẫn dắt; các thông tin đó chỉ nằm trong file mẫu `data/labels/mau_gop.jsonl`.
+
+Không đưa cho người gán phiếu đã điền sẵn nhãn Gemini để "sửa lại". Người ta có xu hướng giữ nguyên cái có sẵn, và khi đó đáp án nghiêng về phía Gemini, làm điểm của Gemini và của mô hình cao giả.
+
+## 6. Quy trình
+
+1. **Chuẩn bị:** có file chia video `split.json`, file tiền xử lý trên v4, hồ sơ và kết quả kiểm nhãn Gemini (mục 3), script lấy mẫu và kiểm phiếu (mục 10).
+2. **Hiệu chỉnh:** cả nhóm gán 50 bình luận của video train. Tính mức đồng ý giữa người với người và giữa người với Gemini (mục 7). Họp về các chỗ lệch, sửa hướng dẫn, đặt tên bản mới là `v1.0`. Nếu đồng thuận chưa đạt ngưỡng thì làm thêm một vòng 50 bình luận khác.
+3. **Gán lại bằng Gemini nếu cần:** hướng dẫn đổi ở bước 2 thì cho Gemini gán lại phần bị ảnh hưởng (mục 3).
+4. **Gán mẫu gộp:** khoảng 1.000 bình luận, mỗi bình luận hai người gán độc lập; kiểm phiếu; phân xử; khóa lại.
+5. **Đo:** tính các ước lượng ở mục 9; chấm luật, Gemini và mô hình bằng `evaluate.py` dùng chung.
+6. **Báo cáo** vào `docs/3-gan-nhan/bao-cao.md`: mỗi người gán bao nhiêu, mức đồng thuận, các ước lượng, những chỗ hướng dẫn đã sửa.
+
+Việc chia đều cho mọi người. Đo thời gian gán một bình luận ở đợt hiệu chỉnh, rồi dùng số đó để chia việc.
+
+## 7. Đo đồng thuận
+
+Hai người gán cùng một bình luận mà ra nhãn khác nhau là chuyện bình thường. Câu hỏi là khác nhau nhiều tới đâu. Với mỗi loại nhãn, báo cáo ba con số:
+- **tỷ lệ đồng ý thô**: phần trăm ca hai người gán giống nhau;
+- **Cohen's kappa**: tỷ lệ đồng ý sau khi trừ phần giống nhau do may rủi. Kappa từ 0,6 trở lên coi là khá;
+- **phân bố nhãn của từng người**: để thấy ai hay gán lệch về phía nào.
+
+Với nhãn hiếm như spam, kappa dao động mạnh, nên báo thêm tỷ lệ đồng ý dương: số ca cả hai cùng gán nhãn đó, chia cho số ca có ít nhất một người gán.
+
+| Loại nhãn | So trên đơn vị nào | Chỉ số |
+|---|---|---|
+| `tieng_viet`, spam (`muc_dich` có `quang_cao`), `lien_quan`, `da_dung`, `may_nhac` | bình luận | đồng ý thô, kappa; spam thêm đồng ý dương |
+| Có nhắc một nhãn chiều 2 hay không | (bình luận, nhãn chiều 2), bỏ qua máy | kappa từng nhãn, đồng ý dương |
+| Khen chê | (bình luận, nhãn chiều 2) mà cả hai cùng gán | kappa |
+| Máy | các bộ nhãn khớp nhau về khía cạnh và khen chê | đồng ý thô |
+| Bên hơn trong so sánh | các bộ nhãn khớp nhau | đồng ý thô (thường ít ca, chỉ báo số) |
+
+**Ngưỡng:** kappa ≥ 0,6 cho "có nhắc nhãn chiều 2" và cho khen chê. Chưa đạt thì dừng, sửa hướng dẫn, hiệu chỉnh lại, chưa gán tiếp. Kappa cao chỉ cho thấy hai người nhất quán với nhau, không chứng minh nhãn đúng, nên vẫn phải đọc các ca lệch.
+
+Trên đợt hiệu chỉnh và trên mẫu gộp, báo thêm kappa giữa nhãn người (sau phân xử) và nhãn Gemini. Đặt cạnh kappa người–người để biết Gemini gán gần mức người tới đâu.
+
+## 8. Phân xử và nhãn chuẩn
+
+- Lệnh `python -m src.labeling.check_sheet gop` gộp mọi phiếu. Bình luận nào hai người gán khớp nhau thì nhãn đó thành **nhãn chuẩn**. Chỗ nào lệch thì được ghi vào sổ phân xử `data/labels/so_phan_xu.csv`.
+- Mỗi bình luận có chỗ lệch do một người thứ ba (không phải một trong hai người gán) đọc cả hai phiếu và quyết. Người đó điền các cột `px_*` trong sổ rồi chạy lại lệnh gộp. Kết quả phân xử là nhãn chuẩn.
+- Ghi lại từng chỗ lệch và cách quyết. Một kiểu lệch lặp lại từ 3 lần thì thêm ví dụ vào hướng dẫn gán.
+- Nhãn chuẩn được ghi ra bảng `gold_labels` theo đúng [thiết kế dữ liệu mục 7](../0-chung/thiet-ke-du-lieu.md#7-gold_labels):
+  - mỗi bộ (bình luận, máy, nhãn chiều 2) một dòng, gồm `clause_id = <comment_id>#<mệnh đề làm bằng chứng>`, `aspects = [{aspect, sentiment}]` theo mã của contract v3, cùng `target_model`, `is_owner`, `model_mention`, `compare_with`, `compare_winner` (lấy từ cách ghi `@a>b`, `@a~b`);
+  - `split` là `test` cho mẫu gộp, `train` cho 50 bình luận hiệu chỉnh;
+  - `label_source = "human"`, `annotator` là người phân xử hoặc người gán.
+- `target_model` lấy theo cột `ten_may` và cách ghi `@mã máy`. Bình luận không gọi tên máy nào thì để trống: người gán không đoán theo video (hướng dẫn gán mục 9). Có coi những bình luận này là nói về máy của video hay không là việc của lúc phân tích (quyết định 2 trong kế hoạch).
+- Các nhãn của cả bình luận (`tieng_viet`, `lien_quan`, `muc_dich`, `da_dung`, `may_nhac`, `ten_may`) không nằm trong `gold_labels`. Chúng ghi riêng ở `data/labels/nhan_binh_luan.jsonl`, mỗi bình luận một dòng, kèm cột `noi_ve` để dựng `gold_labels`.
+
+## 9. Ước lượng và đo từ mẫu gộp
+
+**Ước lượng tỷ lệ cho cả dữ liệu** (tỷ lệ spam, không liên quan, không phải tiếng Việt, có nhắc ít nhất một nhãn chiều 2). Ý tưởng: tính tỷ lệ trong từng tầng, rồi cộng lại theo độ lớn thật của tầng:
 
 ```text
 p̂ = Σ_h W_h · p̂_h                          W_h = N_h / N  (N_h: số bình luận của tầng h trong khung)
@@ -56,115 +147,38 @@ Var(p̂) = Σ_h W_h² · p̂_h (1 − p̂_h) / n_h · (1 − n_h / N_h)
 khoảng tin cậy 95%: p̂ ± 1,96 · √Var(p̂)
 ```
 
-- Tầng có `p̂_h` bằng 0 hoặc 1, hay dưới 5 ca, thì tính khoảng tin cậy bằng bootstrap trong từng tầng (2.000 lần), không dùng công thức xấp xỉ.
-- Số lượng cho cả dữ liệu: `N · p̂`, kèm khoảng tin cậy nhân `N`.
+- Tầng có tỷ lệ bằng 0 hoặc 1, hay có dưới 5 ca, thì tính khoảng tin cậy bằng bootstrap phân tầng theo video (2.000 lần), không dùng công thức gần đúng ở trên.
+- Mẫu chỉ lấy từ video test, nhưng video test là một phần video được chọn ngẫu nhiên, nên ước lượng vẫn đại diện cho cả dữ liệu. Bình luận cùng video giống nhau hơn bình luận ngẫu nhiên, nên khoảng tin cậy chính tính bằng cách rút lại theo video (bootstrap theo video).
+- **Spam thật** là bình luận người gán ghi mục đích `quang_cao` (`qc`). Bộ nhãn chốt gộp lừa đảo, cờ bạc vào đây.
 
-**Đo luật gắn cờ:**
-- Precision luật spam = tỷ lệ spam thật trong A1.
-- Recall luật spam = `N_1 · P̂ / (N_1 · P̂ + N_3 · m̂ + N_2 · m̂_2)`, với `m̂`, `m̂_2` là tỷ lệ spam thật trong A3, A2. Khoảng tin cậy bằng bootstrap phân tầng.
-- **Nói trước:** spam bị sót trong A3 hiếm, nên recall sẽ có khoảng tin cậy rộng. Báo cáo đúng như vậy, không thu hẹp bằng cách bỏ khoảng tin cậy.
+**Đo luật lọc** (Công việc 11, [đặc tả spam](../4-mo-hinh/dac-ta-spam.md)):
+- Luật spam đúng bao nhiêu khi nó gắn cờ (precision): tỷ lệ spam thật trong tầng 1. Luật tiếng Việt: tỷ lệ "không phải tiếng Việt" thật trong tầng 2.
+- Luật bắt được bao nhiêu phần trăm spam thật (recall): tính có trọng số trên mọi tầng. Tầng 3 gom các ca Gemini nghi là spam mà luật bỏ qua, để có đủ ca mà tính.
+- Báo thêm cận dưới của recall: tầng không thấy ca spam nào vẫn có thể có spam, nên khoảng tin cậy của recall sẽ rộng. Báo đúng như vậy.
 
-**Báo cáo:** bảng tỷ lệ kèm khoảng tin cậy cho từng đại lượng; precision và recall của luật; phân bố nhãn; mức đồng thuận (mục 7); 20–30 ví dụ luật sai, chia theo nguyên nhân.
+**Chấm Gemini, luật mốc và mô hình:** precision, recall, F1 từng nhãn chiều 2 và cho khen chê, có trọng số tầng, bằng `evaluate.py` dùng chung (Công việc 7).
 
-## 4. Mẫu B: tập test mô hình
+**Báo cáo:** bảng tỷ lệ kèm khoảng tin cậy; điểm của luật lọc; điểm của Gemini; mức đồng thuận (mục 7); 20–30 ví dụ luật và Gemini gán sai, chia theo nguyên nhân.
 
-**Cần có trước:** bộ 4 máy (CV2) và file chia video `data/labels/split.json` (CV7: chia theo `video_id`, phân tầng theo máy của video, khoảng 20–25% số video vào test).
-
-**Khung:** bình luận
-- thuộc video test của 4 máy (trường `model` chứa một trong 4 mã);
-- `is_vietnamese = true`, `is_spam = false`, có ít nhất 3 chữ;
-- đăng trong cửa sổ `[0, 28)` ngày tính từ `launch_date` của máy của video.
-
-**Chia tầng:**
-- Theo máy của video × khía cạnh theo từ khóa (`src/models/aspect/keywords.py`).
-- Bình luận khớp nhiều khía cạnh thì xếp vào khía cạnh **hiếm nhất** mà nó khớp.
-- Thêm một tầng "không khớp từ khóa nào" cho mỗi máy, chiếm khoảng **20%** cỡ mẫu. Thiếu tầng này thì không đo được những khía cạnh mà từ khóa bỏ sót.
-
-**Phân bổ 800 bình luận:**
-- mỗi ô (máy × khía cạnh) ít nhất 20 bình luận nếu ô có đủ;
-- tầng "không khớp" ~160;
-- phần còn lại chia theo tỷ lệ cỡ ô;
-- **mỗi video tối đa 15 bình luận** trong mẫu, để không dồn vào vài video lớn.
-
-**Trọng số:** ghi xác suất được chọn của từng bình luận. Chỉ số mô hình báo cáo cả bản không trọng số (theo ô) và bản có trọng số (đại diện cho khung).
-
-**Gán:** toàn bộ 800 bình luận gán đôi, rồi phân xử (mục 8). Sau phân xử, tập test **đóng băng**: ghi SHA-256. Sửa nhãn sau đó thì mọi mô hình phải chấm lại.
-
-**Dữ liệu huấn luyện:** lấy từ **video train**, theo cùng cách chia tầng. Gán bằng LLM theo guideline v1, `label_source = "llm"`. Người kiểm ~200 bình luận LLM đã gán và báo cáo tỷ lệ đúng. Nhãn người của mẫu A thuộc video train được gộp vào.
-
-## 5. Phiếu gán nhãn
-
-Một phiếu là một bảng tính, xuất sẵn hai dạng: CSV (UTF-8 có BOM) và Excel (`.xlsx`) có danh sách thả xuống cho `tieng_viet`, `lien_quan`, `da_dung`, `may_nhac` và gợi ý mã máy cho `ten_may` ([hướng dẫn gán chính thức mục 10](huong-dan-gan-nhan-chinh-thuc.md#10-phiếu-và-cách-làm)). Mỗi bình luận một dòng, mỗi người gán một phiếu riêng. Người gán **không xem** phiếu của người kia cho tới khi cả hai xong. Excel có thêm trang `danh_sach_nhan` (mọi nhãn, chữ viết tắt, ý nghĩa) và `danh_muc_may`; hai trang này cũng xuất thành `danh_sach_nhan.csv`, `danh_muc_may.csv`.
-
-| Cột | Ai điền | Nội dung |
-|---|---|---|
-| `stt` | Script | Số thứ tự trong mẫu |
-| `comment_id`, `video_id`, `may_video` | Script | `may_video` là trường `model` (máy của video) |
-| `la_reply` | Script | `co` nếu là reply |
-| `binh_luan` | Script | `text_clean`, đã che tên người được nhắc (`@[người dùng]`) |
-| `binh_luan_cha` | Script | `parent_text` nếu là reply, cắt ở 600 ký tự, đã che tên |
-| `nguoi_gan` | Người gán | Mã người gán (không dùng tên thật); phiếu riêng đã điền sẵn |
-| `tieng_viet` | Người gán | `co` / `khong` (gán đầu tiên) |
-| `lien_quan` | Người gán | Chiều 1: `D` `N` `B` `L` `X` |
-| `noi_ve_thai_do` | Người gán | Chiều 2 và 4, vd `cam+-, gia0`; hai máy thì `@mã máy`; so sánh `pin=@s24u>ip15prm` |
-| `muc_dich` | Người gán | Chiều 3, nhiều nhãn, vd `dg, hoi`; spam là `qc` |
-| `da_dung`, `may_nhac`, `ten_may` | Người gán | Chiều 5, 6 và mã máy |
-| `chua_chac`, `ghi_chu` | Người gán | Số chiều còn phân vân; chỗ khó, đề xuất sửa guideline |
-
-Phiếu **không** có `author_name`, `author_hash` hay bất cứ thông tin nào về người viết. Phiếu cũng **không** có tầng, trọng số hay cờ của luật, để người gán không bị dẫn dắt; các cột đó chỉ nằm trong `data/labels/mau_a.jsonl`. Bỏ so với bản 20/11: cột `mau`, `tang`, `trong_so`, `spam`, `nhan`, số mệnh đề trong `binh_luan`.
-
-## 6. Quy trình
-
-1. **Chuẩn bị:** guideline v1 được người viết guideline duyệt; viết xong script lấy mẫu và kiểm phiếu (mục 9).
-2. **Hiệu chỉnh:** 50 bình luận, **cả nhóm** cùng gán. Đặc tả gốc lấy 25 từ mẫu A, 25 từ video train; vì chưa có `split.json` (Công việc 7), bản 26/11 lấy cả 50 từ mẫu A (10 ở A1, 5 ở A2, 35 ở A3) và không đưa 50 bình luận này vào phiếu riêng (nhãn đợt hiệu chỉnh dùng luôn cho mẫu A). Tính đồng thuận, họp về các chỗ lệch, sửa guideline, đổi `guideline_version` thành `v1.0`. Đồng thuận dưới ngưỡng (mục 7) thì làm thêm một vòng 50 bình luận khác.
-3. **Mẫu A:** gán, kiểm phiếu, phân xử 200 bình luận gán đôi, tính các ước lượng ở mục 3.
-4. **Mẫu B:** gán đôi 800 bình luận, kiểm phiếu, phân xử, đóng băng.
-5. **Dữ liệu huấn luyện:** LLM gán theo `v1.0`; người kiểm 200 bình luận.
-6. **Báo cáo** vào `docs/3-gan-nhan/bao-cao.md`: số bình luận mỗi người gán, mức đồng thuận, các ước lượng ở mục 3, các chỗ guideline đã sửa.
-
-Mỗi người gán khoảng như nhau. Thời gian gán một bình luận đo ở vòng hiệu chỉnh, rồi dùng số đó chia việc.
-
-## 7. Đo đồng thuận
-
-Trên phần gán đôi, với từng loại nhãn, báo cáo **cả ba**: tỷ lệ đồng ý thô, Cohen's kappa, phân bố nhãn của từng người. Riêng nhãn hiếm như spam, kappa dao động mạnh, nên báo cáo thêm tỷ lệ đồng ý dương: số ca cả hai cùng gán, chia cho số ca có ít nhất một người gán.
-
-| Loại nhãn | Đơn vị so | Chỉ số |
-|---|---|---|
-| `tieng_viet`, spam (`muc_dich` có `quang_cao`), `lien_quan`, `da_dung`, `may_nhac` | bình luận | đồng ý thô, kappa; spam thêm đồng ý dương |
-| Có nhãn chiều 2 hay không | (bình luận, nhãn chiều 2), bỏ qua máy | kappa từng nhãn; đồng ý dương |
-| Thái độ | (bình luận, nhãn chiều 2) mà cả hai cùng gán; giá trị `tich_cuc`/`tieu_cuc`/`so_sanh`/`khong_danh_gia` (có thể nhiều) | kappa |
-| Máy | bộ nhãn khớp nhau theo khía cạnh và cảm xúc | đồng ý thô |
-| So sánh (bên hơn) | bộ nhãn khớp | đồng ý thô (thường ít ca, chỉ báo cáo số) |
-
-**Ngưỡng:** kappa ≥ 0,6 cho có nhãn chiều 2 và thái độ. Dưới ngưỡng thì dừng, sửa guideline, hiệu chỉnh lại, không gán tiếp. Kappa cao chỉ cho thấy hai người **nhất quán**, không chứng minh nhãn đúng: vẫn đọc các ví dụ lệch.
-
-## 8. Phân xử và nhãn chuẩn
-
-- `python -m src.labeling.check_sheet gop` gộp mọi phiếu: hai người khớp nhau thì thành nhãn chuẩn; lệch thì ghi vào `data/labels/so_phan_xu.csv`.
-- Mọi bình luận gán đôi có chỗ lệch thì người thứ ba (không phải một trong hai người gán) đọc cả hai phiếu và quyết, điền các cột `px_*` trong sổ phân xử rồi chạy lại `gop`. Kết quả phân xử là **nhãn chuẩn**.
-- Ghi lại từng chỗ lệch và cách quyết vào sổ phân xử. Lệch lặp lại từ 3 lần thì thêm ví dụ vào guideline.
-- **Ghi ra bảng `gold_labels`** ([thiết kế dữ liệu mục 7](../0-chung/thiet-ke-du-lieu.md#7-gold_labels), giữ nguyên định dạng):
-  - mỗi bộ nhãn một dòng: `clause_id = <comment_id>#<mệnh đề bằng chứng>`, `aspects = [{aspect, sentiment}]` theo mã của contract v3, cùng `target_model`, `is_owner`, `model_mention`, `compare_with`, `compare_winner` (từ cách ghi `@a>b`, `@a~b`);
-  - `split` theo video;
-  - `label_source = "human"`, `annotator` là người phân xử hoặc người gán.
-- `target_model`: theo `ten_may` và `@mã máy` trên phiếu. Bình luận không gọi tên máy nào thì để `null`; người gán không đoán theo video (hướng dẫn gán mục 9). Lúc phân tích, nhóm quyết có coi là máy của video hay không (quyết định 2 của kế hoạch).
-- Nhãn cấp bình luận (`tieng_viet`, `lien_quan`, `muc_dich`, `da_dung`, `may_nhac`, `ten_may`) không có trong `gold_labels`. Ghi riêng ở `data/labels/nhan_binh_luan.jsonl`, mỗi bình luận một dòng (cả `noi_ve` để dựng `gold_labels`).
-
-## 9. File và script
+## 10. File và script
 
 | File | Nội dung | Có chưa |
 |---|---|---|
-| `data/labels/mau_a.jsonl`, `mau_a.manifest.json` | Bình luận mẫu A được chọn, tầng, `N_h`, `n_h`, trọng số, ai gán, cờ của luật; seed, SHA-256 nguồn | Có code (`sheet.py`), chờ chạy trên v4 |
-| `data/labels/mau_b_test.jsonl`, `mau_b_train.jsonl` | Mẫu B | Chưa (chờ `split.json`) |
-| `data/labels/phieu/hieu_chinh_50.csv\|.xlsx`, `mau_a_<nguoi_gan>.csv\|.xlsx`, `danh_sach_nhan.csv`, `danh_muc_may.csv` | Phiếu trống, danh sách nhãn, danh mục máy | Có code (`sheet.py`) |
+| `data/labels/split.json` | Video nào thuộc train, video nào thuộc test (trường `test_video_ids`), Công việc 7 | Chưa |
+| `data/labels/llm/<lần gán>/` | Nhãn Gemini: đầu ra thô, `nhan_llm.jsonl`, hồ sơ lần gán, kết quả kiểm | Nhãn có (ngoài git); hồ sơ và `nhan_llm.jsonl` chưa |
+| `data/labels/mau_gop.jsonl` và manifest | Bình luận của mẫu gộp: tầng, trọng số, ai gán, cờ của luật, nhãn Gemini; seed và SHA-256 các file nguồn | Chưa |
+| `data/labels/phieu/` | Phiếu trống: `hieu_chinh_50`, `mau_gop_<người gán>`, `danh_sach_nhan.csv`, `danh_muc_may.csv` | `sheet.py` xuất được phiếu, nhưng còn lấy theo mẫu A cũ |
 | `data/labels/so_phan_xu.csv` | Chỗ lệch, cột `px_*` cho người phân xử | Có code (`check_sheet.py gop`) |
 | `data/labels/nhan_binh_luan.jsonl`, `dong_thuan.json` | Nhãn chuẩn sau phân xử; đồng thuận mục 7 | Có code (`check_sheet.py gop`) |
-| `data/labels/gold_labels.jsonl` | Bảng `gold_labels` | Chưa |
-| `data/labels/uoc_luong_mau_a.json` | Các ước lượng mục 3, precision và recall của luật | Có code (`estimate.py`) |
-| `data/labels/split.json` | Video train/test (CV7) | Chưa |
-| `src/labeling/sheet.py` | Lấy mẫu A, đợt hiệu chỉnh, xuất phiếu; không ghi đè phiếu đã có người điền | Đã viết 26/11 |
-| `src/labeling/check_sheet.py` | `kiem`: bắt lỗi cú pháp, mã nhãn, `@mã máy`, luật tự kiểm của hướng dẫn gán mục 10. `gop`: gộp, sổ phân xử, đồng thuận | Đã viết 26/11 |
-| `src/labeling/estimate.py`, `weighted_metrics.py` | Ước lượng mục 3 (công thức phân tầng; bootstrap phân tầng theo video khi tầng có tỷ lệ 0, 1 hay dưới 5 ca), đo luật | Đã viết 26/11 |
-| Script lấy mẫu B | Đọc file tầng 2, `split.json` | Chưa viết |
+| `data/labels/gold_labels.jsonl` | Bảng `gold_labels` | Chưa có code |
+| `data/labels/uoc_luong.json` | Các ước lượng, điểm của luật ở mục 9 | Có code (`estimate.py`), nhưng còn đọc file mẫu A và ghi `uoc_luong_mau_a.json` |
 
-`data/` không vào git: chia sẻ phiếu và nhãn qua kho chung của nhóm, ghi SHA-256 vào báo cáo. Code các script ở `src/labeling/`; test ở `tests/test_labeling_sheet.py`.
+| Script | Làm gì | Tình trạng |
+|---|---|---|
+| `src/labeling/sheet.py` | Lấy mẫu, đợt hiệu chỉnh, xuất phiếu; không ghi đè phiếu đã có người điền | **Phải sửa:** lấy mẫu gộp theo mục 4 thay cho mẫu A; hiệu chỉnh 50 lấy từ video train |
+| `src/labeling/check_sheet.py` | `kiem`: bắt lỗi cú pháp, mã nhãn, `@mã máy`, các luật tự kiểm. `gop`: gộp phiếu, sổ phân xử, đồng thuận | Dùng được |
+| `src/labeling/estimate.py`, `weighted_metrics.py` | Ước lượng và đo luật ở mục 9 | Công thức dùng được; phải đổi file đầu vào |
+| Script nhập nhãn Gemini | Đọc nhãn Gemini bằng bộ kiểm của `check_sheet.py`, ghi `nhan_llm.jsonl` và kết quả kiểm | Chưa có |
+| Script ghi `gold_labels` | Từ `nhan_binh_luan.jsonl` | Chưa có |
+
+`data/` không vào git. Phiếu và nhãn chia sẻ qua kho chung của nhóm, kèm SHA-256 ghi trong báo cáo. Test của các script ở `tests/test_labeling_sheet.py`.

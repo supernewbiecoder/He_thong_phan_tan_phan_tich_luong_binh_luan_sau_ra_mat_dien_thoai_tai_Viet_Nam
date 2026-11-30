@@ -1,6 +1,6 @@
 # Cài đặt môi trường
 
-> Mục đích: Từng bước dựng môi trường để chạy crawler và kiểm tra dữ liệu trên máy mình, kèm các lỗi hay gặp; cập nhật lần cuối: 2026-11-11.
+> Mục đích: Từng bước dựng môi trường để chạy crawler, cả chuỗi xử lý và bộ test trên máy mình, kèm các lỗi hay gặp; cập nhật lần cuối: 2026-11-30.
 
 Làm theo thứ tự. Lệnh viết cho **PowerShell trên Windows**, chạy từ gốc repo; dùng macOS/Linux thì xem ghi chú ở từng bước.
 
@@ -12,7 +12,7 @@ Cần **Python 3.11** (bản nhóm đã chạy thử). Kiểm tra:
 python --version
 ```
 
-## 2. Môi trường ảo `.venv` (cho crawler)
+## 2. Môi trường ảo `.venv`
 
 `.venv/` đã có trong `.gitignore`, không bao giờ commit.
 
@@ -20,8 +20,11 @@ python --version
 python -m venv .venv
 .venv\Scripts\Activate.ps1          # macOS/Linux: source .venv/bin/activate
 python -m pip install --upgrade pip
-pip install -r src/ingest/requirements.txt
+pip install -r src/ingest/requirements.txt     # crawler
+pip install -r src/analysis/requirements.txt -r src/labeling/requirements.txt -r src/storage/requirements.txt -r src/serving/requirements.txt
 ```
+
+Dòng cuối cài thư viện cho tiền xử lý, gán nhãn, mô hình spam, phân tích, DB, dashboard và cả `pytest`. Chỉ cài dòng crawler thì bộ test lỗi import (thiếu `jsonschema`, `scipy`, `fastapi`…).
 
 - PowerShell báo "running scripts is disabled" khi kích hoạt thì chạy một lần `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, rồi kích hoạt lại.
 - `confluent-kafka` chỉ cần khi bật Kafka. Cài lỗi thì bỏ qua; crawler vẫn ghi file JSONL.
@@ -59,9 +62,10 @@ Mở `src/ingest/.env` và điền:
 ```powershell
 cd src/ingest; python -m crawler.main status; cd ../..     # crawler: số video, hạn mức
 cd src/ingest; python check_data.py; cd ../..              # dữ liệu ở bước 3: dòng hỏng, trùng, sai schema
+python -m pytest tests -q                                  # toàn bộ test, không cần dữ liệu thật
 ```
 
-Chạy không lỗi là xong.
+Chạy không lỗi, mọi test qua là xong.
 
 ## 6. Lỗi hay gặp
 

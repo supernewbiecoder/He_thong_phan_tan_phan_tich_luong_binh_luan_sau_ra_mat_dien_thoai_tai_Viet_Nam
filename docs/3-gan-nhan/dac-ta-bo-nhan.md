@@ -1,17 +1,30 @@
 # Đặc tả bộ nhãn (B5)
 
-> Mục đích: Bộ nhãn rút từ mã hóa mở 600 bình luận: 6 chiều, định nghĩa từng nhãn, ví dụ thuộc và dễ nhầm, mã đã gom vào; dùng để gán mù lô K (B6) và gán lại cả mẫu (B7); bộ nhãn chốt sau B8 (mục 8); cập nhật lần cuối: 2026-11-26.
+> Mục đích: Bộ nhãn rút từ mã hóa mở 600 bình luận: 6 chiều, định nghĩa từng nhãn, ví dụ thuộc và dễ nhầm, mã đã gom vào; dùng để gán mù lô K (B6) và gán lại cả mẫu (B7); bộ nhãn chốt sau B8 (mục 8); cập nhật lần cuối: 2026-11-30.
 
-**Trạng thái: CHỐT ngày 26/11 (B8, mục 8).** Mục 1–6 là bộ nhãn dùng để gán ở B6, B7 (bộ khám phá); **bộ nhãn chốt** là bộ khám phá sau khi gộp theo mục 8. Nhãn đã gán ở B6, B7 giữ nguyên; code đổi sang bộ chốt khi báo cáo. Claude (người mã hóa A) gom từ mã tự do của A, theo [đặc tả khám phá nhãn mục 6](dac-ta-kham-pha-nhan.md#6-gom-mã-thành-bộ-nhãn-và-bão-hòa-b5) và [guideline mục 3](huong-dan-kham-pha-nhan.md#3-gom-mã-thành-bộ-nhãn-b5-a-làm-b-duyệt).
+**Trạng thái: CHỐT ngày 26/11 (B8, mục 8).** Mục 1–6 là bộ nhãn dùng để gán ở B6, B7 (bộ khám phá); **bộ nhãn chốt** là bộ khám phá sau khi gộp theo mục 8. Nhãn đã gán ở B6, B7 giữ nguyên; code đổi sang bộ chốt khi báo cáo. Claude (người mã hóa A) gom từ mã tự do của A, theo [đặc tả khám phá nhãn mục 6](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#6-gom-mã-thành-bộ-nhãn-và-bão-hòa-b5) và [guideline mục 3](../ho-so/kham-pha-nhan/huong-dan-kham-pha-nhan.md#3-gom-mã-thành-bộ-nhãn-b5-a-làm-b-duyệt).
 
 - **Ánh xạ mã → nhãn:** `src/labeling/label_set.py`. Sửa nhãn ở file này thì sửa ánh xạ và test trong cùng lần sửa.
-- **Số đếm, lô gặp lần đầu, bão hòa:** [báo cáo bộ nhãn](bao-cao-bo-nhan.md), do code sinh. File này không chép số, để hai nơi không lệch nhau.
+- **Số đếm, lô gặp lần đầu, bão hòa:** [báo cáo bộ nhãn](../ho-so/kham-pha-nhan/bao-cao-bo-nhan.md), do code sinh. File này không chép số, để hai nơi không lệch nhau.
 - **Bão hòa đạt:** lô 2, 4, 5 không có nhãn mới; lô 3 có 2 (`khong_noi_dung`, `minigame`). Theo luật mục 6, không cần mã thêm lô dự trữ.
 - Ví dụ trong file này đã sửa chữ, không chép nguyên bình luận thật.
 
+## Thuật ngữ
+
+Cả dự án dùng bốn từ dưới đây theo một nghĩa duy nhất (trưởng nhóm thống nhất ngày 24/11). Bảng đầy đủ, gồm cả các từ chỉ dùng lúc khám phá nhãn (*mã*, *đối tượng*, *hành vi*), nằm ở [đặc tả khám phá nhãn](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#thuật-ngữ).
+
+| Từ | Nghĩa | Ví dụ |
+|---|---|---|
+| **Chiều** | Một câu hỏi về bình luận. Bộ nhãn có 6 chiều, mỗi chiều có danh sách nhãn riêng | chiều 3: "viết để làm gì?" |
+| **Nhãn** | Một câu trả lời trong danh sách của một chiều. Mỗi nhãn thuộc đúng một chiều | `pin_sac` (chiều 2), `hoi` (chiều 3), `co` (chiều 5) |
+| **Khía cạnh** | Một bộ phận hay tính chất của điện thoại, hay một việc khi mua và dùng máy (giá, mua bán, bảo hành). Mỗi khía cạnh là một nhãn của chiều 2 (mục 2.1) | `pin_sac`, `camera`, `gia` |
+| **Nhãn ngoài khía cạnh** | Nhãn của chiều 2 nói về điện thoại mà không nêu phần nào (mục 2.2) | `may_chung`, `hang_nguoi_dung` |
+
+Vậy mọi khía cạnh đều là nhãn, nhưng không phải nhãn nào cũng là khía cạnh: `hoi`, `tich_cuc`, `may_chung` là nhãn, không phải khía cạnh. Khi đếm thì nói rõ, ví dụ "14 nhãn của chiều 2, trong đó 11 khía cạnh".
+
 ## 0. Cách dùng
 
-- *Nhãn*, *khía cạnh*, *đối tượng* dùng theo [bảng thuật ngữ](dac-ta-kham-pha-nhan.md#thuật-ngữ): mọi khía cạnh là nhãn của chiều 2, nhưng không phải nhãn nào cũng là khía cạnh.
+- *Nhãn*, *khía cạnh* dùng theo [thuật ngữ](#thuật-ngữ) ở trên.
 - Mỗi **chiều** là một câu hỏi về bình luận. Chiều ghi rõ **một nhãn** hay **nhiều nhãn** mỗi bình luận.
 - Gán theo **những gì được viết**: không suy từ tên video, không đoán ý người viết (guideline quy tắc 2).
 - Reply thì đọc kèm bình luận cha để hiểu "nó", "cái đó", nhưng nhãn là của chính bình luận.
@@ -35,7 +48,7 @@ Câu hỏi: bình luận nói về điện thoại, hay về thứ khác? Xét t
 
 Câu hỏi: bình luận nói về phần nào của điện thoại? Chỉ gán khi chiều 1 là `dien_thoai`. Một bình luận nói nhiều phần thì gán đủ.
 
-Nhãn của chiều này có hai loại ([thuật ngữ](dac-ta-kham-pha-nhan.md#thuật-ngữ)): **khía cạnh** (mục 2.1) và **nhãn ngoài khía cạnh** (mục 2.2).
+Nhãn của chiều này có hai loại ([thuật ngữ](#thuật-ngữ)): **khía cạnh** (mục 2.1) và **nhãn ngoài khía cạnh** (mục 2.2).
 
 ### 2.1 Khía cạnh
 
@@ -69,7 +82,7 @@ Nhãn của chiều này có hai loại ([thuật ngữ](dac-ta-kham-pha-nhan.md
 
 ## 3. Mục đích (nhiều nhãn)
 
-Câu hỏi: người viết bình luận để làm gì? Suy từ **hành vi** của mã ([bảng hành vi](huong-dan-kham-pha-nhan.md#bảng-hành-vi)). Ánh xạ đóng: mỗi hành vi thuộc đúng một mục đích.
+Câu hỏi: người viết bình luận để làm gì? Suy từ **hành vi** của mã ([bảng hành vi](../ho-so/kham-pha-nhan/huong-dan-kham-pha-nhan.md#bảng-hành-vi)). Ánh xạ đóng: mỗi hành vi thuộc đúng một mục đích.
 
 | Nhãn | Hành vi gom vào | Ví dụ thuộc | Dễ nhầm, không thuộc |
 |---|---|---|---|
@@ -143,7 +156,7 @@ Câu hỏi: bình luận có gọi tên máy cụ thể không? Để biết nh�
 
 ## 8. Bộ nhãn chốt (B8, 26/11)
 
-Trưởng nhóm duyệt đề xuất ở [báo cáo khám phá nhãn](bao-cao-kham-pha-nhan.md) ngày 26/11. Luật quyết: [đặc tả khám phá nhãn mục 9](dac-ta-kham-pha-nhan.md#9-so-ba-nguồn-và-chốt-bộ-nhãn-b8). Tỷ lệ, kappa và lý do từng nhãn nằm trong báo cáo đó, file này không chép số.
+Trưởng nhóm duyệt đề xuất ở [báo cáo khám phá nhãn](../ho-so/kham-pha-nhan/bao-cao-kham-pha-nhan.md) ngày 26/11. Luật quyết: [đặc tả khám phá nhãn mục 9](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#9-so-ba-nguồn-và-chốt-bộ-nhãn-b8). Tỷ lệ, kappa và lý do từng nhãn nằm trong báo cáo đó, file này không chép số.
 
 **Gộp** (nhãn cũ → nhãn chốt; code đổi theo bảng `GOP` trong `src/labeling/b8.py`):
 
@@ -171,7 +184,7 @@ Trưởng nhóm duyệt đề xuất ở [báo cáo khám phá nhãn](bao-cao-kh
 **Nhãn đặt sẵn không đưa vào:** "spam khác", "chưa dùng" (gộp vào `khong_ro`), "chỉ suy được máy từ video" (trái quy tắc gán theo chữ viết). **9 loại lỗi** để tầng sau: mẫu 600 chỉ có 8 bình luận `bao_loi`, nên gán loại lỗi trên một mẫu riêng các bình luận báo lỗi.
 
 **Phải làm trước khi gán chính thức:**
-- Sửa định nghĩa `dua` và `khong_xac_dinh` (chiều 1): κ lô K 0,42 và gần 0. **Đã sửa 26/11** (mục 1, 3), theo các ca lệch ở lô K. `mua_ban` đã sửa ở mục 2.1. **Đã kiểm lại trên 50 bình luận lô D2 (26/11, [báo cáo](bao-cao-lo-d2.md)):** mọi chiều đạt κ ≥ 0,6 (chiều 1: 0,66). `khong_xac_dinh` chiều 1 lên 0,78 (lô K gần 0); `dua` 0,66 nhưng chỉ 1–2 ca. Lô D2 lộ ba chỗ còn lệch; trưởng nhóm quyết 26/11 theo đề xuất: luật 9 làm rõ (chỉ nêu tên máy, chip khi yêu cầu test vẫn là `ngu_canh`); `tranh_luan` giữ luật phải có chữ tỏ thái độ; ý định mua là `mua_ban`.
+- Sửa định nghĩa `dua` và `khong_xac_dinh` (chiều 1): κ lô K 0,42 và gần 0. **Đã sửa 26/11** (mục 1, 3), theo các ca lệch ở lô K. `mua_ban` đã sửa ở mục 2.1. **Đã kiểm lại trên 50 bình luận lô D2 (26/11, [báo cáo](../ho-so/kham-pha-nhan/bao-cao-lo-d2.md)):** mọi chiều đạt κ ≥ 0,6 (chiều 1: 0,66). `khong_xac_dinh` chiều 1 lên 0,78 (lô K gần 0); `dua` 0,66 nhưng chỉ 1–2 ca. Lô D2 lộ ba chỗ còn lệch; trưởng nhóm quyết 26/11 theo đề xuất: luật 9 làm rõ (chỉ nêu tên máy, chip khi yêu cầu test vẫn là `ngu_canh`); `tranh_luan` giữ luật phải có chữ tỏ thái độ; ý định mua là `mua_ban`.
 - Thêm trường **tên máy** cho chiều 6. **Đã thêm 26/11** (`ten_may`, mục 6); thử lần đầu ở lô D2. Nối từng khía cạnh với máy (Q3) còn chờ guideline gán chính thức.
 
 ### 8.1 Cách ghi nhãn khi gán chính thức (trưởng nhóm duyệt 26/11)
@@ -190,10 +203,11 @@ Ba điểm bộ nhãn khám phá không cần nhưng gán chính thức cần, �
 
 - **Mỏ neo:** người gom (Claude) đã soạn bộ nhãn đặt sẵn trên `main`, nên chiều 2 có thể bị nó dẫn dắt. Ba nhãn không có trong bộ đặt sẵn (`mua_ban`, `hang_nguoi_dung`, `may_chung`), và `nhiet_do`, `am_thanh`, `do_ben` được tách khỏi nhóm đặt sẵn. Việc so với bộ đặt sẵn để ở B8.
 - **Số đếm từ mã của A,** do AI mã, chưa ai kiểm từng mã. Ánh xạ là luật từ khóa nên có thể xếp nhầm vài mã.
-- **Độ phủ trên phiếu B:** áp cùng ánh xạ cho mã của trưởng nhóm thì 36/797 mã chưa xếp được (xem [báo cáo](bao-cao-bo-nhan.md) mục 8). Phần lớn là từ đồng nghĩa của nhãn đã có: "tản nhiệt" → `nhiet_do`, "tần số quét" → `man_hinh`, "trang phục reviewer" → `ngu_canh`, "chính trị" → `khong_lien_quan`. Không thấy loại nội dung nào bộ nhãn thiếu.
+- **Độ phủ trên phiếu B:** áp cùng ánh xạ cho mã của trưởng nhóm thì 36/797 mã chưa xếp được (xem [báo cáo](../ho-so/kham-pha-nhan/bao-cao-bo-nhan.md) mục 8). Phần lớn là từ đồng nghĩa của nhãn đã có: "tản nhiệt" → `nhiet_do`, "tần số quét" → `man_hinh`, "trang phục reviewer" → `ngu_canh`, "chính trị" → `khong_lien_quan`. Không thấy loại nội dung nào bộ nhãn thiếu.
 - **Chiều 5, 6** đếm gần đúng ở B5. Số thật chỉ có ở B7.
+- **Máy không gọi tên trong bình luận có gọi tên một máy khác** (thêm 30/11). Theo điểm 1 mục 8.1, gọi tên một máy thì mọi nhãn chiều 2 thuộc máy đó. Vì vậy "con này cam đẹp, còn ip15 pin trâu" tính cả lời khen camera cho `ip15prm`, và câu so sánh với "con này" không ghi được bên hơn. Trưởng nhóm quyết giữ luật này ngày 30/11, vì nhãn LLM đã gán theo nó và mô hình ABSA (khía cạnh, thái độ) không bị ảnh hưởng. Xem lại khi làm phần máy được nhắc (Công việc 10).
 
 ## 10. Sau khi duyệt
 
-- **B6:** A và B gán mù lô K theo bộ nhãn này, mỗi chiều một cột ([guideline mục 5](huong-dan-kham-pha-nhan.md#5-gán-mù-lô-k-b6)). Phiếu lô K có sẵn cột cho từng chiều ([đặc tả khám phá nhãn mục 3.5](dac-ta-kham-pha-nhan.md#35-phiếu-mã-hóa)).
+- **B6:** A và B gán mù lô K theo bộ nhãn này, mỗi chiều một cột ([guideline mục 5](../ho-so/kham-pha-nhan/huong-dan-kham-pha-nhan.md#5-gán-mù-lô-k-b6)). Phiếu lô K có sẵn cột cho từng chiều ([đặc tả khám phá nhãn mục 3.5](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#35-phiếu-mã-hóa)).
 - **B7:** A gán lại 600 bình luận theo bộ nhãn, B kiểm, rồi tính phân bố.

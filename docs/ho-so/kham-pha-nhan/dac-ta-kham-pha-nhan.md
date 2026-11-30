@@ -27,11 +27,11 @@ Mọi tài liệu và code của nhánh dùng các từ dưới đây theo **m�
 | **Mã** (mã tự do) | Ghi chú khi đọc bình luận ở B4, dạng `đối tượng: hành vi (ghi chú phụ)`. Không chọn từ danh sách có sẵn | `pin: khen` |
 | **Đối tượng** | Phần trước dấu `:` của mã: bình luận nói về cái gì, bằng chữ của chính bình luận | `pin`, `tụt pin`, `cục sạc 67w` |
 | **Hành vi** | Phần sau dấu `:` của mã: người viết làm gì. Chọn trong [bảng hành vi](huong-dan-kham-pha-nhan.md#bảng-hành-vi) | `khen`, `hỏi` |
-| **Bộ nhãn** | Danh sách đóng gồm các chiều và nhãn, kèm định nghĩa, gom từ mã ở B5. Viết ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md) | |
+| **Bộ nhãn** | Danh sách đóng gồm các chiều và nhãn, kèm định nghĩa, gom từ mã ở B5. Viết ở [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md) | |
 | **Chiều** | Một câu hỏi về bình luận. Mỗi chiều có danh sách nhãn riêng | chiều 3: "viết để làm gì?" |
 | **Nhãn** | Một câu trả lời trong danh sách của một chiều, có định nghĩa. Mỗi nhãn thuộc đúng một chiều. Tên viết không dấu, nối bằng `_` | `pin_sac` (chiều 2), `hoi` (chiều 3), `co` (chiều 5) |
-| **Khía cạnh** | Một bộ phận hay tính chất của điện thoại, hoặc một việc trong trải nghiệm mua và dùng (giá, mua bán, bảo hành). **Mỗi khía cạnh là một nhãn của chiều 2**; danh sách ở [đặc tả bộ nhãn mục 2.1](dac-ta-bo-nhan.md#21-khía-cạnh) | `pin_sac`, `camera`, `gia` |
-| **Nhãn ngoài khía cạnh** | Nhãn của chiều 2 nói về điện thoại mà không nêu phần nào của nó ([đặc tả bộ nhãn mục 2.2](dac-ta-bo-nhan.md#22-ngoài-khía-cạnh)) | `may_chung` (cả máy), `hang_nguoi_dung` (hãng, fan, người mua) |
+| **Khía cạnh** | Một bộ phận hay tính chất của điện thoại, hoặc một việc trong trải nghiệm mua và dùng (giá, mua bán, bảo hành). **Mỗi khía cạnh là một nhãn của chiều 2**; danh sách ở [đặc tả bộ nhãn mục 2.1](../../3-gan-nhan/dac-ta-bo-nhan.md#21-khía-cạnh) | `pin_sac`, `camera`, `gia` |
+| **Nhãn ngoài khía cạnh** | Nhãn của chiều 2 nói về điện thoại mà không nêu phần nào của nó ([đặc tả bộ nhãn mục 2.2](../../3-gan-nhan/dac-ta-bo-nhan.md#22-ngoài-khía-cạnh)) | `may_chung` (cả máy), `hang_nguoi_dung` (hãng, fan, người mua) |
 | **Khía cạnh đặt sẵn** | 9 khía cạnh trên `main`, có trước khi đọc dữ liệu. Chỉ dùng để so ở B8 | "Pin & sạc" |
 | **Ứng viên khía cạnh** | Từ do HAC đề xuất (mục 4). Chưa là khía cạnh cho tới khi có trong bộ nhãn | `pin`, `sức`, `chủ` |
 
@@ -334,7 +334,7 @@ Báo cáo **tỷ lệ nhãn phải sửa**: tỷ lệ cao nghĩa là nhãn của
 
 ## 8. Tính phân bố (B7)
 
-**Nhãn B7 của A (thêm 25/11).** A đọc lại chữ bình luận và gán cả 6 chiều theo [đặc tả bộ nhãn](dac-ta-bo-nhan.md), không nhìn mã cũ của mình hay mã của B. Nhãn viết tắt nằm ở `nhan_b7_A.txt`, mỗi dòng một bình luận; code kiểm tính hợp lệ rồi ghi `phieu_b7.csv` (mỗi chiều một cột, chiều 2 và 4 chung một cột `nhãn chiều 2:thái độ`). Luật kiểm: đủ 500 bình luận, không trùng; nhãn nào cũng có trong bộ nhãn; `dien_thoai` thì có ít nhất một nhãn chiều 2, nhãn khác thì không có.
+**Nhãn B7 của A (thêm 25/11).** A đọc lại chữ bình luận và gán cả 6 chiều theo [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md), không nhìn mã cũ của mình hay mã của B. Nhãn viết tắt nằm ở `nhan_b7_A.txt`, mỗi dòng một bình luận; code kiểm tính hợp lệ rồi ghi `phieu_b7.csv` (mỗi chiều một cột, chiều 2 và 4 chung một cột `nhãn chiều 2:thái độ`). Luật kiểm: đủ 500 bình luận, không trùng; nhãn nào cũng có trong bộ nhãn; `dien_thoai` thì có ít nhất một nhãn chiều 2, nhãn khác thì không có.
 
 **Khóa tỷ lệ.** Chưa kiểm xong phiếu ở mục 7(c) thì báo cáo **chỉ ghi số đếm**, không ghi phần trăm hay khoảng tin cậy. Kiểm xong, chạy lại cùng lệnh thì có tỷ lệ. Lô K chưa phân xử thì báo cáo ghi n = 500 và nói rõ còn thiếu lô K.
 
@@ -470,13 +470,13 @@ Lệnh, chạy từ gốc repo:
 | `phieu_kiem_b7.csv`, `phieu_kiem_b7_da_dien.csv`, `phieu_kiem_b7_phan_2.csv` (+ `_da_dien`) | Phiếu B kiểm nhãn B7 (7c): bản code xuất và bản B đã điền; có bản đã điền thì code dùng bản đó |
 | `dong_thuan_ma_hoa_mo.csv`, `lech_ma_hoa_mo.csv` | Kappa theo hành vi; các bình luận lệch, kèm chữ bình luận và mã hai bên (7d) |
 | `hac_ung_vien.csv`, `.manifest.json` | 300 ứng viên khía cạnh; tham số |
-| `docs/3-gan-nhan/bao-cao-ma-hoa-mo.md` (trong git) | Thống kê mã hóa mở, do `code_stats` sinh; chỉ có số đếm và chữ của mã, không có chữ bình luận |
+| `docs/ho-so/kham-pha-nhan/bao-cao-ma-hoa-mo.md` (trong git) | Thống kê mã hóa mở, do `code_stats` sinh; chỉ có số đếm và chữ của mã, không có chữ bình luận |
 | `docs/3-gan-nhan/dac-ta-bo-nhan.md` (trong git) | Bộ nhãn, tạo ở B5 |
-| `docs/3-gan-nhan/bao-cao-bo-nhan.md` (trong git) | Số bình luận mỗi nhãn, lô gặp lần đầu, bão hòa, độ phủ trên phiếu B; do `label_set` sinh, chỉ có số và tên nhãn |
-| `docs/3-gan-nhan/bao-cao-lo-d2.md` (trong git) | So lô D2 A và B, do `lot_k --lo D2` sinh |
-| `docs/3-gan-nhan/bao-cao-lo-k.md` (trong git) | So lô K A và B (7b), do `lot_k` sinh; chỉ có số, tên nhãn, `stt` |
-| `docs/3-gan-nhan/bao-cao-phan-bo-nhan.md` (trong git) | EDA nhãn B7 (8), do `distribution` sinh; chỉ có số và tên nhãn |
-| `docs/3-gan-nhan/bao-cao-kham-pha-nhan.md` (trong git) | HAC, bão hòa, đồng thuận, phân bố, so sánh, quyết định B8 |
+| `docs/ho-so/kham-pha-nhan/bao-cao-bo-nhan.md` (trong git) | Số bình luận mỗi nhãn, lô gặp lần đầu, bão hòa, độ phủ trên phiếu B; do `label_set` sinh, chỉ có số và tên nhãn |
+| `docs/ho-so/kham-pha-nhan/bao-cao-lo-d2.md` (trong git) | So lô D2 A và B, do `lot_k --lo D2` sinh |
+| `docs/ho-so/kham-pha-nhan/bao-cao-lo-k.md` (trong git) | So lô K A và B (7b), do `lot_k` sinh; chỉ có số, tên nhãn, `stt` |
+| `docs/ho-so/kham-pha-nhan/bao-cao-phan-bo-nhan.md` (trong git) | EDA nhãn B7 (8), do `distribution` sinh; chỉ có số và tên nhãn |
+| `docs/ho-so/kham-pha-nhan/bao-cao-kham-pha-nhan.md` (trong git) | HAC, bão hòa, đồng thuận, phân bố, so sánh, quyết định B8 |
 
 `data/` nằm ngoài git. Phiếu có nội dung bình luận thật nên chỉ chia sẻ trong nhóm.
 

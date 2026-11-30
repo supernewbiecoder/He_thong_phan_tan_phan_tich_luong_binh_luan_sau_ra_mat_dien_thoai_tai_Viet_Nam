@@ -4,7 +4,7 @@
 
 **File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.b8`. Đề xuất nằm trong `src/labeling/b8.py` (`DE_XUAT`); trưởng nhóm quyết xong thì sửa đặc tả bộ nhãn, không sửa file này.
 
-**Trạng thái: trưởng nhóm duyệt cả bảng ngày 26/11; bộ nhãn chốt ở [đặc tả bộ nhãn mục 8](dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611).** Đề xuất do A (AI) soạn. Tỷ lệ lấy từ [báo cáo phân bố](bao-cao-phan-bo-nhan.md): mẫu 600 bình luận, nhãn lô 1–5 do AI gán và trưởng nhóm đã kiểm cả 500, lô K hai bên gán mù và đã phân xử. Kappa lấy từ [báo cáo lô K](bao-cao-lo-k.md).
+**Trạng thái: trưởng nhóm duyệt cả bảng ngày 26/11; bộ nhãn chốt ở [đặc tả bộ nhãn mục 8](../../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611).** Đề xuất do A (AI) soạn. Tỷ lệ lấy từ [báo cáo phân bố](bao-cao-phan-bo-nhan.md): mẫu 600 bình luận, nhãn lô 1–5 do AI gán và trưởng nhóm đã kiểm cả 500, lô K hai bên gán mù và đã phân xử. Kappa lấy từ [báo cáo lô K](bao-cao-lo-k.md).
 
 **Cách đọc:**
 - *Luật nói*: code áp ngưỡng 3% và 1% lên tỷ lệ đo được. Chưa xét nhãn có phục vụ câu hỏi nào không.

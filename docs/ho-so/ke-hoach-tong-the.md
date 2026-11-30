@@ -1,10 +1,18 @@
 # Kế hoạch tổng thể: từ bộ nhãn tới báo cáo cuối
 
-> Mục đích: Kế hoạch đề xuất cho cả dự án sau khi nhánh `kham-pha-nhan` xong: 7 giai đoạn từ bàn giao bộ nhãn tới báo cáo cuối, mỗi giai đoạn làm trên nhánh nào, làm gì, ai làm, đầu ra, khi nào xong, phụ thuộc, rủi ro, và các quyết định trưởng nhóm phải chốt trước; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Kế hoạch đề xuất cho cả dự án sau khi nhánh `kham-pha-nhan` xong: 7 giai đoạn từ bàn giao bộ nhãn tới báo cáo cuối, mỗi giai đoạn làm trên nhánh nào, làm gì, ai làm, đầu ra, khi nào xong, phụ thuộc, rủi ro, và các quyết định trưởng nhóm phải chốt trước; cập nhật lần cuối: 2026-11-30.
 
-**Trạng thái: đề xuất, trưởng nhóm chưa duyệt.** Claude soạn từ kế hoạch trên `main` (20/11) và kết quả nhánh khám phá nhãn (26/11). Cột hạn để trống vì chưa biết hạn nộp đồ án. Đã chép về `main` ngày 26/11; duyệt xong thì thay mục 2 (lộ trình) của [kế hoạch](ke-hoach.md).
+**Trạng thái: đã gộp vào [kế hoạch](../0-chung/ke-hoach.md) mục 2 ngày 30/11; file này giữ làm hồ sơ lý do, không cập nhật tiếp.** Lộ trình chính thức là ở kế hoạch. Khác biệt chính so với bản dưới đây:
+- làm mô hình ABSA trước; phạm vi phân tích (mục 5 dưới đây) quyết sau ABSA;
+- nhãn LLM đã có cho khoảng 400 nghìn bình luận, dùng làm train và validation (thay bước 2.5);
+- một mẫu người gán gộp khoảng 1.000 bình luận của video test thay bước 2.3 và 2.4;
+- mô hình chính là BERT, chấm kèm `rule-v1.1`, TF-IDF + LR và chính nhãn LLM.
 
-**Cập nhật 26/11 (refactor trên nhánh `nlquan`, Nguyễn Lê Quân, theo giao việc của trưởng nhóm):** đã làm 0.4, 0.5 (phần phiếu và mẫu A), 0.6; một phần 1.4 (DB v3), 2.1 (script mẫu A, phiếu, kiểm, gộp), 5.2, 5.3. Ghi chi tiết ở các bảng dưới và ở [kế hoạch](ke-hoach.md) mục 1.
+Các tài liệu khác dẫn "bước 2.6 của kế hoạch tổng thể" (bộ loại lỗi cho Q5) vẫn trỏ về bước 2.6 của file này; trong kế hoạch, việc đó là việc 4.4.
+
+Bản gốc ngày 26/11: Claude soạn từ kế hoạch trên `main` (20/11) và kết quả nhánh khám phá nhãn (26/11). Cột hạn để trống vì chưa biết hạn nộp đồ án.
+
+**Cập nhật 26/11 (refactor trên nhánh `nlquan`, Nguyễn Lê Quân, theo giao việc của trưởng nhóm):** đã làm 0.4, 0.5 (phần phiếu và mẫu A), 0.6; một phần 1.4 (DB v3), 2.1 (script mẫu A, phiếu, kiểm, gộp), 5.2, 5.3. Ghi chi tiết ở các bảng dưới và ở [kế hoạch](../0-chung/ke-hoach.md) mục 1.
 
 ## 1. Đang đứng ở đâu (26/11)
 
@@ -19,7 +27,7 @@
 | DB, dashboard, streaming | MongoDB theo contract v3, nạp bằng bước `nap_db` (26/11); API + dashboard 4 tab đọc DB, số liệu minh họa (26/11); Kafka 1 node để dev | Spark, cụm Kafka chưa dựng |
 | Git | | `main` và `kham-pha-nhan` **chưa push**; nhánh khám phá **chưa commit** |
 
-**Nhánh khám phá đổi những gì cho các bước sau** (số từ [báo cáo phân bố](../3-gan-nhan/bao-cao-phan-bo-nhan.md), mẫu 600 bình luận ngẫu nhiên của v4, khoảng tin cậy 95% bootstrap theo video):
+**Nhánh khám phá đổi những gì cho các bước sau** (số từ [báo cáo phân bố](kham-pha-nhan/bao-cao-phan-bo-nhan.md), mẫu 600 bình luận ngẫu nhiên của v4, khoảng tin cậy 95% bootstrap theo video):
 
 1. **Bộ nhãn khác bộ đặt sẵn.** Tách `do_ben` khỏi thiết kế, thêm `mua_ban`, thêm `may_chung`, `hang_nguoi_dung`, chiều mục đích, thái độ `so_sanh`, trường `ten_may`, cờ `tieng_viet`. Contract, DB, luật mốc và code phân tích đều phải theo.
 2. **Phải lọc trước khi chấm cảm xúc.** Chỉ 65,8% [61,5; 69,9] bình luận nói về điện thoại. Phần còn lại nói về video, người review, hoặc cãi nhau.
@@ -135,7 +143,7 @@ Lấy ngẫu nhiên 800 bình luận thì không đủ khía cạnh hiếm. Lấ
 | 5.1 | Chuỗi theo lô hằng ngày (`python -m src.run`) với mô hình thật | Lịch chạy, log, manifest | Chạy hết chuỗi trên v4 |
 | 5.2 | Nạp DB | Các collection theo contract v3 | Chạy lại không sinh bản trùng |
 | 5.3 | Dashboard đọc kết quả GĐ4 | Dashboard | Chỗ nào còn số minh họa thì ghi rõ |
-| 5.4 | Streaming bằng Kafka và Spark, nếu môn yêu cầu: phát lại dữ liệu, ghi đè theo khóa (không sinh bản trùng), cảnh báo theo cửa sổ thời gian | Cụm chạy được, số đo độ trễ và độ trễ hàng đợi Kafka | Theo [luồng xử lý mục 3](luong-xu-ly.md#3-giai-đoạn-2-streaming-để-sau) |
+| 5.4 | Streaming bằng Kafka và Spark, nếu môn yêu cầu: phát lại dữ liệu, ghi đè theo khóa (không sinh bản trùng), cảnh báo theo cửa sổ thời gian | Cụm chạy được, số đo độ trễ và độ trễ hàng đợi Kafka | Theo [luồng xử lý mục 3](../0-chung/luong-xu-ly.md#3-giai-đoạn-2-streaming-để-sau) |
 
 ### GĐ6. Báo cáo
 
@@ -145,7 +153,7 @@ Lấy ngẫu nhiên 800 bình luận thì không đủ khía cạnh hiếm. Lấ
 |---|---|---|
 | 6.1 | Kiểm tái lập: một người không làm phần đó chạy lại từ dữ liệu v4 và SHA-256, ra đúng số trong báo cáo | Mọi số khớp |
 | 6.2 | Báo cáo tổng và slide | Mỗi kết luận kèm khoảng tin cậy, phép kiểm sai số mô hình, phép kiểm độ nhạy |
-| 6.3 | Báo cáo quá trình cho các giai đoạn sau, theo mẫu [báo cáo quá trình khám phá nhãn](bao-cao-qua-trinh.md) | Mỗi giai đoạn một mục |
+| 6.3 | Báo cáo quá trình cho các giai đoạn sau, theo mẫu [báo cáo quá trình khám phá nhãn](kham-pha-nhan/bao-cao-qua-trinh.md) | Mỗi giai đoạn một mục |
 
 ## 4. Phân công đề xuất
 

@@ -1,6 +1,6 @@
 # Báo cáo tầng 2: EDA, làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ trên dữ liệu v4
 
-> Mục đích: Ghi lại tầng 2 đã làm gì, đang có những gì, số liệu chính, và điều rút ra cho các bước sau; cập nhật lần cuối: 2026-11-20.
+> Mục đích: Ghi lại tầng 2 đã làm gì, đang có những gì, số liệu chính, và điều rút ra cho các bước sau; cập nhật lần cuối: 2026-11-30.
 
 **Trạng thái:**
 - Mục 1, 2: xong.
@@ -161,7 +161,7 @@ Phần còn lại điền sau khi chạy các notebook.
 
 1. **Chạy** lệnh tầng 2 ([hướng dẫn](huong-dan.md) mục 3) rồi các notebook (hướng dẫn mục 2), điền số vào mục 3.2–3.7, ghi dòng phiên bản vào [đặc tả tổng quan](dac-ta.md) mục 6.
 2. **Chốt 8 quyết định** ở [đặc tả tổng quan mục 7](dac-ta.md#7-quyết-định-đang-chờ-nhóm): kiểu dấu thanh, mục viết tắt nhập nhằng, video tặng quà, `author_name`, chữ không dấu, cột đặc trưng phụ, luật tách mệnh đề, luật gắn cờ.
-3. **Công việc 11:** đo luật gắn cờ ([đặc tả](dac-ta-gan-co.md)) bằng nhãn mẫu A ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-mẫu-a-chất-lượng-dữ-liệu)); trước đó đọc mẫu theo từng lý do trong `spam_reasons`.
+3. **Công việc 11:** đo luật gắn cờ ([đặc tả](dac-ta-gan-co.md)) bằng nhãn mẫu A (từ 30/11 là mẫu người gán gộp, [đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)); trước đó đọc mẫu theo từng lý do trong `spam_reasons`.
 4. **Công việc 2:** dùng `1_raw_audit` mục 3.1, 3.4 và `3_aspect_keywords` mục 3 để chốt bộ 4 máy.
 5. **Công việc 1:** lấy hai mẫu theo [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md): mẫu A từ dữ liệu **chưa lọc** (để đo bộ lọc và ước lượng chất lượng), mẫu B đã lọc spam, ngoại ngữ, bình luận quá ngắn (tập test mô hình). Bản trước của mục này chỉ dặn lấy mẫu đã lọc: sai, vì như vậy không đo được bộ lọc loại nhầm bao nhiêu.
 6. **Công việc 9:** nhãn LLM cũ gán theo mệnh đề; gán lại theo bình luận khi có guideline v1.

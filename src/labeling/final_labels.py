@@ -1,7 +1,7 @@
-"""Mục đích: Bộ nhãn chốt ngày 26/11 (docs/3-gan-nhan/dac-ta-bo-nhan.md mục 8) dưới dạng hằng: mã nhãn từng chiều, tên tiếng Việt, chữ viết tắt trên phiếu (docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md mục 2). Là nguồn duy nhất cho contract v3, luật mốc, phân tích, DB, dashboard và phiếu gán; cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Bộ nhãn chốt ngày 26/11 (docs/3-gan-nhan/dac-ta-bo-nhan.md mục 8) dưới dạng hằng: mã nhãn từng chiều, tên tiếng Việt, chữ viết tắt trên phiếu (docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md mục 2). Là nguồn duy nhất cho contract v3, luật mốc, phân tích, DB, dashboard và phiếu gán; cập nhật lần cuối: 2026-11-30.
 
 Các file khác import từ đây, không chép tay danh sách nhãn. Sửa bộ nhãn thì sửa đặc tả bộ nhãn, file này,
-contracts/aspect-mention.schema.json và test trong cùng một lần (tests/test_labeling_final_labels.py kiểm contract khớp).
+contracts/aspect-mention.schema.json và test trong cùng một lần (tests/test_labeling_sheet.py kiểm contract khớp).
 """
 
 from __future__ import annotations

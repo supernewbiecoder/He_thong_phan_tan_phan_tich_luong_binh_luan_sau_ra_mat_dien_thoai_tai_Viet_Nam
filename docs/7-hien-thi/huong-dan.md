@@ -1,6 +1,6 @@
 # Hướng dẫn tầng 7: API và dashboard
 
-> Mục đích: Cách chạy API và dashboard 4 tab đọc từ MongoDB, mỗi tab lấy dữ liệu ở đâu, quy tắc hiển thị số liệu minh họa; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Cách chạy API và dashboard 4 tab đọc từ MongoDB, mỗi tab lấy dữ liệu ở đâu, quy tắc hiển thị số liệu minh họa; cập nhật lần cuối: 2026-11-30.
 
 Dashboard không nhúng số liệu tĩnh. Trang web gọi API; API đọc MongoDB theo [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) (contract aspect-mention v3). Dữ liệu vào DB bằng bước `nap_db` của chuỗi theo lô.
 
@@ -83,5 +83,5 @@ Với `TEST_MONGO_URI`, mỗi test dùng một database tạm tên `test_cv13_�
 
 - Word cloud của bản nháp EDA: không có trong DB nên không đưa vào tab tổng quan.
 - Sinh cảnh báo: tab chỉ đọc collection `alerts`; phần tính cảnh báo thuộc luồng streaming (để sau).
-- Q1–Q5 vẫn theo bộ 4 máy ở `config/analysis.yaml` cho tới khi Công việc 12 bỏ phụ thuộc này (kế hoạch tổng thể bước 4.2).
+- Q1–Q5 vẫn theo bộ 4 máy ở `config/analysis.yaml` cho tới khi Công việc 12 bỏ phụ thuộc này. Phạm vi phân tích quyết sau khi xong mô hình ABSA ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)).
 - Xác thực người dùng: API chỉ đọc, dùng trong mạng nội bộ của nhóm.

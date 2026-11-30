@@ -1,8 +1,12 @@
 # Mục tiêu và câu hỏi của đề tài
 
-> Mục đích: Nói rõ đề tài làm để làm gì, phải giao ra cái gì, và từng câu hỏi cần trả lời: đo bằng gì, cần dữ liệu gì, ra kết quả gì, khi nào được kết luận; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Nói rõ đề tài làm để làm gì, phải giao ra cái gì, và từng câu hỏi cần trả lời: đo bằng gì, cần dữ liệu gì, ra kết quả gì, khi nào được kết luận; cập nhật lần cuối: 2026-11-30.
 
-**Trạng thái:** bản đề xuất, nhóm chưa chốt đề tài. Câu Q6 và bộ 4 máy đang chờ nhóm quyết. Tiến độ và các quyết định đang chờ: [kế hoạch](ke-hoach.md).
+**Trạng thái:** bản đề xuất, nhóm chưa chốt đề tài. Tiến độ và các quyết định đang chờ: [kế hoạch](ke-hoach.md).
+- **Bộ 4 máy đã bỏ** (trưởng nhóm quyết 26/11). Phạm vi phân tích (bao nhiêu máy, cách đặt lại Q1–Q6) quyết sau khi xong mô hình ABSA ([kế hoạch, quyết định 5](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); đề xuất ở [kế hoạch tổng thể mục 5](../ho-so/ke-hoach-tong-the.md#5-q1q6-khi-không-có-bộ-4-máy-đề-xuất).
+- Mục 3–5 dưới đây còn viết theo bộ 4 máy (X, P, R1, R2): chỉ để tham khảo cho tới khi có quyết định đó. Code Q1–Q5 (Công việc 12) cũng vẫn chạy theo bộ 4 máy ở `config/analysis.yaml`.
+- Mục 6 (quy ước thống kê, luật chọn mô hình) vẫn dùng, cho mọi cách đặt câu hỏi.
+- Câu Q6 vẫn chờ nhóm chốt.
 
 ## 1. Bài toán
 
@@ -100,7 +104,7 @@ Kết quả phải giúp người làm sản phẩm và marketing của hãng tr
 | | |
 |---|---|
 | **Ý nghĩa** | Lỗi kỹ thuật do **người đã dùng X** báo, xếp ưu tiên cho đội kỹ thuật |
-| **Đo bằng** | Mỗi khía cạnh: số lời chê do người đã dùng X viết (`is_owner = true`, `tieu_cuc`), và tỷ lệ nửa đầu so với nửa sau cửa sổ. Bộ loại lỗi chưa chốt ([kế hoạch tổng thể](ke-hoach-tong-the.md) bước 2.6); có bộ đó thì Q5 đổi lại theo loại lỗi |
+| **Đo bằng** | Mỗi khía cạnh: số lời chê do người đã dùng X viết (`is_owner = true`, `tieu_cuc`), và tỷ lệ nửa đầu so với nửa sau cửa sổ. Bộ loại lỗi chưa chốt ([kế hoạch tổng thể](../ho-so/ke-hoach-tong-the.md) bước 2.6); có bộ đó thì Q5 đổi lại theo loại lỗi |
 | **Đầu ra** | Bảng: khía cạnh · số lần nhắc · tăng/giảm · mức ưu tiên · bình luận mẫu |
 | **Luật ưu tiên** | P1: từ 20 lần nhắc và tăng có ý nghĩa. P2: từ 20 lần nhắc, xu hướng không có ý nghĩa. P3: dưới 20 lần ("theo dõi, chưa đủ dữ liệu"). Ngưỡng 20 chốt lại sau khi biết số thật |
 | **Rủi ro** | Cửa sổ tính từ ngày công bố toàn cầu, nên trong 4 tuần đầu có thể rất ít người ở Việt Nam đã dùng máy |

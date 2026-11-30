@@ -2,7 +2,7 @@
 
 > Mục đích: EDA nhãn 6 chiều của mẫu khám phá nhãn, do A (AI) gán lại từ chữ bình luận: số đếm (tỷ lệ khi đã kiểm), thái độ, nhóm, mức chắc chắn, đối chiếu; cập nhật lần cuối: 2026-11-26.
 
-**File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.distribution`. Nguồn: `data/kham-pha/phieu_b7.csv` (SHA-256 `06d81717…b40c`), dữ liệu v4. Luật: [đặc tả khám phá nhãn](dac-ta-kham-pha-nhan.md) mục 7c, 8. Định nghĩa nhãn: [đặc tả bộ nhãn](dac-ta-bo-nhan.md).
+**File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.distribution`. Nguồn: `data/kham-pha/phieu_b7.csv` (SHA-256 `06d81717…b40c`), dữ liệu v4. Luật: [đặc tả khám phá nhãn](dac-ta-kham-pha-nhan.md) mục 7c, 8. Định nghĩa nhãn: [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md).
 
 **Trạng thái: trưởng nhóm đã kiểm 500/500 bình luận phải xem.** Nhãn do AI gán.
 

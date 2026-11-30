@@ -1,98 +1,105 @@
 # Phân tích bình luận sau ra mắt điện thoại tại Việt Nam
 
-> Mục đích: Bức tranh toàn cảnh của dự án: bài toán, trạng thái hiện tại, luồng dữ liệu, chỗ tìm tài liệu và cấu trúc thư mục; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Giới thiệu dự án cho người mới vào: làm gì, đang ở đâu, dữ liệu đi qua những bước nào, đọc gì tiếp và bắt đầu thế nào; cập nhật lần cuối: 2026-11-30.
 
-Đồ án môn Khoa học dữ liệu, nhóm 11 người. Đọc file này trước, sau đó đọc [Kế hoạch dự án](docs/0-chung/ke-hoach.md).
+Đồ án môn Khoa học dữ liệu của nhóm 11 người, đề tài "Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam". Đọc file này để có bức tranh chung trong vài phút. Muốn biết ai đang làm gì và việc nào làm tiếp, đọc [kế hoạch](docs/0-chung/ke-hoach.md).
 
-## 1. Bài toán
+## Dự án làm gì
 
-Một hãng điện thoại vừa ra mắt **máy X** tại Việt Nam và muốn biết người dùng đánh giá X thế nào so với đời trước và các đối thủ. Dự án thu thập bình luận tiếng Việt trên YouTube (video review, unbox, so sánh), gán cho mỗi bình luận các nhãn **khía cạnh – cảm xúc – máy được nhắc**, rồi trả lời 5 câu hỏi nghiệp vụ:
+Mỗi khi một hãng ra mắt điện thoại mới, họ muốn biết người dùng Việt Nam nghĩ gì về nó: khen gì, chê gì, so với đời trước và với máy đối thủ thì ra sao. Dự án lấy câu trả lời từ bình luận tiếng Việt dưới các video review, đập hộp, so sánh trên YouTube.
 
-| # | Câu hỏi | Chi tiết |
-|---|---|---|
-| Q1 | X được đón nhận tốt hay dở? | Net sentiment theo tuần, so với đời trước và đối thủ |
-| Q2 | Ưu điểm và nhược điểm của X là gì? | Tỷ lệ khen/chê theo khía cạnh, kèm bình luận thật |
-| Q3 | So với đối thủ, X mạnh/yếu ở đâu? | Ma trận khía cạnh × máy, bình luận so sánh trực tiếp |
-| Q4 | Đời trước bị chê gì, đời này đã sửa chưa? | Tỷ lệ chê từng khía cạnh, đời trước → X |
-| Q5 | Lỗi gì cần sửa, ưu tiên cái nào? | Lời chê do người đã dùng máy viết, theo khía cạnh (chờ bộ loại lỗi), số lần nhắc và xu hướng |
+Với mỗi bình luận, nhóm cần biết ba điều: nó nói về phần nào của máy (pin, camera, giá…), khen hay chê phần đó, và đang nói về máy nào. Việc này gọi là phân tích cảm xúc theo khía cạnh, viết tắt ABSA (*aspect-based sentiment analysis*). Từ kết quả ABSA của hàng trăm nghìn bình luận, nhóm trả lời năm câu hỏi:
 
-Mục đích, mục tiêu và chi tiết từng câu hỏi (đo bằng gì, khi nào được kết luận, câu Q6 về tài khoản ảo đang đề xuất): [docs/0-chung/muc-tieu.md](docs/0-chung/muc-tieu.md).
+| | Câu hỏi |
+|---|---|
+| Q1 | Máy được đón nhận tốt hay dở, và thay đổi thế nào qua 4 tuần đầu? |
+| Q2 | Người dùng khen gì, chê gì ở máy? |
+| Q3 | So với máy đối thủ, máy mạnh, yếu ở đâu? |
+| Q4 | Điểm bị chê ở đời trước, đời này đã sửa chưa? |
+| Q5 | Người đã dùng máy báo lỗi gì, lỗi nào nên sửa trước? |
 
-### Phạm vi
+Mỗi câu đo bằng gì và khi nào mới được kết luận, xem [mục tiêu và câu hỏi](docs/0-chung/muc-tieu.md). Ở đó còn câu Q6 (có tài khoản ảo làm méo kết quả không), hiện mới là đề xuất.
 
-- **Nguồn:** YouTube (chính). Nguồn bổ sung đang khảo sát, xem [Công việc 15](docs/0-chung/ke-hoach.md#công-việc-15-bổ-sung-nguồn-dữ-liệu-ngoài-youtube).
-- **Máy:** không chọn bộ 4 máy (trưởng nhóm quyết 26/11). Dòng máy nào có trong dữ liệu thì phân tích. Cách đặt lại Q1–Q5: [kế hoạch tổng thể mục 5](docs/0-chung/ke-hoach-tong-the.md#5-q1q6-khi-không-có-bộ-4-máy-đề-xuất) (đề xuất).
-- **Cửa sổ:** 4 tuần đầu kể từ `launch_date` của từng máy (khớp với dữ liệu đã crawl, `window_weeks: 4` trong [config/pipeline.yaml](config/pipeline.yaml)).
-- **Bộ nhãn (chốt 26/11):** 6 chiều, 41 nhãn, trong đó 11 khía cạnh: pin và sạc, màn hình, hiệu năng (gồm nóng máy), camera, thiết kế, độ bền, phần mềm, phần cứng khác (gồm âm thanh), giá, mua bán, bảo hành và sửa chữa ([đặc tả bộ nhãn mục 8](docs/3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611)). Contract `aspect-mention` v3 và [thiết kế dữ liệu](docs/0-chung/thiet-ke-du-lieu.md) theo bộ nhãn này từ 26/11; danh sách nhãn trong code ở `src/labeling/final_labels.py`.
-- **Ngoài phạm vi:** hình ảnh/âm thanh/nội dung video; bình luận không phải tiếng Việt; tên thật của người bình luận (chỉ lưu `author_hash`).
+Phạm vi: chỉ YouTube, chỉ bình luận tiếng Việt, mỗi máy xét 4 tuần đầu kể từ ngày công bố. Không xử lý hình và tiếng trong video. Không lưu tên thật người bình luận, chỉ lưu mã băm `author_hash`.
 
-## 2. Trạng thái hiện tại
+## Dự án đang ở đâu
 
-Tiến độ từng công việc, việc cần làm tiếp và các quyết định đang chờ nằm ở **[Kế hoạch dự án](docs/0-chung/ke-hoach.md)**. Đây là nơi duy nhất ghi tiến độ, nên README không giữ bảng trạng thái riêng.
+**Dữ liệu** đã có: bản v4 gồm 473.786 bình luận, crawl từ 19/10 đến 01/11/2026, thuộc 127 dòng máy và 44 kênh YouTube ([đặc tả dữ liệu v4](docs/1-thu-thap/dac-ta-du-lieu-v4.md)).
 
-Hiện chạy **theo lô, mỗi ngày một lần**: lệnh `python -m src.run` chạy tiền xử lý → suy luận → aggregates, Q1–Q5; thêm `--den nap_db` để nạp MongoDB, rồi `python -m src.serving.api.app` để mở dashboard 4 tab ([hướng dẫn](docs/7-hien-thi/huong-dan.md)). Số trên dashboard hiện là **số liệu minh họa** (luật mốc `rule-v1.1`). Streaming (Kafka/Spark) để sau ([docs/0-chung/luong-xu-ly.md](docs/0-chung/luong-xu-ly.md)).
+**Bộ nhãn** đã chốt ngày 26/11. Thay vì đặt nhãn trước rồi mới đọc dữ liệu, nhóm đọc 600 bình luận ngẫu nhiên trước, rồi rút bộ nhãn từ chính những gì người dùng viết. Việc đọc này cho thấy bình luận YouTube khác hẳn các bộ dữ liệu đánh giá sản phẩm có sẵn trên mạng: khoảng một phần ba không nói gì về điện thoại (mà nói về video, người review, hoặc cãi nhau), và hơn một nửa không nhắc tới máy hay hãng nào ([báo cáo phân bố nhãn](docs/ho-so/kham-pha-nhan/bao-cao-phan-bo-nhan.md)). Bộ nhãn có 6 chiều, trong đó 11 khía cạnh: pin và sạc, màn hình, hiệu năng (gồm nóng máy), camera, thiết kế, độ bền, phần mềm, phần cứng khác (gồm loa, mic), giá, mua bán, bảo hành và sửa chữa ([đặc tả bộ nhãn](docs/3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611)).
 
-## 3. Luồng dữ liệu
+Vì dữ liệu có sẵn bên ngoài không giống YouTube, nhóm tự gán nhãn cho chính dữ liệu YouTube, theo hai đường:
+- Gemini gán nhãn khoảng 400 nghìn bình luận. Đây là dữ liệu để huấn luyện mô hình.
+- Cả nhóm tự gán tay khoảng 1.000 bình luận. Đây là "đáp án" để chấm xem Gemini và mô hình đúng tới đâu.
+
+**Việc trước mắt** (từ 30/11) là làm xong mô hình ABSA. Phân tích bao nhiêu dòng máy thì quyết sau.
+
+**Code** đã chạy được cả chuỗi, từ dữ liệu thô tới dashboard. Nhưng phần gán nhãn trong chuỗi hiện dùng luật từ khóa tạm thời, chưa được đo đúng sai. Vì vậy mọi con số trên dashboard lúc này là **số liệu minh họa**, chưa dùng để kết luận.
+
+## Dữ liệu đi qua những bước nào
+
+Bảy bước, ứng với bảy thư mục trong `docs/` và trong `src/`:
 
 ```mermaid
 flowchart LR
-    YT[YouTube API] --> C[Crawler<br>src/ingest]
-    C --> RAW[(raw comments<br>JSONL)]
-    RAW --> PRE[Tiền xử lý<br>src/processing<br>làm sạch · chuẩn hóa · tách mệnh đề<br>gắn cờ spam · tiếng Việt]
-    PRE --> CM[(comments)]
-    EXT[Dataset có nhãn<br>UIT-ViSD4SA] --> TRAIN
-    GOLD[(gold_labels<br>gán tay)] --> TRAIN[Huấn luyện<br>+ đánh giá]
-    TRAIN --> M[Suy luận theo cả bình luận<br>src/models/run.py<br>khía cạnh · thái độ · máy được nhắc]
-    CM --> M
-    M --> AM[(aspect_mentions)]
-    AM --> AG[(aggregates)]
-    AG --> Q[Q1–Q5<br>kiểm định]
-    AM --> Q
-    Q --> DB[(MongoDB<br>src/storage)]
-    AM --> DB
-    DB --> D[API + dashboard<br>src/serving]
-    Q --> R[Báo cáo]
+    YT[YouTube] --> C[1. Thu thập<br>src/ingest]
+    C --> P[2. Tiền xử lý<br>src/processing]
+    P --> M[4. Mô hình ABSA<br>src/models]
+    L[3. Gán nhãn<br>Gemini và người<br>src/labeling] --> M
+    M --> A[5. Phân tích Q1–Q5<br>src/analysis]
+    A --> DB[(6. MongoDB<br>src/storage)]
+    DB --> D[7. Dashboard<br>src/serving]
 ```
 
-Đơn vị phân tích là **cả bình luận**, đếm theo (bình luận, máy, khía cạnh) (chốt 20/11, [muc-tieu.md mục 4](docs/0-chung/muc-tieu.md#4-phạm-vi)). Máy được tính là **máy được nhắc** (`target_model`, xét cả bình luận), không phải máy của video. Mệnh đề chỉ dùng để chỉ câu làm bằng chứng.
+Tiền xử lý làm sạch chữ, tách câu, gắn cờ spam và bình luận tiếng nước ngoài. Mô hình ghi kết quả ra bảng `aspect_mentions`: mỗi dòng là nhận xét của một bình luận về một khía cạnh của một máy. Bước phân tích đếm khen, chê, tính khoảng tin cậy và kiểm định, rồi trả lời Q1–Q5.
 
-## 4. Tài liệu
+Cả chuỗi chạy theo lô bằng một lệnh, mỗi ngày một lần, từ gốc repo:
 
-Mục lục đầy đủ, xếp theo tầng xử lý, kèm quy tắc đặt tên: **[docs/README.md](docs/README.md)**. Hay dùng nhất:
+```powershell
+python -m src.run                              # tiền xử lý → gán nhãn bằng luật tạm → Q1–Q5
+python -m src.run --den nap_db                 # thêm bước nạp MongoDB cho dashboard
+python -m src.serving.api.app --port 8000      # mở dashboard ở http://localhost:8000/
+```
 
-| Tài liệu | Đọc khi |
+Phần chạy liên tục theo luồng (streaming bằng Kafka, Spark) để sau ([luồng xử lý](docs/0-chung/luong-xu-ly.md)).
+
+## Đọc gì tiếp
+
+| Muốn | Đọc |
 |---|---|
-| [docs/0-chung/ke-hoach.md](docs/0-chung/ke-hoach.md) | Muốn biết dự án đang ở đâu, làm gì tiếp, mình nhận việc gì, phụ thuộc ai |
-| [docs/0-chung/cai-dat.md](docs/0-chung/cai-dat.md) | Dựng môi trường, đặt dữ liệu |
-| [docs/0-chung/ban-do-code.md](docs/0-chung/ban-do-code.md) | Không biết một file code để làm gì, hay muốn sửa một thứ mà không biết sửa ở đâu |
-| [AGENTS.md](AGENTS.md) | Dùng trợ lý AI (Claude, ChatGPT, Copilot…) để làm việc trong repo: luật AI phải theo |
-| [docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md](docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md) | Tham gia gán nhãn (định nghĩa nhãn ở [đặc tả bộ nhãn](docs/3-gan-nhan/dac-ta-bo-nhan.md)) |
-| [docs/0-chung/ke-hoach-tong-the.md](docs/0-chung/ke-hoach-tong-the.md) | Muốn biết lộ trình từ giờ tới báo cáo cuối (đề xuất 26/11) |
+| Biết đang làm gì, ai làm gì, việc tiếp theo | [Kế hoạch](docs/0-chung/ke-hoach.md) |
+| Hiểu các câu hỏi và khi nào được kết luận | [Mục tiêu](docs/0-chung/muc-tieu.md) |
+| Dựng môi trường, đặt dữ liệu | [Cài đặt](docs/0-chung/cai-dat.md) |
+| Tham gia gán nhãn | [Hướng dẫn gán nhãn](docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md) |
+| Tìm một file code | [Bản đồ code](docs/0-chung/ban-do-code.md) |
+| Xem mọi tài liệu | [Mục lục](docs/README.md) |
+| Dùng trợ lý AI (Claude, ChatGPT…) trong repo | [AGENTS.md](AGENTS.md) |
 
-## 5. Bắt đầu
+## Bắt đầu làm
 
-1. Clone repo, tạo branch riêng: `git checkout -b <tên>/<công-việc>`.
-2. Dữ liệu không nằm trong git. Xin trưởng nhóm bộ dữ liệu crawl bản v4 (**link: ___**) và đặt đúng chỗ crawler ghi ra: `src/ingest/data/raw/comments.jsonl` (bắt buộc), `src/ingest/data/raw/videos.jsonl` và `src/ingest/data/state.db` (để tra video). Kiểm số dòng và checksum theo [docs/1-thu-thap/dac-ta.md mục 7](docs/1-thu-thap/dac-ta.md#7-phiên-bản-dữ-liệu).
-3. Đọc [kế hoạch](docs/0-chung/ke-hoach.md): tìm dòng công việc của mình ở mục 4.1, yêu cầu chi tiết ở mục 6, rồi các tài liệu nó trỏ tới.
-4. Làm xong thì mở PR vào `main`, không push thẳng.
+1. Clone repo, tạo nhánh riêng: `git checkout -b <tên>/<việc>`.
+2. Dựng môi trường theo [hướng dẫn cài đặt](docs/0-chung/cai-dat.md), rồi chạy `python -m pytest tests -q` để chắc mọi thứ chạy được.
+3. Xin trưởng nhóm bộ dữ liệu v4 (link: ___), đặt vào `src/ingest/data/raw/comments.jsonl`. Kiểm số dòng và SHA-256 theo [đặc tả thu thập mục 7](docs/1-thu-thap/dac-ta.md#7-phiên-bản-dữ-liệu). Dữ liệu không bao giờ vào git.
+4. Tìm việc của mình trong [kế hoạch](docs/0-chung/ke-hoach.md). Đọc đặc tả của phần đó trước khi sửa code.
+5. Xong thì mở PR vào `main` và nhờ ít nhất một người review. Không push thẳng `main`.
 
-## 6. Cấu trúc thư mục
-
-Giải thích từng file: [docs/0-chung/ban-do-code.md](docs/0-chung/ban-do-code.md).
+## Cấu trúc thư mục
 
 ```text
-config/          pipeline.yaml (crawler, danh mục máy), analysis.yaml (bộ máy cho Q1–Q5)
-contracts/       JSON Schema: comment-event (v3), aspect-mention (v3)
-docs/            tài liệu, mỗi tầng một thư mục (0-chung, 1-thu-thap … 7-hien-thi); mục lục ở docs/README.md
-src/ingest/      tầng 1: crawler YouTube; dữ liệu ở src/ingest/data/ (ngoài git)
-src/run.py       lệnh chạy cả chuỗi theo lô: tiền xử lý → suy luận → aggregates, Q1–Q5 (→ nạp DB khi --den nap_db)
-src/processing/  tầng 2: làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ, lệnh chạy ra data/processed/
-src/labeling/    tầng 3: bộ nhãn chốt (final_labels.py), lấy mẫu A, phiếu gán, kiểm và gộp phiếu, kappa, ước lượng, đo luật spam
-src/models/      tầng 4: bước suy luận (run.py), luật mốc khía cạnh (aspect/keywords.py), thái độ (sentiment/rules.py), máy được nhắc, dataset ngoài, mô hình spam (spam/)
-src/analysis/    tầng 5: aggregates, Q1–Q5
-src/storage/     tầng 6: MongoDB (init_db, load_db, verify_db)
-src/serving/     tầng 7: API FastAPI + dashboard 4 tab
-notebooks/       mỗi bước một notebook: 1_raw_audit, 2_1_clean, 2_2_normalize, 2_3_clauses, 3_aspect_keywords, 3_label_distribution
-tests/           test tầng 2–7
-data/            dữ liệu đã xử lý, nhãn, đầu ra (ngoài git)
+config/           cấu hình: danh mục máy, kênh, cửa sổ thời gian (pipeline.yaml); bộ máy cho phân tích (analysis.yaml)
+contracts/        định dạng dữ liệu bắt buộc (JSON Schema) của một bình luận thô và một nhận xét
+docs/             tài liệu, mỗi bước một thư mục (0-chung, 1-thu-thap … 7-hien-thi); hồ sơ việc đã xong ở docs/ho-so/
+src/ingest/       1. crawler YouTube; dữ liệu thô ở src/ingest/data/ (ngoài git)
+src/processing/   2. tiền xử lý
+src/labeling/     3. bộ nhãn dạng code, lấy mẫu, phiếu gán, kiểm phiếu, đo đồng thuận
+src/models/       4. mô hình và bước suy luận
+src/analysis/     5. đếm, kiểm định, trả lời Q1–Q5
+src/storage/      6. MongoDB
+src/serving/      7. API và dashboard
+src/run.py        lệnh chạy cả chuỗi
+notebooks/        notebook xem dữ liệu qua từng bước
+tests/            test, chỉ dùng câu tự soạn, không dùng dữ liệu thật
+data/             dữ liệu đã xử lý, nhãn, kết quả (ngoài git)
 ```
+
+Từng file code để làm gì: [bản đồ code](docs/0-chung/ban-do-code.md).

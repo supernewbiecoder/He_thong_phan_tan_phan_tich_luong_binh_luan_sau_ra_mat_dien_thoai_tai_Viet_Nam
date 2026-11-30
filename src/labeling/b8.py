@@ -1,4 +1,4 @@
-"""Mục đích: B8: so ba nguồn (bộ nhãn từ dữ liệu, HAC, bộ nhãn đặt sẵn trên main), áp luật chốt bộ nhãn, ghi đề xuất giữ / thêm / gộp / bỏ kèm số liệu vào docs/3-gan-nhan/bao-cao-kham-pha-nhan.md (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 4.4, 9); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: B8: so ba nguồn (bộ nhãn từ dữ liệu, HAC, bộ nhãn đặt sẵn trên main), áp luật chốt bộ nhãn, ghi đề xuất giữ / thêm / gộp / bỏ kèm số liệu vào docs/ho-so/kham-pha-nhan/bao-cao-kham-pha-nhan.md (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 4.4, 9); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.b8
@@ -23,7 +23,7 @@ from .light_clean import lam_sach_nhe
 from .lot_k import doc_ab, so_sanh
 from .sample import GOC, RA, RAW, _sha256
 
-BAO_CAO = GOC / "docs" / "3-gan-nhan" / "bao-cao-kham-pha-nhan.md"
+BAO_CAO = GOC / "docs" / "ho-so" / "kham-pha-nhan" / "bao-cao-kham-pha-nhan.md"
 HAC = RA / "hac_ung_vien.csv"
 NGUONG_THEM, NGUONG_GOP = 0.03, 0.01
 # Bộ nhãn chốt (đặc tả bộ nhãn mục 8): nhãn khám phá -> nhãn chốt. Nhãn không có ở đây giữ nguyên.
@@ -180,7 +180,7 @@ def viet(tk: dict, tl: dict, kp: dict, n_raw: int, dem: Counter, hac_moi: list[s
          f"> Mục đích: Áp luật chốt bộ nhãn (đặc tả khám phá nhãn mục 9) lên từng nhãn: tỷ lệ trong mẫu phân bố, nguồn, kappa lô K, đối chiếu HAC trên cả bộ dữ liệu, đề xuất giữ / thêm / gộp / bỏ để trưởng nhóm quyết; cập nhật lần cuối: {ngay}.", "",
          "**File này do code sinh, đừng sửa tay.** Chạy lại: `python -m src.labeling.b8`. Đề xuất nằm trong `src/labeling/b8.py` (`DE_XUAT`); "
          "trưởng nhóm quyết xong thì sửa đặc tả bộ nhãn, không sửa file này.", "",
-         f"**Trạng thái: trưởng nhóm duyệt cả bảng ngày 26/11; bộ nhãn chốt ở [đặc tả bộ nhãn mục 8](dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611).** Đề xuất do A (AI) soạn. Tỷ lệ lấy từ [báo cáo phân bố](bao-cao-phan-bo-nhan.md): mẫu {tk['n']} bình luận, "
+         f"**Trạng thái: trưởng nhóm duyệt cả bảng ngày 26/11; bộ nhãn chốt ở [đặc tả bộ nhãn mục 8](../../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611).** Đề xuất do A (AI) soạn. Tỷ lệ lấy từ [báo cáo phân bố](bao-cao-phan-bo-nhan.md): mẫu {tk['n']} bình luận, "
          "nhãn lô 1–5 do AI gán và trưởng nhóm đã kiểm cả 500, lô K hai bên gán mù và đã phân xử. Kappa lấy từ [báo cáo lô K](bao-cao-lo-k.md).", "",
          "**Cách đọc:**",
          "- *Luật nói*: code áp ngưỡng 3% và 1% lên tỷ lệ đo được. Chưa xét nhãn có phục vụ câu hỏi nào không.",
@@ -243,7 +243,7 @@ def chay() -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    argparse.ArgumentParser(description="B8 (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 9)").parse_args(argv)
+    argparse.ArgumentParser(description="B8 (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 9)").parse_args(argv)
     kq = chay()
     sys.stdout.reconfigure(encoding="utf-8")
     print(kq)

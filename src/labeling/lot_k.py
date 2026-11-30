@@ -1,4 +1,4 @@
-"""Mục đích: So nhãn lô K của A và B gán mù (B6): đọc phiếu B (xlsx hay csv), đồng ý thô, kappa, đồng ý dương, phân bố mỗi bên, ma trận lệch chiều 1; ghi docs/3-gan-nhan/bao-cao-lo-k.md, data/kham-pha/lech_lo_K.csv; phiếu phân xử markdown và nhãn sau phân xử (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 7b); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: So nhãn lô K của A và B gán mù (B6): đọc phiếu B (xlsx hay csv), đồng ý thô, kappa, đồng ý dương, phân bố mỗi bên, ma trận lệch chiều 1; ghi docs/ho-so/kham-pha-nhan/bao-cao-lo-k.md, data/kham-pha/lech_lo_K.csv; phiếu phân xử markdown và nhãn sau phân xử (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 7b); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.lot_k            # so, báo cáo
@@ -32,7 +32,7 @@ PHIEU_K = RA / "phieu_lo_K.csv"
 NHAN_K_A = RA / "nhan_lo_K_A.txt"
 PHIEU_K_B = (RA / "phieu_lo_K_B.xlsx", RA / "phieu_lo_K_B.csv")   # file nào có thì dùng, xlsx trước
 LECH = RA / "lech_lo_K.csv"
-BAO_CAO = GOC / "docs" / "3-gan-nhan" / "bao-cao-lo-k.md"
+BAO_CAO = GOC / "docs" / "ho-so" / "kham-pha-nhan" / "bao-cao-lo-k.md"
 NGUONG = 0.6
 CHIEU_MOT = (("lien_quan", "1. Liên quan tới gì", LIEN_QUAN), ("da_dung", "5. Đã dùng máy", DA_DUNG),
              ("may_nhac", "6. Máy được nhắc", MAY_NHAC))
@@ -47,7 +47,7 @@ def dat_lo(lo: str) -> None:
     PHIEU_K, NHAN_K_A = RA / f"phieu_lo_{lo}.csv", RA / f"nhan_lo_{lo}_A.txt"
     PHIEU_K_B = (RA / f"phieu_lo_{lo}_B.xlsx", RA / f"phieu_lo_{lo}_B.csv")
     LECH, PHAN_XU, NHAN_K_PX = RA / f"lech_lo_{lo}.csv", RA / f"phan_xu_lo_{lo}.md", RA / f"nhan_lo_{lo}_phan_xu.csv"
-    BAO_CAO = GOC / "docs" / "3-gan-nhan" / f"bao-cao-lo-{lo.lower()}.md"
+    BAO_CAO = GOC / "docs" / "ho-so" / "kham-pha-nhan" / f"bao-cao-lo-{lo.lower()}.md"
 
 
 # ---- Đọc phiếu ---------------------------------------------------------------------------------------
@@ -411,7 +411,7 @@ def nhap() -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description="So lô K, phân xử (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 7b)")
+    p = argparse.ArgumentParser(description="So lô K, phân xử (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 7b)")
     p.add_argument("viec", nargs="?", default="so", choices=("so", "phan-xu", "nhap"))
     p.add_argument("--lo", default="K", choices=("K", "D2"), help="lô cần so (mặc định K)")
     a = p.parse_args(argv)
