@@ -1,6 +1,6 @@
 # Đường ống dữ liệu (Data Pipeline)
 
-> Mục đích: Mô tả các bước thu thập, xử lý, lưu trữ và phục vụ dữ liệu: chuỗi chạy theo lô mỗi ngày (đang làm) và phần streaming (để sau); cập nhật lần cuối: 2026-11-26.
+> Mục đích: Mô tả các bước thu thập, xử lý, lưu trữ và phục vụ dữ liệu: chuỗi chạy theo lô mỗi ngày (đang làm) và phần streaming (để sau); cập nhật lần cuối: 2026-11-30.
 
 ## 1. Tổng quan
 
@@ -55,11 +55,11 @@ Làm sạch (`text_clean`), chuẩn hóa (`text_norm`, `emojis`), tách mệnh �
 
 ### 2.3 Suy luận
 
-Mỗi bình luận không rỗng, không spam, là tiếng Việt: tìm khía cạnh, thái độ, máy được nhắc (xét cả bình luận, rồi comment cha, rồi máy của video; ghi nguồn ở `target_model_source`), chiều 6 (`model_mention`), đã dùng máy. Gộp theo (máy, khía cạnh), mỗi dòng `aspect_mentions` ghi kèm mệnh đề làm bằng chứng. Loại lỗi chưa có bộ mã nên luôn `null`. Hiện là luật mốc `rule-v1.1`: số liệu ra là **số liệu minh họa** cho tới khi có mô hình đã đánh giá trên nhãn người. Đặc tả: [dac-ta-suy-luan.md](../4-mo-hinh/dac-ta-suy-luan.md). Lệnh riêng: `python -m src.models.run`.
+Mỗi bình luận không rỗng, không spam, là tiếng Việt: tìm khía cạnh, thái độ, máy được nhắc (xét cả bình luận, rồi comment cha, rồi máy của video; ghi nguồn ở `target_model_source`), chiều 6 (`model_mention`), đã dùng máy. Gộp theo (máy, khía cạnh), mỗi dòng `aspect_mentions` ghi kèm mệnh đề làm bằng chứng. Loại lỗi chưa có bộ mã nên luôn `null`. Hiện là luật mốc `rule-v1.1`: số liệu ra là **số liệu minh họa** cho tới khi có mô hình đã đánh giá trên nhãn người. Mô hình thay thế là mô hình ABSA học trên nhãn LLM ([kế hoạch mục 2](ke-hoach.md#2-lộ-trình), GĐ3). Đặc tả: [dac-ta-suy-luan.md](../4-mo-hinh/dac-ta-suy-luan.md). Lệnh riêng: `python -m src.models.run`.
 
 ### 2.4 Tổng hợp và phân tích
 
-Code Công việc 12: kiểm từng mention với contract và file bình luận, tính `aggregates`, trả lời Q1–Q5 (bootstrap theo video, Holm). Bộ 4 máy đọc ở `config/analysis.yaml`: **còn là bộ cũ** (S23U…), phải đổi theo Công việc 2 thì bước này mới có mention để tính. Hướng dẫn: [docs/5-phan-tich/huong-dan.md](../5-phan-tich/huong-dan.md). `days_since_launch` tính theo `launch_date` của `target_model`.
+Code Công việc 12: kiểm từng mention với contract và file bình luận, tính `aggregates`, trả lời Q1–Q5 (bootstrap theo video, Holm). Code hiện đọc bộ 4 máy ở `config/analysis.yaml` (bộ cũ S23U…). Bộ 4 máy đã bỏ ngày 26/11; phạm vi phân tích quyết sau khi xong mô hình ABSA ([kế hoạch, quyết định 5](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)), nên số của bước này hiện chỉ để thử chuỗi. Hướng dẫn: [docs/5-phan-tich/huong-dan.md](../5-phan-tich/huong-dan.md). `days_since_launch` tính theo `launch_date` của `target_model`.
 
 ### 2.5 Nạp DB và hiển thị
 

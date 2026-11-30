@@ -1,4 +1,4 @@
-"""Mục đích: HAC (High Adjective Count) bản tiếng Việt không cần tách từ: tìm ứng viên khía cạnh là cụm đứng ngay trước một từ đánh giá, trên cả bộ dữ liệu (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 4); cập nhật lần cuối: 2026-11-22.
+"""Mục đích: HAC (High Adjective Count) bản tiếng Việt không cần tách từ: tìm ứng viên khía cạnh là cụm đứng ngay trước một từ đánh giá, trên cả bộ dữ liệu (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 4); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.hac    # ghi data/kham-pha/hac_ung_vien.csv và .manifest.json; dừng nếu file đã có người chấm
@@ -184,7 +184,7 @@ def chay(nguon: Path = RAW, so_ung_vien: int = SO_UNG_VIEN, ghi_de: bool = False
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description="HAC tiếng Việt (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 4)")
+    p = argparse.ArgumentParser(description="HAC tiếng Việt (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 4)")
     p.add_argument("--ghi-de", action="store_true", help="chạy lại cả khi file đã có người chấm (phần đã chấm sẽ mất)")
     kq = chay(ghi_de=p.parse_args(argv).ghi_de)
     sys.stdout.reconfigure(encoding="utf-8")

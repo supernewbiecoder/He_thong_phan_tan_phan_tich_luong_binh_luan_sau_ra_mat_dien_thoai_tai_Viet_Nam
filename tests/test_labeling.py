@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm code khám phá nhãn (src/labeling/, docs/3-gan-nhan/dac-ta-kham-pha-nhan.md): làm sạch nhẹ, che tên, công thức thống kê, chia lô, không ghi đè phiếu đã điền, tách mã, đồng thuận mã hóa mở, HAC, nhãn B7 và EDA, so lô K; cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Kiểm code khám phá nhãn (src/labeling/, docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md): làm sạch nhẹ, che tên, công thức thống kê, chia lô, không ghi đè phiếu đã điền, tách mã, đồng thuận mã hóa mở, HAC, nhãn B7 và EDA, so lô K; cập nhật lần cuối: 2026-11-30.
 
 Chỉ dùng câu tự soạn. Chạy từ gốc repo: python -m unittest tests.test_labeling
 """

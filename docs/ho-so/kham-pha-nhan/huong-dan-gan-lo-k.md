@@ -11,7 +11,7 @@
 
 **Phạm vi:**
 
-- **Định nghĩa nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md).** File này chỉ nói cách làm, kèm bảng tóm tắt để tra nhanh. Hai file lệch nhau thì theo đặc tả, rồi báo lại.
+- **Định nghĩa nhãn nằm ở [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md).** File này chỉ nói cách làm, kèm bảng tóm tắt để tra nhanh. Hai file lệch nhau thì theo đặc tả, rồi báo lại.
 - **File này không thêm luật.** A (Claude) đã gán xong lô K theo đặc tả trước khi có file này. Thêm luật cho riêng B thì hai người gán theo hai bộ luật, và kappa không còn đo được bộ nhãn. Chỗ đặc tả chưa nói rõ thì file này cũng không quyết (mục 7).
 - **Ví dụ** lấy từ đặc tả, guideline, hoặc tự soạn rồi suy thẳng từ đặc tả. Không ví dụ nào lấy từ lô K.
 - **Hạn chế:** file do Claude viết, mà Claude cũng là A. Ví dụ tự soạn có thể kéo B về cách hiểu của A. Khi viết báo cáo B6 nên ghi điều này.
@@ -139,7 +139,7 @@ Gõ: `D` | `man-, bh0` | `bl, hoi` | `c` (có "của mình") | `t` (có "S22").
 
 ### 5.1 `lien_quan` (chiều 1, một nhãn)
 
-Hỏi lần lượt, gặp câu đầu tiên trả lời "có" thì dừng ([đặc tả mục 1](dac-ta-bo-nhan.md#1-liên-quan-tới-gì-một-nhãn)):
+Hỏi lần lượt, gặp câu đầu tiên trả lời "có" thì dừng ([đặc tả mục 1](../../3-gan-nhan/dac-ta-bo-nhan.md#1-liên-quan-tới-gì-một-nhãn)):
 
 ```text
 1. Có ít nhất một ý về điện thoại (điền được một nhãn chiều 2)?              có → D
@@ -168,7 +168,7 @@ Hỏi lần lượt, gặp câu đầu tiên trả lời "có" thì dừng ([đ�
 
 Chỉ điền khi `lien_quan` là `D`. Khi đó phải có **ít nhất một** nhãn.
 
-**Bước 1: chọn nhãn chiều 2** ([đặc tả mục 2](dac-ta-bo-nhan.md#2-nói-về-phần-nào-của-điện-thoại-nhiều-nhãn)). Bình luận nói nhiều phần thì gán đủ.
+**Bước 1: chọn nhãn chiều 2** ([đặc tả mục 2](../../3-gan-nhan/dac-ta-bo-nhan.md#2-nói-về-phần-nào-của-điện-thoại-nhiều-nhãn)). Bình luận nói nhiều phần thì gán đủ.
 
 | Gõ | Nhãn | Khi nói về | Dễ nhầm |
 |---|---|---|---|
@@ -202,7 +202,7 @@ Chỉ điền khi `lien_quan` là `D`. Khi đó phải có **ít nhất một** 
 | "27 triệu là **đẹp**" (giá) | `gia+` |
 | "**đẹp** quá" (không rõ cái gì) | `lien_quan` là `X`, cột này trống |
 
-**Bước 2: thêm dấu thái độ** cho từng nhãn vừa chọn ([đặc tả mục 4](dac-ta-bo-nhan.md#4-thái-độ-nhiều-nhãn-theo-từng-nhãn-chiều-2)).
+**Bước 2: thêm dấu thái độ** cho từng nhãn vừa chọn ([đặc tả mục 4](../../3-gan-nhan/dac-ta-bo-nhan.md#4-thái-độ-nhiều-nhãn-theo-từng-nhãn-chiều-2)).
 
 | Dấu | Khi | Ví dụ | Dễ nhầm |
 |---|---|---|---|
@@ -221,7 +221,7 @@ Vừa hỏi vừa chê cùng một phần thì chỉ ghi `-`, không ghi `-0` (v
 
 ### 5.3 `muc_dich` (chiều 3, nhiều nhãn)
 
-Xét **mọi ý** của bình luận, kể cả ý về video hay về người khác. Nhiều mục đích thì cách nhau bằng dấu phẩy: `dg, hoi`. Định nghĩa: [đặc tả mục 3](dac-ta-bo-nhan.md#3-mục-đích-nhiều-nhãn).
+Xét **mọi ý** của bình luận, kể cả ý về video hay về người khác. Nhiều mục đích thì cách nhau bằng dấu phẩy: `dg, hoi`. Định nghĩa: [đặc tả mục 3](../../3-gan-nhan/dac-ta-bo-nhan.md#3-mục-đích-nhiều-nhãn).
 
 | Gõ | Người viết đang | Ví dụ | Dễ nhầm |
 |---|---|---|---|

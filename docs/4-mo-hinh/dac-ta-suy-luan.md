@@ -1,6 +1,6 @@
 # Đặc tả bước suy luận theo bình luận
 
-> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-11-30.
 
 **Code:** `src/models/run.py` (lệnh chạy, `suy_luan_binh_luan`), `src/models/aspect/keywords.py`, `src/models/sentiment/rules.py`, `src/models/target_model.py`, `src/models/owner_defect.py`. **Test:** `tests/test_models_run.py`.
 
@@ -115,7 +115,7 @@ So với quy tắc cũ của Công việc 10 ("xét comment cha, rồi máy củ
   - `true` khi có dấu hiệu đã dùng: "mình/tôi/em (đang/đã/mới) dùng/xài/mua", "đang dùng", "đã mua", "dùng được 2 tháng", "máy mình"…
   - **Không thấy thì `null`, không phải `false`**: không có từ khóa không chứng minh người viết chưa dùng.
   - Không tính "anh dùng…", vì thường là gọi người làm video.
-- **`defect_type`** luôn `null`. Bộ 9 loại lỗi cũ và luật `loai_loi` đã bỏ ngày 26/11 cùng 9 khía cạnh cũ; bộ loại lỗi mới làm trên mẫu riêng các bình luận báo lỗi ([kế hoạch tổng thể](../0-chung/ke-hoach-tong-the.md) bước 2.6). Q5 tạm tính lời chê của người đã dùng máy theo khía cạnh.
+- **`defect_type`** luôn `null`. Bộ 9 loại lỗi cũ và luật `loai_loi` đã bỏ ngày 26/11 cùng 9 khía cạnh cũ; bộ loại lỗi mới làm trên mẫu riêng các bình luận báo lỗi ([kế hoạch tổng thể](../ho-so/ke-hoach-tong-the.md) bước 2.6). Q5 tạm tính lời chê của người đã dùng máy theo khía cạnh.
 - **`purposes`** (chiều 3) luôn `null`: luật chưa suy mục đích.
 
 ## 7. Các trường còn lại
@@ -146,8 +146,7 @@ Mỗi phần thay riêng được, miễn là định dạng đầu ra giữ ngu
 
 | Phần | Hàm đang dùng | Thay bằng | Ai |
 |---|---|---|---|
-| Khía cạnh | `keywords.khia_canh` trên từng mệnh đề | Mô hình đa nhãn đọc cả bình luận | Công việc 8 |
-| Thái độ | `rules.cam_xuc` trên từng mệnh đề | Mô hình đọc "khía cạnh + cả bình luận" | Công việc 9 |
+| Khía cạnh và thái độ | `keywords.khia_canh`, `rules.cam_xuc` trên từng mệnh đề | Mô hình ABSA đọc cả bình luận, ra nhãn chiều 2 và thái độ của từng nhãn ([đặc tả mô hình mục 6](dac-ta.md#6-huấn-luyện-và-lưu-mô-hình)) | Công việc 8, 9 |
 | Máy, so sánh | `target_model.xac_dinh_may` | Luật đã đo hoặc mô hình, thêm `compare_with` | Công việc 10 |
 | Đã dùng; mục đích, loại lỗi (chưa có) | `owner_defect.da_dung_may` | Luật đã đo hoặc mô hình | Công việc 1 (nhãn), 9 |
 

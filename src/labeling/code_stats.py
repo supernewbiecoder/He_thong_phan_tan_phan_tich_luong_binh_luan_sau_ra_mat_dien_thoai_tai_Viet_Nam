@@ -1,4 +1,4 @@
-"""Mục đích: Thống kê mã tự do của mã hóa mở (B4) theo lô, hành vi, đối tượng, đối tượng mới từng lô; ghi docs/3-gan-nhan/bao-cao-ma-hoa-mo.md (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 5, 10); cập nhật lần cuối: 2026-11-23.
+"""Mục đích: Thống kê mã tự do của mã hóa mở (B4) theo lô, hành vi, đối tượng, đối tượng mới từng lô; ghi docs/ho-so/kham-pha-nhan/bao-cao-ma-hoa-mo.md (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 5, 10); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.code_stats
@@ -19,7 +19,7 @@ from pathlib import Path
 from .sample import GOC, LO_MA_HOA_MO, RA, _sha256, doc_csv
 
 PHIEU = RA / "phieu_ma_hoa_mo.csv"
-BAO_CAO = GOC / "docs" / "3-gan-nhan" / "bao-cao-ma-hoa-mo.md"
+BAO_CAO = GOC / "docs" / "ho-so" / "kham-pha-nhan" / "bao-cao-ma-hoa-mo.md"
 KHONG_RO = ("không hiểu", "không rõ", "không nội dung")
 DA_DUNG = re.compile(r"\b(đã|đang) dùng\b")
 TOP_DOI_TUONG = 30
@@ -171,7 +171,7 @@ def chay(phieu: Path = PHIEU, ra: Path = BAO_CAO) -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    argparse.ArgumentParser(description="Thống kê mã hóa mở (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 5)").parse_args(argv)
+    argparse.ArgumentParser(description="Thống kê mã hóa mở (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 5)").parse_args(argv)
     kq = chay()
     sys.stdout.reconfigure(encoding="utf-8")
     print(kq)

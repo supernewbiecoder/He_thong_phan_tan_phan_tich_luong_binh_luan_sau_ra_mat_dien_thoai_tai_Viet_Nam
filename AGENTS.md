@@ -1,6 +1,6 @@
 # Quy tắc cho trợ lý AI làm việc trong repo
 
-> Mục đích: Luật bắt buộc cho mọi trợ lý AI (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini…) khi đọc, sửa code, tài liệu hay dữ liệu của dự án; người trong nhóm cũng theo; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Luật bắt buộc cho mọi trợ lý AI (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini…) khi đọc, sửa code, tài liệu hay dữ liệu của dự án; người trong nhóm cũng theo; cập nhật lần cuối: 2026-11-30.
 
 Claude Code đọc file này qua `CLAUDE.md`. Codex, Cursor, Copilot tự đọc `AGENTS.md`. Dùng ChatGPT hay Gemini trên web thì dán file này vào đầu cuộc trò chuyện.
 
@@ -36,7 +36,7 @@ Mỗi tầng có đặc tả, ánh xạ thẳng tới code và test:
 |---|---|
 | `contracts/aspect-mention.schema.json`, `docs/0-chung/thiet-ke-du-lieu.md` | Contract v3 chốt 26/11 theo bộ nhãn chốt (Nguyễn Lê Quân làm, theo giao việc của trưởng nhóm). Cần đổi tiếp thì đề xuất, không tự sửa. Danh sách nhãn chỉ sửa ở `src/labeling/final_labels.py` cùng contract và test |
 | File raw `src/ingest/data/raw/*` | Dữ liệu gốc duy nhất. Mọi bước ghi ra file mới |
-| Báo cáo đã phát hành (`docs/*/bao-cao*.md`) của người khác | Là bản ghi lịch sử; muốn đính chính thì ghi chú, không sửa số |
+| Báo cáo đã phát hành (`docs/**/bao-cao*.md`, kể cả trong `docs/ho-so/`) của người khác | Là bản ghi lịch sử; muốn đính chính thì ghi chú, không sửa số |
 
 ## 3. Dữ liệu và bí mật
 
@@ -59,8 +59,11 @@ Mỗi tầng có đặc tả, ánh xạ thẳng tới code và test:
 
 - Tập test chỉ chứa nhãn người (`label_source = "human"`), gán đôi, đã phân xử ([đặc tả gán nhãn](docs/3-gan-nhan/dac-ta.md)). Nhãn LLM và nhãn luật **không bao giờ** vào tập test.
 - Không huấn luyện trên bình luận thuộc video test (chia theo `video_id`).
-- Gán nhãn (người hay LLM) theo [bộ nhãn chốt](docs/3-gan-nhan/dac-ta-bo-nhan.md) và [hướng dẫn gán chính thức](docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md). Nhãn LLM ghi `label_source = "llm"`, `annotator`, phiên bản hướng dẫn.
-- Các từ *mã*, *nhãn*, *chiều*, *khía cạnh* dùng theo [bảng thuật ngữ](docs/3-gan-nhan/dac-ta-kham-pha-nhan.md#thuật-ngữ): mọi khía cạnh là nhãn của chiều 2, không phải nhãn nào cũng là khía cạnh.
+- Gán nhãn (người hay LLM) theo [bộ nhãn chốt](docs/3-gan-nhan/dac-ta-bo-nhan.md) và [hướng dẫn gán chính thức](docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md). Nhãn LLM ghi `label_source = "llm"`, `annotator`, phiên bản hướng dẫn, và có hồ sơ lần gán ([đặc tả gán nhãn mục 3](docs/3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)).
+- Nhãn LLM không để trong `data/labels/phieu/` và không mang mã người gán (`n01`…`n11`): `check_sheet gop` coi mọi phiếu ở đó là nhãn người.
+- Người gán tập test gán mù trên phiếu trống: không xem nhãn LLM, tầng, trọng số hay cờ của luật.
+- Các từ *nhãn*, *chiều*, *khía cạnh* dùng theo [thuật ngữ của đặc tả bộ nhãn](docs/3-gan-nhan/dac-ta-bo-nhan.md#thuật-ngữ): mọi khía cạnh là nhãn của chiều 2, không phải nhãn nào cũng là khía cạnh.
+- Tài liệu trong `docs/ho-so/` là hồ sơ của việc đã xong: đọc để biết vì sao, không sửa nội dung và không làm theo như luật đang dùng.
 
 ## 6. Thiết kế đã chốt (không quay lại nếu chưa có quyết định mới)
 
@@ -68,6 +71,8 @@ Mỗi tầng có đặc tả, ánh xạ thẳng tới code và test:
 - **Máy được nhắc** xét cả bình luận: mệnh đề → mệnh đề trước → cả bình luận → bình luận cha → máy của video ([đặc tả suy luận mục 5](docs/4-mo-hinh/dac-ta-suy-luan.md#5-máy-được-nhắc)).
 - **Chạy theo lô mỗi ngày** bằng `python -m src.run`. Streaming để sau.
 - **Mô hình** chọn bằng số đo trên tập test chung. Chọn mô hình đơn giản nhất mà kết luận Q1–Q5 không khác mô hình tốt nhất. Không mặc định dùng PhoBERT.
+- **Làm mô hình ABSA trước** (30/11). Phạm vi phân tích (bao nhiêu máy, cách đặt lại Q1–Q6) quyết sau; trong lúc chờ, không sửa code CV12 hay `muc-tieu.md` theo một bộ máy tự chọn.
+- **Nhãn train, validation là nhãn LLM (Gemini)** theo bộ nhãn chốt; **tập test là một mẫu người gán gộp** khoảng 1.000 bình luận của video test, thay mẫu A và mẫu B (30/11, [đặc tả gán nhãn](docs/3-gan-nhan/dac-ta.md)). Mọi mô hình chấm kèm mốc `rule-v1.1`, TF-IDF + LR và chính nhãn LLM.
 
 ## 7. Code
 

@@ -30,7 +30,7 @@
 
 → **Ý tưởng của nhánh:** bắt đầu lại từ dữ liệu. Đọc một mẫu ngẫu nhiên, rút bộ nhãn từ chính bình luận, đo tỷ lệ có khoảng tin cậy, rồi mới so với bộ đặt sẵn.
 
-**Tài liệu:** `Handwritting.md` (trên nhánh `kham-pha-nhan`); [mục tiêu](muc-tieu.md); guideline v1 nháp (đã gỡ khỏi `main` 26/11, còn trong lịch sử git).
+**Tài liệu:** `Handwritting.md` (trên nhánh `kham-pha-nhan`); [mục tiêu](../../0-chung/muc-tieu.md); guideline v1 nháp (đã gỡ khỏi `main` 26/11, còn trong lịch sử git).
 
 ---
 
@@ -58,7 +58,7 @@
 
 → EDA chỉ cho biết **hình dạng** dữ liệu, không cho biết người ta nói gì. Muốn biết thì phải đọc.
 
-**Tài liệu:** [báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md), [đặc tả dữ liệu](../1-thu-thap/dac-ta-du-lieu-v4.md), [kế hoạch](ke-hoach-kham-pha-nhan.md).
+**Tài liệu:** [báo cáo kiểm tra dữ liệu](../../1-thu-thap/bao-cao-kiem-tra-du-lieu.md), [đặc tả dữ liệu](../../1-thu-thap/dac-ta-du-lieu-v4.md), [kế hoạch](ke-hoach-kham-pha-nhan.md).
 
 ---
 
@@ -103,7 +103,7 @@ n = 600:  p = 50% → ±4,0   p = 10% → ±2,4   p = 3% → ±1,4 (điểm %)
 
 **Sai, sửa.** Chạy lại code lấy mẫu sẽ ghi đè phiếu đã có người điền. Đã thêm chốt chặn: phiếu đã có chữ thì giữ nguyên, muốn ghi đè phải thêm `--ghi-de`.
 
-**Tài liệu:** [đặc tả khám phá nhãn mục 3](../3-gan-nhan/dac-ta-kham-pha-nhan.md#3-mẫu), `src/labeling/sample.py`, `data/kham-pha/mau.csv` (ngoài git).
+**Tài liệu:** [đặc tả khám phá nhãn mục 3](dac-ta-kham-pha-nhan.md#3-mẫu), `src/labeling/sample.py`, `data/kham-pha/mau.csv` (ngoài git).
 
 ---
 
@@ -125,7 +125,7 @@ n = 600:  p = 50% → ±4,0   p = 10% → ±2,4   p = 3% → ±1,4 (điểm %)
 
 **Sai, sửa.** Câu ví dụ đổi mỗi lần chạy, vì code duyệt một tập hợp không có thứ tự. Sửa bằng cách sắp xếp trước (`sorted`), rồi kiểm: hai lần chạy với hai giá trị `PYTHONHASHSEED` khác nhau ra file giống hệt nhau.
 
-**Tài liệu:** [đặc tả mục 4](../3-gan-nhan/dac-ta-kham-pha-nhan.md#4-hac-tìm-ứng-viên-khía-cạnh-trên-cả-bộ-dữ-liệu-b3), `src/labeling/hac.py`, `data/kham-pha/hac_ung_vien.csv`.
+**Tài liệu:** [đặc tả mục 4](dac-ta-kham-pha-nhan.md#4-hac-tìm-ứng-viên-khía-cạnh-trên-cả-bộ-dữ-liệu-b3), `src/labeling/hac.py`, `data/kham-pha/hac_ung_vien.csv`.
 
 ---
 
@@ -150,7 +150,7 @@ n = 600:  p = 50% → ±4,0   p = 10% → ±2,4   p = 3% → ±1,4 (điểm %)
 
 **Sai, sửa.** Tên dạng `@a@b` viết liền chưa được che: sửa biểu thức chính quy. Lượt tự rà thứ hai sửa nhiều mã ở lô 1, ít ở các lô sau. Tự rà không thay được người kiểm.
 
-**Tài liệu:** [guideline mã hóa mục 2](../3-gan-nhan/huong-dan-kham-pha-nhan.md#2-ghi-mã-tự-do), [báo cáo mã hóa mở](../3-gan-nhan/bao-cao-ma-hoa-mo.md), `data/kham-pha/phieu_ma_hoa_mo.csv`.
+**Tài liệu:** [guideline mã hóa mục 2](huong-dan-kham-pha-nhan.md#2-ghi-mã-tự-do), [báo cáo mã hóa mở](bao-cao-ma-hoa-mo.md), `data/kham-pha/phieu_ma_hoa_mo.csv`.
 
 ---
 
@@ -176,7 +176,7 @@ p_e = p_A(có)·p_B(có) + p_A(không)·p_B(không)      (giống nhau do may r�
 
 **Quyết định cùng ngày.** B không chấm danh sách HAC: nhiều mảnh từ và teencode, chấm 300 dòng tốn công mà ít thu được. HAC chỉ để A đối chiếu ở B8, ghi rõ "do AI làm".
 
-**Tài liệu:** [đặc tả mục 7d](../3-gan-nhan/dac-ta-kham-pha-nhan.md#7-kiểm-b6), `data/kham-pha/dong_thuan_ma_hoa_mo.csv`, [guideline: bảng hành vi](../3-gan-nhan/huong-dan-kham-pha-nhan.md#bảng-hành-vi).
+**Tài liệu:** [đặc tả mục 7d](dac-ta-kham-pha-nhan.md#7-kiểm-b6), `data/kham-pha/dong_thuan_ma_hoa_mo.csv`, [guideline: bảng hành vi](huong-dan-kham-pha-nhan.md#bảng-hành-vi).
 
 ---
 
@@ -207,7 +207,7 @@ p_e = p_A(có)·p_B(có) + p_A(không)·p_B(không)      (giống nhau do may r�
 
 **Sai, sửa.** Hai từ *nhãn* và *khía cạnh* bị dùng lẫn trong tài liệu. Ngày 24/11 thống nhất lại: mọi khía cạnh là nhãn của chiều 2, nhưng không phải nhãn nào cũng là khía cạnh (`hoi`, `may_chung` là nhãn, không phải khía cạnh).
 
-**Tài liệu:** [đặc tả bộ nhãn](../3-gan-nhan/dac-ta-bo-nhan.md), [báo cáo bộ nhãn](../3-gan-nhan/bao-cao-bo-nhan.md), [thuật ngữ](../3-gan-nhan/dac-ta-kham-pha-nhan.md#thuật-ngữ), `src/labeling/label_set.py`.
+**Tài liệu:** [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md), [báo cáo bộ nhãn](bao-cao-bo-nhan.md), [thuật ngữ](dac-ta-kham-pha-nhan.md#thuật-ngữ), `src/labeling/label_set.py`.
 
 ---
 
@@ -235,7 +235,7 @@ chiều 4          → mẫu số = số cặp (bình luận, nhãn chiều 2)
 
 **Làm.** A viết hướng dẫn gán lô K (phiếu mỗi chiều một cột, cách mở bằng Excel để khỏi hỏng ô). A gán lô K, rồi gán lại 500 bình luận lô 1–5 theo bộ nhãn, đọc từ chữ bình luận chứ không suy từ mã cũ (B7).
 
-**Tài liệu:** [đặc tả bộ nhãn mục 7](../3-gan-nhan/dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), [đặc tả khám phá nhãn mục 9](../3-gan-nhan/dac-ta-kham-pha-nhan.md#9-so-ba-nguồn-và-chốt-bộ-nhãn-b8), [hướng dẫn gán lô K](../3-gan-nhan/huong-dan-gan-lo-k.md), [kế hoạch: quyết định 10, 11](ke-hoach-kham-pha-nhan.md#5-quyết-định).
+**Tài liệu:** [đặc tả bộ nhãn mục 7](../../3-gan-nhan/dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), [đặc tả khám phá nhãn mục 9](dac-ta-kham-pha-nhan.md#9-so-ba-nguồn-và-chốt-bộ-nhãn-b8), [hướng dẫn gán lô K](huong-dan-gan-lo-k.md), [kế hoạch: quyết định 10, 11](ke-hoach-kham-pha-nhan.md#5-quyết-định).
 
 ---
 
@@ -264,7 +264,7 @@ chiều 4          → mẫu số = số cặp (bình luận, nhãn chiều 2)
 
 **Giới hạn.** B gán theo hướng dẫn do A viết, nên kappa có thể cao hơn hai người độc lập thật. n = 100 nên kappa của nhãn dưới khoảng 10 bình luận dao động mạnh.
 
-**Tài liệu:** [báo cáo lô K](../3-gan-nhan/bao-cao-lo-k.md), [đặc tả mục 7b](../3-gan-nhan/dac-ta-kham-pha-nhan.md#7-kiểm-b6), `src/labeling/lot_k.py`, `data/kham-pha/phan_xu_lo_K.md`.
+**Tài liệu:** [báo cáo lô K](bao-cao-lo-k.md), [đặc tả mục 7b](dac-ta-kham-pha-nhan.md#7-kiểm-b6), `src/labeling/lot_k.py`, `data/kham-pha/phan_xu_lo_K.md`.
 
 ---
 
@@ -311,7 +311,7 @@ deff ≈ (nửa độ rộng bootstrap / nửa độ rộng Wilson)²       cỡ
 
 → `minigame` có deff 3,67: dồn vào vài video, đúng lý do phải dùng bootstrap theo video.
 
-**Tài liệu:** [báo cáo phân bố](../3-gan-nhan/bao-cao-phan-bo-nhan.md), [đặc tả mục 7c, 8](../3-gan-nhan/dac-ta-kham-pha-nhan.md#8-tính-phân-bố-b7), `src/labeling/distribution.py`, `notebooks/3_label_distribution.ipynb`.
+**Tài liệu:** [báo cáo phân bố](bao-cao-phan-bo-nhan.md), [đặc tả mục 7c, 8](dac-ta-kham-pha-nhan.md#8-tính-phân-bố-b7), `src/labeling/distribution.py`, `notebooks/3_label_distribution.ipynb`.
 
 ---
 
@@ -337,7 +337,7 @@ deff ≈ (nửa độ rộng bootstrap / nửa độ rộng Wilson)²       cỡ
 
 → Ba nguồn khớp nhau: bộ nhãn từ dữ liệu phủ hết bộ đặt sẵn và HAC, và có thêm những thứ bộ đặt sẵn không có (`mua_ban`, `may_chung`, `hang_nguoi_dung`, cả chiều mục đích).
 
-**Tài liệu:** [báo cáo khám phá nhãn](../3-gan-nhan/bao-cao-kham-pha-nhan.md), [đặc tả bộ nhãn mục 8](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611), `src/labeling/b8.py`.
+**Tài liệu:** [báo cáo khám phá nhãn](bao-cao-kham-pha-nhan.md), [đặc tả bộ nhãn mục 8](../../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611), `src/labeling/b8.py`.
 
 ---
 
@@ -351,11 +351,11 @@ deff ≈ (nửa độ rộng bootstrap / nửa độ rộng Wilson)²       cỡ
 
 → Mọi chiều vẫn đạt. Còn ba chỗ lệch, B quyết theo đề xuất: chỉ nêu tên máy khi yêu cầu test vẫn là `ngu_canh`; `tranh_luan` phải có chữ tỏ thái độ (κ 0,26 ở D2); ý định mua là `mua_ban` (κ 0,45 ở D2).
 
-**Bàn giao.** Viết [hướng dẫn gán nhãn chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md), B duyệt 26/11. Cách ghi mới: nối nhận xét với máy bằng `@` (`camera:tich_cuc@s24u`), so sánh ghi bên hơn (`@s24u>ip15prm`), thêm cờ `tieng_viet`.
+**Bàn giao.** Viết [hướng dẫn gán nhãn chính thức](../../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md), B duyệt 26/11. Cách ghi mới: nối nhận xét với máy bằng `@` (`camera:tich_cuc@s24u`), so sánh ghi bên hơn (`@s24u>ip15prm`), thêm cờ `tieng_viet`.
 
 **Quyết định cùng ngày.** **Không chọn bộ 4 máy.** Dòng máy nào có trong dữ liệu thì phân tích hết; trước mắt lấy nhãn để làm mô hình phân loại cảm xúc. Đặc tả mục tiêu và đặc tả gán nhãn trên `main` phải sửa theo khi chép kết quả về.
 
-**Tài liệu:** [báo cáo lô D2](../3-gan-nhan/bao-cao-lo-d2.md), [kế hoạch: quyết định 7, 12, 13](ke-hoach-kham-pha-nhan.md#5-quyết-định).
+**Tài liệu:** [báo cáo lô D2](bao-cao-lo-d2.md), [kế hoạch: quyết định 7, 12, 13](ke-hoach-kham-pha-nhan.md#5-quyết-định).
 
 ---
 
@@ -373,7 +373,7 @@ deff ≈ (nửa độ rộng bootstrap / nửa độ rộng Wilson)²       cỡ
 | 5. Đã dùng máy (một nhãn) | `co` · `khong_ro` |
 | 6. Máy được nhắc (một nhãn), kèm `ten_may` | `goi_ten_may` · `chi_hang` · `khong_nhac` |
 
-Định nghĩa, ví dụ: [đặc tả bộ nhãn](../3-gan-nhan/dac-ta-bo-nhan.md). Cách gán: [hướng dẫn gán nhãn chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
+Định nghĩa, ví dụ: [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md). Cách gán: [hướng dẫn gán nhãn chính thức](../../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
 
 ### Độ tin cậy
 
@@ -385,7 +385,7 @@ deff ≈ (nửa độ rộng bootstrap / nửa độ rộng Wilson)²       cỡ
 
 ### Điều trả lời được, điều chưa
 
-- **Trả lời được:** bình luận v4 có những loại nội dung nào, và mỗi loại chiếm bao nhiêu trong cả bộ dữ liệu, kèm khoảng tin cậy ([báo cáo phân bố](../3-gan-nhan/bao-cao-phan-bo-nhan.md)).
+- **Trả lời được:** bình luận v4 có những loại nội dung nào, và mỗi loại chiếm bao nhiêu trong cả bộ dữ liệu, kèm khoảng tin cậy ([báo cáo phân bố](bao-cao-phan-bo-nhan.md)).
 - **Chưa trả lời:** Q1–Q6. Mẫu lấy trên cả v4 (139 máy, nhiều năm), nên không suy ra số cho riêng một máy. Câu 5 cần mẫu riêng các bình luận báo lỗi. Khen hay chê theo từng khía cạnh cần mẫu lớn hơn: nhãn nào cũng có dưới 30 lượt khen + chê.
 
 ### Giới hạn

@@ -1,4 +1,4 @@
-"""Mục đích: Lấy mẫu khám phá nhãn (800 ngẫu nhiên chia lô, 100 có chủ đích) và xuất phiếu mã hóa (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 3.2–3.5); cập nhật lần cuối: 2026-11-25.
+"""Mục đích: Lấy mẫu khám phá nhãn (800 ngẫu nhiên chia lô, 100 có chủ đích) và xuất phiếu mã hóa (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 3.2–3.5); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.sample              # mau.csv, mau.manifest.json, phieu_ma_hoa_mo.csv (lô 1–5 và có chủ đích)
@@ -205,7 +205,7 @@ def chay(xuat_lo: str | None = None, ghi_de: bool = False) -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description="Lấy mẫu khám phá nhãn (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 3)")
+    p = argparse.ArgumentParser(description="Lấy mẫu khám phá nhãn (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 3)")
     p.add_argument("--xuat-lo", choices=("K", "D1", "D2"), help="chỉ dùng ở bước B6: xuất phiếu trống một lô")
     p.add_argument("--ghi-de", action="store_true", help="ghi đè cả phiếu đã có người điền (phần đã điền sẽ mất)")
     a = p.parse_args(argv)

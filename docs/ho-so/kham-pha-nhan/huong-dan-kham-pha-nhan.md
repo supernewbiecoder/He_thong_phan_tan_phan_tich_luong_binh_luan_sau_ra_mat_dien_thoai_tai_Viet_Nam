@@ -153,7 +153,7 @@ Ngày 23/11 trưởng nhóm quyết không chấm danh sách HAC. Không cần l
 
 Làm như lô K (các bước trên và [hướng dẫn gán lô K](huong-dan-gan-lo-k.md)), khác ba điểm:
 1. Phiếu là `data/kham-pha/phieu_lo_D2.csv`, chỉ **50 bình luận**. Lưu bản đã gán là `phieu_lo_D2_B.xlsx`. Không mở `nhan_lo_D2_A.txt`.
-2. **Đọc lại hai định nghĩa vừa sửa** trước khi gán: `khong_xac_dinh` ở chiều 1 và `dua` ở chiều 3 ([đặc tả bộ nhãn mục 1, 3](dac-ta-bo-nhan.md)). Dùng **bộ nhãn chốt** (mục 8): không dùng `nhiet_do`, `am_thanh`, `khong_noi_dung` nữa; thay bằng `hieu_nang`, `phan_cung_khac`, `khong_xac_dinh`.
+2. **Đọc lại hai định nghĩa vừa sửa** trước khi gán: `khong_xac_dinh` ở chiều 1 và `dua` ở chiều 3 ([đặc tả bộ nhãn mục 1, 3](../../3-gan-nhan/dac-ta-bo-nhan.md)). Dùng **bộ nhãn chốt** (mục 8): không dùng `nhiet_do`, `am_thanh`, `khong_noi_dung` nữa; thay bằng `hieu_nang`, `phan_cung_khac`, `khong_xac_dinh`.
 3. Có thêm cột **`ten_may`**: khi `may_nhac` là `t`, ghi mọi máy được gọi tên, cách nhau bằng `;`, theo mã máy trong `config/pipeline.yaml` (trường `name`, vd `s24u`, `ip15prm`). Không có trong danh mục thì ghi tên như bình luận viết. `may_nhac` khác `t` thì để trống.
 
 ## 6. Kiểm nhãn của Claude (B6–B7)

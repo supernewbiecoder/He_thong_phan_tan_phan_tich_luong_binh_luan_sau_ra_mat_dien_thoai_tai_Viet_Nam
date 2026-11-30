@@ -1,11 +1,10 @@
 # Tài liệu Thiết kế Cơ sở Dữ liệu (Database Design Document)
 
-> **Dự án:** Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam  
-> **Người thực hiện:** Việt (Công việc STT 3: Thiết kế DB)  
-> **Hệ quản trị CSDL:** MongoDB (NoSQL Document Store)  
-> **Cập nhật lần cuối:** 26/11/2026  
+> Mục đích: Thiết kế các collection MongoDB, quan hệ giữa chúng, index và chiến lược ghi chống trùng; cập nhật lần cuối: 2026-11-30.
 
-> Mục đích: Thiết kế các collection MongoDB, quan hệ giữa chúng, index và chiến lược ghi chống trùng; cập nhật lần cuối: 2026-11-26.
+**Dự án:** Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam. **Người thực hiện:** Việt (Công việc 3: Thiết kế DB). **Hệ quản trị CSDL:** MongoDB.
+
+**Cập nhật 30/11:** sửa các đoạn còn theo bản 28/10 cho khớp [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) và [muc-tieu.md](../0-chung/muc-tieu.md): 8 collection; `aspect_mentions` theo cả bình luận (phương án A); `gold_labels` là nhãn của mẫu người gán; kiểm định do Công việc 12 tính (bootstrap theo video, Holm), không dùng Mann-Kendall hay Z-test Bonferroni; `launch_date` là ngày công bố đầu tiên. Ví dụ dùng `s23u` chỉ để minh họa định dạng: phạm vi máy chờ [quyết định 5 của kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm).
 
 **Cập nhật 26/11 (Nguyễn Lê Quân, theo contract `aspect-mention` v3):** bản gốc ngày 28/10 của Việt viết theo 9 khía cạnh cũ và schema v1. Bản này đổi:
 - mã khía cạnh, thái độ theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) (trong code: `src/labeling/final_labels.py`); `defect_type` luôn `null`;
@@ -65,17 +64,18 @@ flowchart LR
 
 ---
 
-## 2. Danh sách 7 Collection Trọng tâm
+## 2. Danh sách 8 collection
 
 | STT | Tên Collection | Mục đích nghiệp vụ | Khóa chính (Unique Key) | Index Phụ Trọng yếu |
 |:---:|:---|:---|:---|:---|
-| 1 | `models` | Danh mục dòng máy, hãng, ngày ra mắt VN, đối thủ cạnh tranh, đời trước | `model_id` | `brand` |
+| 1 | `models` | Danh mục dòng máy, hãng, ngày công bố, đối thủ cạnh tranh, đời trước | `model_id` | `brand` |
 | 2 | `videos` | Danh mục video YouTube được theo dõi, kênh review, thống kê lượt xem | `video_id` | `model`, `published_at` |
 | 3 | `comments` | Bản ghi bình luận gốc và phản hồi (reply), metadata và cờ lọc spam | `comment_id` | `video_id`, `model`, `published_at` |
-| 4 | `aspect_mentions` | Từng mệnh đề bóc tách kèm nhãn khía cạnh, cảm xúc, đối thủ so sánh (ABSA) | `mention_id` | `target_model` + `aspect` + `published_at` |
-| 5 | `aggregates` | Số đếm tổng hợp theo cửa sổ thời gian (khen/chê/trung tính) — **Lưu số đếm, KHÔNG lưu %** | `agg_id` | `target_model` + `aspect` + `week_since_launch` |
+| 4 | `aspect_mentions` | Mỗi (bình luận, máy, nhãn chiều 2): khía cạnh, thái độ, máy được nhắc, so sánh; kèm mệnh đề bằng chứng (ABSA) | `mention_id` | `target_model` + `aspect` + `published_at` |
+| 5 | `aggregates` | Số đếm tổng hợp theo máy, khía cạnh, tuần, video (khen/chê/không đánh giá/so sánh) — **Lưu số đếm, KHÔNG lưu %** | `agg_id` | `target_model` + `aspect` + `week_since_launch` |
 | 6 | `alerts` | Lịch sử các đợt phát hiện tiêu cực bất thường (Spike detection) | `alert_id` | `target_model` + `status` + `created_at` |
-| 7 | `gold_labels` | Tập dữ liệu mẫu đã được chuyên viên/người gán nhãn kiểm duyệt độc lập (Ground Truth) | `clause_id` / `gold_id` | `split` + `target_model` + `aspects` |
+| 7 | `gold_labels` | Nhãn người của mẫu người gán (tập test, đợt hiệu chỉnh); nhãn LLM nếu nạp thì `label_source = "llm"`, không bao giờ `split = "test"` | `clause_id` / `gold_id` | `split` + `target_model` + `aspects` |
+| 8 | `analysis_results` | Kết quả Q1–Q5 của Công việc 12 (khoảng tin cậy, kiểm định) cho dashboard | `analysis_id` | |
 
 ---
 
@@ -94,7 +94,7 @@ erDiagram
     VIDEOS ||--o{ COMMENTS : "chứa bình luận (video_id -> video_id)"
     VIDEOS ||--o{ ASPECT_MENTIONS : "ngữ cảnh gốc (video_id -> video_id)"
     
-    COMMENTS ||--o{ ASPECT_MENTIONS : "tách mệnh đề va gán nhãn (comment_id -> comment_id)"
+    COMMENTS ||--o{ ASPECT_MENTIONS : "gán nhãn theo cả bình luận (comment_id -> comment_id)"
     COMMENTS ||--o{ GOLD_LABELS : "trích mẫu gán nhãn chuẩn (comment_id -> comment_id)"
     
     ASPECT_MENTIONS }o--|| AGGREGATES : "gom số đếm n_pos, n_neg, n_neu (target_model + aspect + week)"
@@ -103,7 +103,7 @@ erDiagram
         string model_id PK "Mã định danh máy (vd: s23u)"
         string title "Tên thương mại đầy đủ"
         string brand "Hãng sản xuất (Samsung, Apple...)"
-        date launch_date "Ngày mở bán tại VN"
+        date launch_date "Ngày công bố đầu tiên (muc-tieu mục 4)"
         string predecessor_id FK "Mã máy đời trước (cho Q4)"
         string_array rivals "Danh sách mã máy đối thủ (cho Q3)"
         string_array aliases "Biệt danh nhận diện tên máy"
@@ -170,7 +170,7 @@ erDiagram
         string agg_id PK "target_model#aspect#week#video_id"
         string target_model FK "Mã máy phân tích"
         string aspect "Khía cạnh kỹ thuật"
-        int week_since_launch "Tuần sau ra mắt (1..8)"
+        int week_since_launch "Tuần sau ra mắt (days_since_launch // 7 + 1)"
         string video_id FK "ID video dùng để bootstrap"
         string source "Nguồn thu thập"
         int n_pos "Số đếm khen (KHÔNG lưu %)"
@@ -237,19 +237,21 @@ Bảng dưới đây chuẩn hóa các liên kết tham chiếu (Logical Foreign
 | `videos` | `aggregates` | `videos.video_id` = `aggregates.video_id` | $1 : N$ | Giữ `video_id` trong bản ghi tổng hợp để hỗ trợ kỹ thuật **Bootstrap Resampling** tính khoảng tin cậy. |
 | `comments` | `comments` | `comments.comment_id` = `comments.parent_id` | $1 : N$ | Quan hệ phân cấp giữa bình luận gốc và chuỗi phản hồi (Replies). |
 | `comments` | `aspect_mentions` | `comments.comment_id` = `aspect_mentions.comment_id` | $1 : N$ | Một bình luận tạo nhiều mention: mỗi (máy, nhãn chiều 2) tối đa một lời khen và một lời chê (phương án A). |
-| `comments` | `gold_labels` | `comments.comment_id` = `gold_labels.comment_id` | $1 : N$ | Bình luận được trích mẫu vào tập 3.000 mệnh đề gán nhãn chuẩn kiểm thử (Ground Truth). |
-| `aspect_mentions`| `aggregates` | `target_model` + `aspect` + `week` | $N : 1$ | Spark / Aggregation Pipeline định kỳ cộng dồn các `aspect_mentions` thành số đếm trong `aggregates`. |
+| `comments` | `gold_labels` | `comments.comment_id` = `gold_labels.comment_id` | $1 : N$ | Bình luận được lấy vào mẫu người gán (tập test, đợt hiệu chỉnh), theo [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md). |
+| `aspect_mentions`| `aggregates` | `target_model` + `aspect` + `week` | $N : 1$ | Bước tổng hợp của Công việc 12 (chuỗi theo lô) đếm `aspect_mentions` thành số đếm trong `aggregates`, ghi đè theo khóa, không cộng dồn. Streaming (để sau) dùng cùng khóa. |
 
 ---
 
 ### 3.3. Bảng Ma trận Ánh xạ Schema tới 5 Câu hỏi Phân tích (Q1 - Q5 Analytical Mapping Table)
 
+Bảng chỉ nói dữ liệu lấy từ đâu. Khoảng tin cậy (bootstrap theo video), kiểm định và hiệu chỉnh Holm do Công việc 12 tính theo [muc-tieu.md mục 6](../0-chung/muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu), lưu ở `analysis_results`.
+
 | Câu hỏi | Câu hỏi Cốt lõi | Collections Phục vụ | Điều kiện Lọc chính ($match) | Trường Dữ liệu & Phép tính ($group / Formula) |
 |:---|:---|:---|:---|:---|
-| **Q1: Tiếp nhận máy X (Tuần 1–4)** | Dòng máy X được đón nhận tốt hay dở trong 4 tuần đầu ra mắt? | `aggregates` | `target_model: "s23u"`, `week_since_launch: {$lte: 4}` | Lấy `n_pos`, `n_neg`. Tính $\text{Net Sentiment} = \frac{n_{pos} - n_{neg}}{n_{pos} + n_{neg}} \times 100$. Kiểm định xu hướng (Mann-Kendall). |
+| **Q1: Tiếp nhận máy X (Tuần 1–4)** | Dòng máy X được đón nhận tốt hay dở trong 4 tuần đầu ra mắt? | `aggregates` | `target_model: "s23u"`, `week_since_launch: {$lte: 4}` | Lấy `n_pos`, `n_neg`. Tính $\text{Net Sentiment} = \frac{n_{pos} - n_{neg}}{n_{pos} + n_{neg}} \times 100$ theo tuần. |
 | **Q2: Ưu / Nhược điểm theo Khía cạnh** | Điểm mạnh và điểm yếu nổi bật nhất của dòng máy X là gì? | `aggregates`, `aspect_mentions` | `target_model: "s23u"`, `aspect: {$ne: null}` | Tỷ lệ tích cực từng Aspect $= \frac{n_{pos}}{n_{pos} + n_{neg}}$. Trích xuất câu trích dẫn mẫu có `confidence` cao từ `aspect_mentions`. |
 | **Q3: Đối sánh 4 máy & So sánh Trực tiếp** | So với đối thủ cạnh tranh, máy X mạnh hay yếu ở khía cạnh nào? | `aggregates`, `aspect_mentions` | `target_model: "s23u"`, `compare_with: {$ne: null}` | Lập ma trận Aspect $\times$ Model từ `aggregates`. Tỷ lệ thắng đối đầu $= \frac{\text{compare\_win\_count}}{\text{compare\_count}}$ từ `aspect_mentions`. |
-| **Q4: Cải thiện Thế hệ (Đời trước $\to$ Đời này)** | Những điểm đời trước bị chê nhiều đã được cải thiện ở đời này chưa? | `models`, `aggregates` | `target_model` $\in$ `{s22u, s23u}` (dựa trên `models.predecessor_id`) | So sánh tỷ lệ tiêu cực $\frac{n_{neg}}{n_{total}}$ giữa 2 đời trên từng Aspect. Kiểm định 2 tỷ lệ độc lập (Z-test có hiệu chỉnh Bonferroni). |
+| **Q4: Cải thiện Thế hệ (Đời trước $\to$ Đời này)** | Những điểm đời trước bị chê nhiều đã được cải thiện ở đời này chưa? | `models`, `aggregates` | `target_model` $\in$ `{s22u, s23u}` (dựa trên `models.predecessor_id`) | So sánh % chê $\frac{n_{neg}}{n_{pos} + n_{neg}}$ giữa 2 đời trên từng khía cạnh (cùng công thức với Q2). |
 | **Q5: Ưu tiên Khắc phục Lỗi từ Người Dùng Thật** | Người đã mua máy phản ánh lỗi gì nhiều nhất và cần ưu tiên sửa lỗi nào? | `aspect_mentions` | `target_model: "s23u"`, `is_owner: true`, `sentiment: "tieu_cuc"` | Nhóm theo `aspect` (bộ loại lỗi chưa chốt), đếm theo tuần. Khoảng tin cậy và kiểm định do Công việc 12 tính, lưu ở `analysis_results`. |
 
 ---
@@ -331,8 +333,8 @@ Khớp với `contracts/comment-event.schema.json`:
 
 ---
 
-### 4.4. Collection `aspect_mentions` (Mệnh đề & Khía cạnh — Hạt nhân của ABSA)
-Mỗi document tương ứng với một mệnh đề hoặc một lượt nhắc khía cạnh cụ thể, giải quyết bài toán: một bình luận có thể vừa khen khía cạnh này, vừa chê khía cạnh khác.
+### 4.4. Collection `aspect_mentions` (Hạt nhân của ABSA)
+Mỗi document là một nhận xét của một bình luận về một nhãn chiều 2 của một máy (phương án A, đơn vị là cả bình luận). Một bình luận có thể vừa khen khía cạnh này, vừa chê khía cạnh khác; mỗi (bình luận, máy, nhãn chiều 2) có tối đa một lời khen và một lời chê. `clause_idx`, `clause_text` chỉ là mệnh đề làm bằng chứng.
 Ví dụ theo `contracts/aspect-mention.schema.json` (schema_version = 3):
 ```json
 {
@@ -435,7 +437,7 @@ Số trong ví dụ là số minh họa định dạng. `n_pos`, `n_neg`, `n_neu
 ---
 
 ### 4.7. Collection `gold_labels` (Tập dữ liệu chuẩn phục vụ kiểm thử)
-Lưu trữ tập 3.000 mệnh đề được chuyên viên gán nhãn độc lập (Công việc STT 1) để tính độ đồng thuận Cohen's Kappa và benchmark mô hình:
+Lưu nhãn người của mẫu người gán (tập test khoảng 1.000 bình luận của video test, 50 bình luận hiệu chỉnh của video train) theo [đặc tả gán nhãn mục 8](../3-gan-nhan/dac-ta.md#8-phân-xử-và-nhãn-chuẩn), để chấm luật, mô hình và nhãn LLM. Mỗi dòng là một bộ nhãn (bình luận, máy, nhãn chiều 2):
 ```json
 {
   "clause_id": "UgxA1b2C3d4E5f6G7h4AaABAg#1",

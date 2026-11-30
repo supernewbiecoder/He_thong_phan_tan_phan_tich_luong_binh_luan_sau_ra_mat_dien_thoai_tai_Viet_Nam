@@ -1,4 +1,4 @@
-"""Mục đích: Đồng thuận mã hóa mở giữa người mã A (Claude) và người kiểm B: xuất phiếu trống cho B, tính kappa theo hành vi, xuất bình luận lệch (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 7d); cập nhật lần cuối: 2026-11-23.
+"""Mục đích: Đồng thuận mã hóa mở giữa người mã A (Claude) và người kiểm B: xuất phiếu trống cho B, tính kappa theo hành vi, xuất bình luận lệch (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 7d); cập nhật lần cuối: 2026-11-30.
 
 Chạy từ gốc repo:
     python -m src.labeling.agreement xuat      # data/kham-pha/phieu_ma_hoa_mo_B.csv: cùng dòng, không có mã của A
@@ -70,7 +70,7 @@ def so_sanh(phieu_a: Path = PHIEU_A, phieu_b: Path = PHIEU_B) -> dict:
 
 
 def main(argv: list[str] | None = None) -> None:
-    p = argparse.ArgumentParser(description="Đồng thuận mã hóa mở (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 7d)")
+    p = argparse.ArgumentParser(description="Đồng thuận mã hóa mở (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 7d)")
     p.add_argument("viec", choices=("xuat", "so-sanh"))
     p.add_argument("--ghi-de", action="store_true", help="xuat: ghi đè phiếu B đã có người điền")
     a = p.parse_args(argv)

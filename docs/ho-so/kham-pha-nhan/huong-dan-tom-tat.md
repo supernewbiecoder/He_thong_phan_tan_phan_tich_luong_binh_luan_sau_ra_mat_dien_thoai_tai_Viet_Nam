@@ -2,7 +2,7 @@
 
 > Mục đích: Giải thích dễ hiểu nhánh `kham-pha-nhan` đã làm gì, vì sao, đang ở đâu, việc tiếp theo; cho trưởng nhóm và thành viên mới đọc trước khi vào đặc tả; cập nhật lần cuối: 2026-11-24.
 
-Chi tiết luật nằm ở [đặc tả khám phá nhãn](../3-gan-nhan/dac-ta-kham-pha-nhan.md). File này chỉ kể lại cho dễ hiểu, không thay đặc tả.
+Chi tiết luật nằm ở [đặc tả khám phá nhãn](dac-ta-kham-pha-nhan.md). File này chỉ kể lại cho dễ hiểu, không thay đặc tả.
 
 ## 1. Nhánh này để làm gì
 
@@ -32,7 +32,7 @@ B1 kiểm cấu trúc dữ liệu
 
 ### B1. Kiểm cấu trúc dữ liệu (xong 22/11)
 
-Chưa đọc nội dung, chỉ xem dữ liệu "hình dạng" thế nào: bao nhiêu bình luận, của bao nhiêu máy, video nào nhiều bình luận nhất, bình luận gốc hay trả lời. Phát hiện chính ([báo cáo](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md)):
+Chưa đọc nội dung, chỉ xem dữ liệu "hình dạng" thế nào: bao nhiêu bình luận, của bao nhiêu máy, video nào nhiều bình luận nhất, bình luận gốc hay trả lời. Phát hiện chính ([báo cáo](../../1-thu-thap/bao-cao-kiem-tra-du-lieu.md)):
 - 5 kênh chiếm 62,7% bình luận;
 - 2,84% là bình luận của chính chủ kênh;
 - nhiều video đông bình luận là video tặng quà, nên có rất nhiều bình luận dự thi.
@@ -50,7 +50,7 @@ Bốc **ngẫu nhiên 800 bình luận** bằng một "hạt giống" cố đị
 | D1, D2 | 200 | Dự trữ, dùng khi chưa đủ |
 | CD (có chủ đích) | 100 | Tìm theo từ khóa "lỗi", "bảo hành"… để không sót loại hiếm mà quan trọng. **Không** tính vào tỷ lệ |
 
-**Vì sao 500:** với 500 bình luận, loại nào chiếm từ 0,5% trở lên gần như chắc chắn gặp ít nhất một lần. Cộng 100 của lô K thành 600, đủ để mọi tỷ lệ sai không quá ±4% ([đặc tả 3.3](../3-gan-nhan/dac-ta-kham-pha-nhan.md#33-vì-sao-mã-hóa-mở-500-bình-luận)).
+**Vì sao 500:** với 500 bình luận, loại nào chiếm từ 0,5% trở lên gần như chắc chắn gặp ít nhất một lần. Cộng 100 của lô K thành 600, đủ để mọi tỷ lệ sai không quá ±4% ([đặc tả 3.3](dac-ta-kham-pha-nhan.md#33-vì-sao-mã-hóa-mở-500-bình-luận)).
 
 ### B3. HAC (xong 22/11)
 
@@ -70,7 +70,7 @@ Claude đọc 600 bình luận (lô 1–5 và CD). Với mỗi bình luận, ghi
 
 "Mở" nghĩa là **không** chọn từ danh sách có sẵn. Đối tượng ghi bằng chính chữ của bình luận, để thấy được dữ liệu thật có gì, kể cả loại không ai ngờ tới.
 
-Kết quả: 843 mã, 523 đối tượng khác nhau ([thống kê](../3-gan-nhan/bao-cao-ma-hoa-mo.md)). Claude tự rà 2 lượt. Nhưng tự rà không thay được người kiểm.
+Kết quả: 843 mã, 523 đối tượng khác nhau ([thống kê](bao-cao-ma-hoa-mo.md)). Claude tự rà 2 lượt. Nhưng tự rà không thay được người kiểm.
 
 ### 7d. Bạn mã độc lập để so (xong 23/11)
 
@@ -80,7 +80,7 @@ Bạn mã lại cả 600 bình luận mà không nhìn mã của Claude. Rồi c
 
 Kết quả trên 599 bình luận (bỏ 1 dòng Excel làm hỏng ô): **21/32 hành vi có kappa ≥ 0,6**. Khen, chê, hỏi, giải thích khớp tốt. `nhắc`, `kể`, `nhận xét`, `lo ngại`, `trêu` lệch nhiều.
 
-Đọc các ca lệch thì phần lớn là **luật mơ hồ**, không phải ai sai. Ví dụ guideline cho phép ghi "đã dùng máy" theo hai cách. Nên đã sửa luật ([guideline, bảng hành vi](../3-gan-nhan/huong-dan-kham-pha-nhan.md#bảng-hành-vi)). Bạn quyết:
+Đọc các ca lệch thì phần lớn là **luật mơ hồ**, không phải ai sai. Ví dụ guideline cho phép ghi "đã dùng máy" theo hai cách. Nên đã sửa luật ([guideline, bảng hành vi](huong-dan-kham-pha-nhan.md#bảng-hành-vi)). Bạn quyết:
 - `kể` chỉ là kể;
 - định mua là `mong muốn`;
 - `báo lỗi` thành hành vi riêng;
@@ -107,9 +107,9 @@ Tiện thể sửa 3 lỗi kỹ thuật:
 | 5 | Người viết đã dùng máy chưa? | có · không rõ |
 | 6 | Có gọi tên máy cụ thể không? | gọi tên máy · chỉ nhắc hãng · không nhắc |
 
-Việc gom **làm bằng code** ([label_set.py](../../src/labeling/label_set.py)), không làm tay. Code là một danh sách luật kiểu "đối tượng có chữ `pin` hay `sạc` thì vào nhãn pin & sạc". Nhờ vậy số đếm chạy lại được, và ai cũng đọc được luật để cãi.
+Việc gom **làm bằng code** ([label_set.py](../../../src/labeling/label_set.py)), không làm tay. Code là một danh sách luật kiểu "đối tượng có chữ `pin` hay `sạc` thì vào nhãn pin & sạc". Nhờ vậy số đếm chạy lại được, và ai cũng đọc được luật để cãi.
 
-Hai phép kiểm ([báo cáo bộ nhãn](../3-gan-nhan/bao-cao-bo-nhan.md)):
+Hai phép kiểm ([báo cáo bộ nhãn](bao-cao-bo-nhan.md)):
 - **Bão hòa:** đếm số nhãn **mới** xuất hiện ở từng lô. Lô 1 cho 37 nhãn, lô 3 thêm 2, lô 2, 4, 5 không thêm. Đọc thêm không ra loại mới nữa, tức đã đủ. Như bốc quần áo: bốc thêm mấy chục món mà không ra loại mới thì thôi.
 - **Phủ mã của bạn:** áp cùng luật cho mã của bạn. 36/797 mã chưa xếp được, và đều là từ đồng nghĩa ("tản nhiệt", "tần số quét"). Tức bộ nhãn không thiếu loại nào mà bạn thấy.
 
@@ -117,7 +117,7 @@ Hai phép kiểm ([báo cáo bộ nhãn](../3-gan-nhan/bao-cao-bo-nhan.md)):
 
 ## 3. Đang chờ gì
 
-Bạn đọc [đặc tả bộ nhãn](../3-gan-nhan/dac-ta-bo-nhan.md), sửa nhãn nào thấy sai hoặc thừa, rồi trả lời 4 câu ở mục 7 của file đó:
+Bạn đọc [đặc tả bộ nhãn](../../3-gan-nhan/dac-ta-bo-nhan.md), sửa nhãn nào thấy sai hoặc thừa, rồi trả lời 4 câu ở mục 7 của file đó:
 1. nhãn hiếm giữ riêng hay gộp;
 2. có tách "fan, chiến hãng" không;
 3. bài test trong video có gán thêm nhãn khía cạnh không;
@@ -135,7 +135,7 @@ Trước B6 còn một việc kỹ thuật: phiếu lô K cần thêm một cộ
 
 ## 5. Từ ngữ
 
-Bảng đầy đủ, và cách phân biệt *nhãn* với *khía cạnh*: [đặc tả khám phá nhãn, Thuật ngữ](../3-gan-nhan/dac-ta-kham-pha-nhan.md#thuật-ngữ).
+Bảng đầy đủ, và cách phân biệt *nhãn* với *khía cạnh*: [đặc tả khám phá nhãn, Thuật ngữ](dac-ta-kham-pha-nhan.md#thuật-ngữ).
 
 | Từ | Nghĩa |
 |---|---|

@@ -45,7 +45,7 @@ Theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-
 Mục đích: 13 nhãn chiều 3 của bộ nhãn chốt (`danh_gia`, `hoi`, `bao_loi`, `quang_cao`…), tính cho cả bình luận. Trưởng nhóm giữ chiều này trong contract (quyết định 5, 26/11). Máy được nhắc: `goi_ten_may`, `chi_hang`, `khong_nhac`.
 
 ### Loại lỗi (`defect_type`)
-Chưa có bộ mã. 9 loại lỗi cũ đã bỏ cùng 9 khía cạnh cũ; bộ mới làm trên mẫu riêng các bình luận báo lỗi ([kế hoạch tổng thể](ke-hoach-tong-the.md) bước 2.6). Ở v3 trường này luôn `null`.
+Chưa có bộ mã. 9 loại lỗi cũ đã bỏ cùng 9 khía cạnh cũ; bộ mới làm trên mẫu riêng các bình luận báo lỗi ([kế hoạch tổng thể](../ho-so/ke-hoach-tong-the.md) bước 2.6). Ở v3 trường này luôn `null`.
 
 ### Mã máy (`model_id`)
 Lấy đúng `name` trong [config/pipeline.yaml](../../config/pipeline.yaml) (vd `s23u`, `ip14prm`). Không dùng tên đầy đủ, không tự đặt tên mới.

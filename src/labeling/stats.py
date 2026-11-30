@@ -1,4 +1,4 @@
-"""Mục đích: Các công thức thống kê của bước khám phá nhãn: xác suất gặp nhãn hiếm, cỡ mẫu, khoảng tin cậy Wilson, quy tắc ba, kappa, đồng ý dương, bootstrap theo cụm video, precision@N (docs/3-gan-nhan/dac-ta-kham-pha-nhan.md mục 3.3, 4.4, 7, 8); cập nhật lần cuối: 2026-11-22.
+"""Mục đích: Các công thức thống kê của bước khám phá nhãn: xác suất gặp nhãn hiếm, cỡ mẫu, khoảng tin cậy Wilson, quy tắc ba, kappa, đồng ý dương, bootstrap theo cụm video, precision@N (docs/ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md mục 3.3, 4.4, 7, 8); cập nhật lần cuối: 2026-11-30.
 
 Chỉ dùng thư viện chuẩn của Python, để chạy được ở mọi môi trường.
 """
