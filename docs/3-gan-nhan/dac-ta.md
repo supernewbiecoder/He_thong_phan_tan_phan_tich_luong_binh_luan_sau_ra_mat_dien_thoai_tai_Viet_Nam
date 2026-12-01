@@ -1,6 +1,6 @@
 # Đặc tả gán nhãn
 
-> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-12-01.
 
 Muốn dạy máy nhận ra khía cạnh và khen chê, phải có nhiều bình luận đã gắn nhãn để nó học. Muốn biết nó học có đúng không, phải có thêm một bộ bình luận đã biết đáp án để chấm. Hai việc này cần hai loại nhãn khác nhau, và tài liệu này quy định cả hai. Định nghĩa từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); cách gán một bình luận cụ thể nằm ở [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md).
 
@@ -134,7 +134,7 @@ Trên đợt hiệu chỉnh và trên mẫu gộp, báo thêm kappa giữa nhãn
   - mỗi bộ (bình luận, máy, nhãn chiều 2) một dòng, gồm `clause_id = <comment_id>#<mệnh đề làm bằng chứng>`, `aspects = [{aspect, sentiment}]` theo mã của contract v3, cùng `target_model`, `is_owner`, `model_mention`, `compare_with`, `compare_winner` (lấy từ cách ghi `@a>b`, `@a~b`);
   - `split` là `test` cho mẫu gộp, `train` cho 50 bình luận hiệu chỉnh;
   - `label_source = "human"`, `annotator` là người phân xử hoặc người gán.
-- `target_model` lấy theo cột `ten_may` và cách ghi `@mã máy`. Bình luận không gọi tên máy nào thì để trống: người gán không đoán theo video (hướng dẫn gán mục 9). Có coi những bình luận này là nói về máy của video hay không là việc của lúc phân tích (quyết định 2 trong kế hoạch).
+- `target_model` lấy theo cột `ten_may` và cách ghi `@mã máy`; phần ghi `@?` (không thuộc máy nào được gọi tên, [đặc tả bộ nhãn mục 8.1](dac-ta-bo-nhan.md#81-cách-ghi-nhãn-khi-gán-chính-thức-trưởng-nhóm-duyệt-2611)) thì để trống. Bình luận không gọi tên máy nào thì để trống: người gán không đoán theo video (hướng dẫn gán mục 9). Có coi những bình luận này là nói về máy của video hay không là việc của lúc phân tích (quyết định 2 trong kế hoạch).
 - Các nhãn của cả bình luận (`tieng_viet`, `lien_quan`, `muc_dich`, `da_dung`, `may_nhac`, `ten_may`) không nằm trong `gold_labels`. Chúng ghi riêng ở `data/labels/nhan_binh_luan.jsonl`, mỗi bình luận một dòng, kèm cột `noi_ve` để dựng `gold_labels`.
 
 ## 9. Ước lượng và đo từ mẫu gộp
@@ -164,7 +164,8 @@ khoảng tin cậy 95%: p̂ ± 1,96 · √Var(p̂)
 
 | File | Nội dung | Có chưa |
 |---|---|---|
-| `data/labels/split.json` | Video nào thuộc train, video nào thuộc test (trường `test_video_ids`), Công việc 7 | Chưa |
+| `data/labels/split.json` | Video nào thuộc train, video nào thuộc test (trường `test_video_ids`), Công việc 7 | Có (01/12, `src/models/split.py`) |
+| `data/labels/phieu_toan_bo/` | Phiếu của toàn bộ dữ liệu chia cho 11 người (mục 10.1), kèm `chia_viec.json` | Có code (`full_sheets.py`) |
 | `data/labels/llm/<lần gán>/` | Nhãn Gemini: đầu ra thô, `nhan_llm.jsonl`, hồ sơ lần gán, kết quả kiểm | Nhãn có (ngoài git); hồ sơ và `nhan_llm.jsonl` chưa |
 | `data/labels/mau_gop.jsonl` và manifest | Bình luận của mẫu gộp: tầng, trọng số, ai gán, cờ của luật, nhãn Gemini; seed và SHA-256 các file nguồn | Chưa |
 | `data/labels/phieu/` | Phiếu trống: `hieu_chinh_50`, `mau_gop_<người gán>`, `danh_sach_nhan.csv`, `danh_muc_may.csv` | `sheet.py` xuất được phiếu, nhưng còn lấy theo mẫu A cũ |
@@ -180,5 +181,16 @@ khoảng tin cậy 95%: p̂ ± 1,96 · √Var(p̂)
 | `src/labeling/estimate.py`, `weighted_metrics.py` | Ước lượng và đo luật ở mục 9 | Công thức dùng được; phải đổi file đầu vào |
 | Script nhập nhãn Gemini | Đọc nhãn Gemini bằng bộ kiểm của `check_sheet.py`, ghi `nhan_llm.jsonl` và kết quả kiểm | Chưa có |
 | Script ghi `gold_labels` | Từ `nhan_binh_luan.jsonl` | Chưa có |
+| `src/labeling/full_sheets.py` | Xuất phiếu của toàn bộ dữ liệu cho 11 người (mục 10.1) | Có (01/12) |
+
+### 10.1 Phiếu toàn bộ dữ liệu
+
+Thêm ngày 01/12 theo yêu cầu của trưởng nhóm: chia mọi bình luận có chữ trong file tiền xử lý cho 11 người, mỗi người một phiếu Excel cùng cột với phiếu chính thức (mục 5), để gán lại toàn bộ.
+
+- **Chia theo video:** mỗi video nằm trọn trong phiếu của một người, để reply và bình luận cha ở cùng chỗ. Video xếp từ nhiều bình luận tới ít, lần lượt giao cho người đang có ít bình luận nhất, nên số bình luận mỗi người gần bằng nhau. Không dùng số ngẫu nhiên: chạy lại trên cùng dữ liệu ra cùng cách chia.
+- **Trong một phiếu:** bình luận xếp theo video, giữ thứ tự như trong file nguồn.
+- **Không lọc** spam hay ngoại ngữ, vì luật lọc chưa đo; phiếu có cột `tieng_viet` và nhãn `qc` để gán.
+- **Ghi ra** `data/labels/phieu_toan_bo/toan_bo_<người>.xlsx` và `chia_viec.json` (SHA-256 file nguồn, số video, số bình luận mỗi người, video của từng người). Không ghi vào `data/labels/phieu/`, vì lệnh gộp coi mọi phiếu ở đó là nhãn người. Phiếu đã có người điền thì không ghi đè, trừ khi thêm `--ghi-de`.
+- **Nguồn gốc nhãn:** nếu phiếu được đưa cho LLM gán, file kết quả phải ghi người gán là tên model và xử lý như nhãn LLM (mục 3), không ghi mã `n01`…`n11`.
 
 `data/` không vào git. Phiếu và nhãn chia sẻ qua kho chung của nhóm, kèm SHA-256 ghi trong báo cáo. Test của các script ở `tests/test_labeling_sheet.py`.

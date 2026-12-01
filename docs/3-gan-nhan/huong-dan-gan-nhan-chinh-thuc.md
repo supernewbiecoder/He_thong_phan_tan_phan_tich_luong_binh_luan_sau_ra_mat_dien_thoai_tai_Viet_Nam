@@ -1,6 +1,6 @@
 # Hướng dẫn gán nhãn chính thức
 
-> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-01.
 
 Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi về nó, gọi là sáu **chiều**:
 1. Bình luận nói về cái gì: điện thoại, video, người khác…?
@@ -12,7 +12,7 @@ Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi v�
 
 Nhãn bạn gán là **đáp án** dùng để chấm Gemini và các mô hình, nên cần gán đúng chữ người ta viết, không đoán thêm. Định nghĩa đầy đủ của từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); nếu hai file nói khác nhau thì theo đặc tả và báo lại cho trưởng nhóm. Lấy mẫu nào, ai gán, phân xử thế nào nằm ở [đặc tả gán nhãn](dac-ta.md). Mọi ví dụ trong file này đều tự soạn, không chép bình luận thật.
 
-Lịch sử: trưởng nhóm duyệt bản này ngày 26/11. Ngày 30/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 30/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)).
+Lịch sử: trưởng nhóm duyệt bản này ngày 26/11. Ngày 30/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 30/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)). Ngày 01/12 thêm cách ghi `@?` cho phần không thuộc máy nào được gọi tên, trong bình luận gọi tên từ hai máy (mục 9). Những dòng gán trước đó mà gọi tên từ hai máy thì nên xem lại phần máy.
 
 ## 1. Gán một bình luận: thứ tự quyết
 
@@ -189,11 +189,14 @@ Luật gốc nằm ở [đặc tả bộ nhãn mục 8.1](dac-ta-bo-nhan.md#81-c
 |---|---|---|
 | Gọi tên một máy | Không cần `@` | "S24U chụp đẹp" → `cam+`, `ten_may`: `s24u` |
 | Gọi tên từ hai máy trở lên | Mỗi nhãn chiều 2 thêm `@mã máy` | "cam S24U đẹp, pin ip15 yếu" → `cam+@s24u, pin-@ip15prm` |
+| Gọi tên từ hai máy trở lên, có phần nói chung về hãng, hệ điều hành, hay về máy không gọi tên | Phần đó ghi `@?` thay cho mã máy (thêm 01/12) | "Note 4 pin trâu hơn ip6, mà nói chung iOS vẫn mượt" → `pin=@note4>ip6, pm+@?`; "S24U với ip15 đều đẹp, nhưng fan táo thì lúc nào cũng cãi" → `tk+@s24u, tk+@ip15prm, hang0@?`; "con này pin trâu hơn ip15, còn s24u thì cam đẹp" → `pin=@?>ip15prm, cam+@s24u` |
 | So sánh có bên hơn | `=@máy hơn>máy kém` | "pin S24U trâu hơn ip15" → `pin=@s24u>ip15prm` |
 | So sánh ngang nhau | `=@máy~máy` | "pin hai con như nhau" → `pin=@s24u~ip15prm` |
 | Không gọi tên máy nào | Không ghi máy, không đoán theo video | "con này pin trâu" → `pin+` |
 | Gọi tên một máy, nói thêm về một máy không gọi tên | Coi như gọi tên một máy, không cần `@`. So sánh với máy không gọi tên thì chỉ ghi `=`, không ghi bên hơn | "con này pin trâu hơn ip15" → `pin=`, `ten_may`: `ip15prm` |
 | Cờ tiếng Việt | Cột `tieng_viet`: `co` hay `khong`, gán đầu tiên | "nice phone bro" → `khong` |
+
+**Khi nào dùng `@?`.** Chỉ dùng trong bình luận gọi tên từ hai máy trở lên. Lúc đó mỗi phần ở `noi_ve_thai_do` phải có `@mã máy` hoặc `@?`; thiếu cả hai thì lệnh kiểm phiếu báo lỗi, để bắt trường hợp quên ghi máy. Đừng ép phần nói chung về hãng hay hệ điều hành vào một máy, cũng đừng tự thêm máy theo video để né lỗi. Hãng, thương hiệu, fan thì ghi nhãn `hang`; hệ điều hành (iOS, Android) thì ghi `pm`. Hai bên của một câu so sánh không được cùng là `?`.
 
 **Một hạn chế đã biết.** Ở dòng "gọi tên một máy, nói thêm về máy không gọi tên", mọi nhận xét đều bị tính cho máy được gọi tên. Ví dụ "con này cam đẹp, còn ip15 pin trâu": lời khen camera của "con này" cũng bị tính cho `ip15prm`, và câu so sánh với "con này" không ghi được bên hơn. Ngày 30/11 trưởng nhóm quyết giữ luật này, vì nhãn Gemini đã gán theo nó và mô hình ABSA (khía cạnh, khen chê) không bị ảnh hưởng. Sẽ xem lại khi làm phần máy được nhắc ([đặc tả bộ nhãn mục 9](dac-ta-bo-nhan.md#9-hạn-chế)).
 

@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu A và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu A và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-12-01.
 
 Chạy từ gốc repo:
     python -m src.labeling.check_sheet kiem data/labels/phieu/mau_a_n01.xlsx   # in lỗi từng dòng, không ghi gì
@@ -29,8 +29,11 @@ from .sheet import COT_NGUOI, DANH_MUC, PHIEU, RA
 CHIEU_SO = {"1": "lien_quan", "2": "noi_ve_thai_do", "3": "muc_dich", "4": "noi_ve_thai_do", "5": "da_dung",
             "6": "may_nhac"}
 # Phần chiều 2 viết tắt: "cam+-", "pin-@ip15prm", "pin=@s24u>ip15prm", "pin=@s24u~ip15prm"; hay tên đầy đủ "camera:tich_cuc@s24u"
-PHAN_TAT = re.compile(r"^([a-z_]+)\s*([-+=0]+)\s*(?:@\s*([a-z0-9_]+)\s*(?:([>~])\s*([a-z0-9_]+))?)?$")
-PHAN_DAY = re.compile(r"^([a-z_]+)\s*:\s*([a-z_+]+)\s*(?:@\s*([a-z0-9_]+)\s*(?:([>~])\s*([a-z0-9_]+))?)?$")
+# "@?" (thêm 01/12): phần không thuộc máy nào được gọi tên, chỉ dùng khi ten_may có từ hai mã (đặc tả bộ nhãn mục 8.1)
+KHONG_RO = "?"
+_MAY = r"([a-z0-9_]+|\?)"
+PHAN_TAT = re.compile(r"^([a-z_]+)\s*([-+=0]+)\s*(?:@\s*" + _MAY + r"\s*(?:([>~])\s*" + _MAY + r")?)?$")
+PHAN_DAY = re.compile(r"^([a-z_]+)\s*:\s*([a-z_+]+)\s*(?:@\s*" + _MAY + r"\s*(?:([>~])\s*" + _MAY + r")?)?$")
 
 
 class LoiPhieu(ValueError):
@@ -62,7 +65,8 @@ def doc_phan(o: str, ten_may: list[str]) -> list[dict]:
         else:
             m = PHAN_DAY.match(x.lower())
             if not m:
-                raise LoiPhieu(f"noi_ve_thai_do: không đọc được '{x}' (ví dụ đúng: cam+-, pin-@ip15prm, pin=@s24u>ip15prm)")
+                raise LoiPhieu(f"noi_ve_thai_do: không đọc được '{x}' "
+                               "(ví dụ đúng: cam+-, pin-@ip15prm, pin=@s24u>ip15prm, pm+@?)")
             phan = m[1]
             thai_do = [FL.ABBR_ATTITUDE.get(t, t) for t in m[2].split("+") if t]
         if phan not in FL.DIM2_LABELS:
@@ -71,8 +75,10 @@ def doc_phan(o: str, ten_may: list[str]) -> list[dict]:
             raise LoiPhieu(f"noi_ve_thai_do: '{x}' thiếu hay sai ký hiệu thái độ (+ - = 0)")
         may, dau, khac = m[3], m[4], m[5]
         for ma in (may, khac):
-            if ma and ma not in ten_may:
+            if ma and ma != KHONG_RO and ma not in ten_may:
                 raise LoiPhieu(f"noi_ve_thai_do: máy '@{ma}' phải có trong ten_may")
+        if may == KHONG_RO and khac == KHONG_RO:
+            raise LoiPhieu(f"noi_ve_thai_do: '{x}' có cả hai bên so sánh là '?'; ít nhất một bên phải là máy được gọi tên")
         if dau and "so_sanh" not in thai_do:
             raise LoiPhieu(f"noi_ve_thai_do: '{x}' có '{dau}' nhưng thái độ không phải so sánh (=)")
         ra.append({"aspect": phan, "thai_do": thai_do, "may": may,
@@ -99,7 +105,11 @@ def doc_dong(d: dict, danh_muc: set[str]) -> tuple[dict, list[str]]:
     if (mn == "goi_ten_may") != bool(ten_may):
         raise LoiPhieu("may_nhac là t thì phải ghi ten_may; khác t thì để trống ten_may")
     if len(ten_may) >= 2 and any(p["may"] is None for p in phan):
-        raise LoiPhieu("gọi tên từ hai máy: mỗi phần ở noi_ve_thai_do phải ghi @mã máy")
+        raise LoiPhieu("gọi tên từ hai máy: mỗi phần ở noi_ve_thai_do phải ghi @mã máy, "
+                       "hoặc @? nếu phần đó không thuộc máy nào được gọi tên (hãng, hệ điều hành, 'con này')")
+    if len(ten_may) < 2 and any(KHONG_RO in (p["may"], p["so_voi"]) for p in phan):
+        raise LoiPhieu("@? chỉ dùng khi gọi tên từ hai máy (ten_may có từ hai mã); gọi tên một máy hay không máy nào "
+                       "thì không ghi @")
     canh_bao += [f"ten_may '{m}' không có trong danh mục (được, nếu máy ngoài danh mục)" for m in ten_may
                  if m not in danh_muc]
     if "bao_loi" in md and dd != "co":
@@ -114,8 +124,11 @@ def doc_tep(p: Path) -> list[dict]:
     if p.suffix.lower() == ".xlsx":
         from openpyxl import load_workbook
 
-        ws = load_workbook(p, read_only=True, data_only=True)["phieu"]
-        hang = list(ws.iter_rows(values_only=True))
+        wb = load_workbook(p, read_only=True, data_only=True)
+        try:
+            hang = list(wb["phieu"].iter_rows(values_only=True))
+        finally:
+            wb.close()   # chế độ chỉ đọc giữ file mở; trên Windows file đang mở thì không ghi đè, xóa được
         cot = [str(c) for c in hang[0]]
         return [{c: ("" if v is None else str(v)) for c, v in zip(cot, h)} for h in hang[1:] if any(h)]
     return doc_csv(p)
