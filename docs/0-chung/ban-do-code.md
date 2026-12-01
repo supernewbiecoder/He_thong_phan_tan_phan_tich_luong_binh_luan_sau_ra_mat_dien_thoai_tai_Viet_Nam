@@ -106,6 +106,7 @@ Các file khám phá nhãn viết ở nhánh khám phá nhãn (22–26/11), lu�
 | `final_labels.py` | **Bộ nhãn chốt dạng hằng**: 11 khía cạnh, nhãn ngoài khía cạnh, thái độ, mục đích, chữ viết tắt trên phiếu. Nguồn duy nhất cho contract v3, luật mốc, phân tích, DB, dashboard, phiếu |
 | `sheet.py` | Lấy mẫu A (tầng A1 spam theo luật, A2 ngoại ngữ, A3 còn lại; seed 20261120; 200 gán đôi) và đợt hiệu chỉnh 50; xuất phiếu CSV và Excel có danh sách thả xuống cho từng người, kèm `danh_sach_nhan.csv`, `danh_muc_may.csv`. Đặc tả gán nhãn 30/11 thay mẫu A bằng mẫu gộp (video test, phân tầng theo nhãn LLM): code chờ sửa |
 | `check_sheet.py` | `kiem`: kiểm phiếu theo luật tự kiểm của hướng dẫn gán mục 10. `gop`: gộp phiếu thành `nhan_binh_luan.jsonl`, ghi ca lệch vào `so_phan_xu.csv`, tính đồng thuận |
+| `full_sheets.py` | Chia toàn bộ bình luận có chữ cho 11 người theo video (video lớn giao trước cho người ít việc nhất), xuất mỗi người một phiếu Excel cùng cột với phiếu chính thức vào `data/labels/phieu_toan_bo/`, kèm `chia_viec.json` ([đặc tả gán nhãn mục 10.1](../3-gan-nhan/dac-ta.md#101-phiếu-toàn-bộ-dữ-liệu)) |
 | `estimate.py` | Từ nhãn mẫu A: tỷ lệ spam, ngoại ngữ, từng loại liên quan kèm khoảng tin cậy; precision, recall của luật spam và luật tiếng Việt (Công việc 11). Công thức dùng được cho mẫu gộp; còn phải đổi file vào |
 | `weighted_metrics.py` | Precision, recall có trọng số tầng, bootstrap phân tầng theo video, cận recall, McNemar, kappa |
 
@@ -168,6 +169,7 @@ Chạy hết: `python -m pytest tests -q` (cần `pytest` và `src/analysis/requ
 | `test_processing_flags.py` | Tầng 2: gắn cờ tiếng Việt và spam (7 test) |
 | `test_labeling.py` | Tầng 3: làm sạch nhẹ, che tên, công thức thống kê, chia lô, không ghi đè phiếu, đồng thuận, HAC, bộ nhãn, so lô K |
 | `test_labeling_sheet.py` | Tầng 3: bộ nhãn chốt khớp contract v3; lấy mẫu A, phiếu, kiểm và gộp phiếu, ước lượng, mô hình spam từ chối khi thiếu nhãn |
+| `test_labeling_full_sheets.py` | Tầng 3: phiếu toàn bộ dữ liệu: mỗi video một phiếu, chia đều, đúng cột, che tên, không ghi đè phiếu đã điền |
 | `test_models_run.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates của Công việc 12 |
 | `test_models_external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA |
 | `test_models_split.py` | Công việc 7: chia video, mỗi video một phía, chạy lại ra file giống hệt, 20% mỗi nhóm máy, không tự ghi đè |

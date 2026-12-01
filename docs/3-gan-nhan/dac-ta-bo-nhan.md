@@ -1,8 +1,8 @@
 # Đặc tả bộ nhãn (B5)
 
-> Mục đích: Bộ nhãn rút từ mã hóa mở 600 bình luận: 6 chiều, định nghĩa từng nhãn, ví dụ thuộc và dễ nhầm, mã đã gom vào; dùng để gán mù lô K (B6) và gán lại cả mẫu (B7); bộ nhãn chốt sau B8 (mục 8); cập nhật lần cuối: 2026-11-30.
+> Mục đích: Bộ nhãn rút từ mã hóa mở 600 bình luận: 6 chiều, định nghĩa từng nhãn, ví dụ thuộc và dễ nhầm, mã đã gom vào; dùng để gán mù lô K (B6) và gán lại cả mẫu (B7); bộ nhãn chốt sau B8 (mục 8); cập nhật lần cuối: 2026-12-01.
 
-**Trạng thái: CHỐT ngày 26/11 (B8, mục 8).** Mục 1–6 là bộ nhãn dùng để gán ở B6, B7 (bộ khám phá); **bộ nhãn chốt** là bộ khám phá sau khi gộp theo mục 8. Nhãn đã gán ở B6, B7 giữ nguyên; code đổi sang bộ chốt khi báo cáo. Claude (người mã hóa A) gom từ mã tự do của A, theo [đặc tả khám phá nhãn mục 6](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#6-gom-mã-thành-bộ-nhãn-và-bão-hòa-b5) và [guideline mục 3](../ho-so/kham-pha-nhan/huong-dan-kham-pha-nhan.md#3-gom-mã-thành-bộ-nhãn-b5-a-làm-b-duyệt).
+**Trạng thái: CHỐT ngày 26/11 (B8, mục 8); sửa cách ghi máy ngày 01/12 (`@?`, mục 8.1).** Mục 1–6 là bộ nhãn dùng để gán ở B6, B7 (bộ khám phá); **bộ nhãn chốt** là bộ khám phá sau khi gộp theo mục 8. Nhãn đã gán ở B6, B7 giữ nguyên; code đổi sang bộ chốt khi báo cáo. Claude (người mã hóa A) gom từ mã tự do của A, theo [đặc tả khám phá nhãn mục 6](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#6-gom-mã-thành-bộ-nhãn-và-bão-hòa-b5) và [guideline mục 3](../ho-so/kham-pha-nhan/huong-dan-kham-pha-nhan.md#3-gom-mã-thành-bộ-nhãn-b5-a-làm-b-duyệt).
 
 - **Ánh xạ mã → nhãn:** `src/labeling/label_set.py`. Sửa nhãn ở file này thì sửa ánh xạ và test trong cùng lần sửa.
 - **Số đếm, lô gặp lần đầu, bão hòa:** [báo cáo bộ nhãn](../ho-so/kham-pha-nhan/bao-cao-bo-nhan.md), do code sinh. File này không chép số, để hai nơi không lệch nhau.
@@ -192,6 +192,13 @@ Trưởng nhóm duyệt đề xuất ở [báo cáo khám phá nhãn](../ho-so/k
 Ba điểm bộ nhãn khám phá không cần nhưng gán chính thức cần, để tổng hợp theo máy và lọc dữ liệu. **Nhánh này chỉ quy định cách ghi; code đọc và kiểm phiếu là việc của nhánh gán nhãn.**
 
 1. **Nối nhận xét với máy.** Bình luận gọi tên **từ hai máy trở lên** thì mỗi nhãn chiều 2 ghi thêm `@` và mã máy: `camera:tich_cuc@s24u; pin_sac:tieu_cuc@ip15prm` (viết tắt `cam+@s24u, pin-@ip15prm`). Mã sau `@` phải có trong `ten_may`. Gọi tên **một máy** thì không cần `@`: mọi nhãn chiều 2 thuộc máy đó. **Không gọi tên máy nào** (`may_nhac` là `khong_nhac` hay `chi_hang`) thì không ghi máy và không đoán theo video; lúc phân tích, nhóm quyết có coi là máy của video hay không.
+
+   **Phần không thuộc máy nào được gọi tên** (thêm 01/12, trưởng nhóm duyệt). Trong bình luận gọi tên từ hai máy trở lên, có khi xen một phần nói chung về hãng, về hệ điều hành, hay về một máy không gọi tên ("con này"). Phần đó không thuộc máy nào trong `ten_may`, nên ghi `@?` thay cho mã máy:
+   - "Note 4 pin trâu hơn ip6, mà nói chung iOS vẫn mượt" → `pin=@note4>ip6, pm+@?`;
+   - "S24U với ip15 đều đẹp, nhưng fan táo thì lúc nào cũng cãi" → `tk+@s24u, tk+@ip15prm, hang0@?`;
+   - so sánh với máy không gọi tên: "con này pin trâu hơn ip15, còn s24u thì cam đẹp" → `pin=@?>ip15prm, cam+@s24u`.
+
+   `@?` nghĩa là không xác định máy: lúc dựng dữ liệu, `target_model` của phần đó để trống, như bình luận không gọi tên máy nào. Chỉ dùng `@?` khi gọi tên từ hai máy trở lên. Gọi tên một máy thì vẫn theo luật cũ, không cần `@` (hạn chế ở mục 9). Hai bên của một câu so sánh không được cùng là `?`.
 2. **So sánh ghi bên hơn.** Thái độ `so_sanh` có hai máy thì ghi máy hơn đứng trước: `pin_sac:so_sanh@s24u>ip15prm`; ngang nhau thì dùng `~`: `@s24u~ip15prm`. Không ghi bên hơn ở `ghi_chu` nữa.
 3. **Cờ tiếng Việt.** Thêm cột `tieng_viet`: `co` hay `khong`, gán trước chiều 1. Bình luận không phải tiếng Việt vẫn gán đủ các chiều nếu hiểu được.
 
@@ -205,7 +212,7 @@ Ba điểm bộ nhãn khám phá không cần nhưng gán chính thức cần, �
 - **Số đếm từ mã của A,** do AI mã, chưa ai kiểm từng mã. Ánh xạ là luật từ khóa nên có thể xếp nhầm vài mã.
 - **Độ phủ trên phiếu B:** áp cùng ánh xạ cho mã của trưởng nhóm thì 36/797 mã chưa xếp được (xem [báo cáo](../ho-so/kham-pha-nhan/bao-cao-bo-nhan.md) mục 8). Phần lớn là từ đồng nghĩa của nhãn đã có: "tản nhiệt" → `nhiet_do`, "tần số quét" → `man_hinh`, "trang phục reviewer" → `ngu_canh`, "chính trị" → `khong_lien_quan`. Không thấy loại nội dung nào bộ nhãn thiếu.
 - **Chiều 5, 6** đếm gần đúng ở B5. Số thật chỉ có ở B7.
-- **Máy không gọi tên trong bình luận có gọi tên một máy khác** (thêm 30/11). Theo điểm 1 mục 8.1, gọi tên một máy thì mọi nhãn chiều 2 thuộc máy đó. Vì vậy "con này cam đẹp, còn ip15 pin trâu" tính cả lời khen camera cho `ip15prm`, và câu so sánh với "con này" không ghi được bên hơn. Trưởng nhóm quyết giữ luật này ngày 30/11, vì nhãn LLM đã gán theo nó và mô hình ABSA (khía cạnh, thái độ) không bị ảnh hưởng. Xem lại khi làm phần máy được nhắc (Công việc 10).
+- **Máy không gọi tên trong bình luận có gọi tên một máy khác** (thêm 30/11, sửa 01/12). Bình luận gọi tên từ hai máy trở lên thì từ 01/12 đã có cách ghi: phần không thuộc máy nào được gọi tên ghi `@?` (điểm 1 mục 8.1). Còn bình luận chỉ gọi tên **một** máy thì vẫn theo luật cũ: mọi nhãn chiều 2 thuộc máy đó. Vì vậy "con này cam đẹp, còn ip15 pin trâu" tính cả lời khen camera cho `ip15prm`, và câu so sánh với "con này" không ghi được bên hơn. Trưởng nhóm quyết giữ luật này ngày 30/11, vì nhãn LLM đã gán theo nó và mô hình ABSA (khía cạnh, thái độ) không bị ảnh hưởng. Xem lại khi làm phần máy được nhắc (Công việc 10).
 
 ## 10. Sau khi duyệt
 
