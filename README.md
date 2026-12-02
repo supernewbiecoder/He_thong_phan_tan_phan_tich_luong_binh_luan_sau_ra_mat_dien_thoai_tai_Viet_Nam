@@ -17,8 +17,9 @@ Với mỗi bình luận, nhóm cần biết ba điều: nó nói về phần n�
 | Q3 | So với máy đối thủ, máy mạnh, yếu ở đâu? |
 | Q4 | Điểm bị chê ở đời trước, đời này đã sửa chưa? |
 | Q5 | Người đã dùng máy báo lỗi gì, lỗi nào nên sửa trước? |
+| Q6 | Có tài khoản ảo seeding/phối hợp không, và nó làm lệch kết quả bao nhiêu? (`GET /api/q6`) |
 
-Mỗi câu đo bằng gì và khi nào mới được kết luận, xem [mục tiêu và câu hỏi](docs/0-chung/muc-tieu.md). Ở đó còn câu Q6 (có tài khoản ảo làm méo kết quả không), hiện mới là đề xuất.
+Mục đích, mục tiêu và chi tiết từng câu hỏi: [mục tiêu và câu hỏi](docs/0-chung/muc-tieu.md) và [báo cáo dữ liệu, DB & query Q1–Q6](docs/6-luu-tru/bao-cao-data-db-q1-q6.md).
 
 Phạm vi: chỉ YouTube, chỉ bình luận tiếng Việt, mỗi máy xét 4 tuần đầu kể từ ngày công bố. Không xử lý hình và tiếng trong video. Không lưu tên thật người bình luận, chỉ lưu mã băm `author_hash`.
 
@@ -62,6 +63,34 @@ python -m src.serving.api.app --port 8000      # mở dashboard ở http://local
 ```
 
 Phần chạy liên tục theo luồng (streaming bằng Kafka, Spark) để sau ([luồng xử lý](docs/0-chung/luong-xu-ly.md)).
+
+## Thiết kế Cơ sở Dữ liệu MongoDB (ERD & Schema Q1–Q6)
+
+Hệ thống lưu trữ dùng **MongoDB (`smartphone_analytics`, 8 collections)**. Xem chi tiết JSON Schema, bộ Compound Index theo ESR rule, hướng dẫn setup Docker/Compass & nạp dữ liệu tại **[docs/6-luu-tru/README.md](docs/6-luu-tru/README.md)** và báo cáo EDA + bộ truy vấn MongoDB cho Q1–Q6 tại **[docs/6-luu-tru/bao-cao-data-db-q1-q6.md](docs/6-luu-tru/bao-cao-data-db-q1-q6.md)**.
+
+```mermaid
+erDiagram
+    MODELS ||--o{ VIDEOS : "model_id -> video_model"
+    MODELS |o--o| MODELS : "model_id -> predecessor_id (Q4)"
+    MODELS ||--o{ ASPECT_MENTIONS : "model_id -> target_model / compare_with"
+    MODELS ||--o{ AGGREGATES : "model_id -> target_model"
+    MODELS ||--o{ ALERTS : "model_id -> target_model"
+    VIDEOS ||--o{ COMMENTS : "video_id"
+    VIDEOS ||--o{ AGGREGATES : "video_id (Cluster Bootstrap)"
+    COMMENTS ||--o{ ASPECT_MENTIONS : "comment_id"
+    COMMENTS ||--o{ GOLD_LABELS : "comment_id"
+```
+
+| Collection | Khóa chính | Vai trò & Lưu ý thiết kế |
+|---|---|---|
+| `models` | `model_id` | Danh mục máy, `launch_date`, `predecessor_id` (Q4), `rivals[]` (Q3), `aliases[]`. |
+| `videos` | `video_id` | Metadata video review/so sánh nguồn YouTube. |
+| `comments` | `comment_id` | Bình luận tầng 2 (bỏ `author_name`), kèm `text_hash`, `is_minigame` (tách khỏi `is_spam`), `q6_flags`, `is_suspected_coordinated` cho **Q6**. |
+| `aspect_mentions` | `mention_id` | Mệnh đề ABSA theo contract v3 (`target_model`, `aspect`, `sentiment`, `is_owner`, `compare_with`, `compare_winner`, `days_since_launch`) phục vụ **Q2 mẫu, Q3b, Q5, Q6**. |
+| `aggregates` | `agg_id` | **Chỉ lưu số đếm** (`n_pos`, `n_neg`, `n_neu`, `n_cmp`, `n_total`, `n_opinionated`), giữ `video_id` để Video-cluster Bootstrap cho **Q1, Q2, Q3a, Q4**. |
+| `alerts` | `alert_id` | Nhật ký cảnh báo spike tiêu cực bất thường. |
+| `gold_labels` | `clause_id + annotator` | Tập chuẩn người gán (`split: test` chỉ chứa `human`). |
+| `analysis_results` | `analysis_id` | Kết quả kiểm định CI 95% + hiệu chỉnh Holm cho Q1–Q5 (`business_questions.json`). |
 
 ## Đọc gì tiếp
 

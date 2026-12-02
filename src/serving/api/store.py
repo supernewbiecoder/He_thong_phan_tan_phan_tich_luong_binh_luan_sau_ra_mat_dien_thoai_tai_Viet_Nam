@@ -460,6 +460,154 @@ class DashboardStore:
             })
         return result
 
+    # ------------------------------------------------------------------ Q6: dấu hiệu phối hợp & độ nhạy
+
+    def seeding_q6(
+        self,
+        model: Optional[str] = None,
+        model_version: Optional[str] = None,
+        *,
+        min_text_len: int = 20,
+        min_dup_authors: int = 3,
+        min_cross_videos: int = 3,
+        burst_threshold: int = 15,
+    ) -> Dict[str, object]:
+        """Q6: Phát hiện 3 tín hiệu hành vi phối hợp (loại minigame & câu ngắn) và đo độ nhạy Net của máy X."""
+        scope, _analysis, _document = self._resolve(model, model_version)
+        target, version = scope["target"], scope["model_version"]
+
+        by_text_authors: Dict[str, set] = collections.defaultdict(set)
+        by_text_comments: Dict[str, List[str]] = collections.defaultdict(list)
+        by_text_sample: Dict[str, str] = {}
+        by_author_text_videos: Dict[Tuple[str, str], set] = collections.defaultdict(set)
+        by_author_text_comments: Dict[Tuple[str, str], List[str]] = collections.defaultdict(list)
+        by_burst_bucket: Dict[Tuple[str, str], List[str]] = collections.defaultdict(list)
+        pre_flagged: set = set()
+        total_scanned = 0
+        minigame_excluded = 0
+
+        cursor = self.db.comments.find(
+            {"model": target, "is_vietnamese": {"$ne": False}},
+            {
+                "_id": 0, "comment_id": 1, "video_id": 1, "author_hash": 1,
+                "text": 1, "text_clean": 1, "text_norm": 1, "text_hash": 1,
+                "published_at": 1, "is_minigame": 1, "is_suspected_coordinated": 1,
+            },
+        )
+        for doc in cursor:
+            if doc.get("is_minigame"):
+                minigame_excluded += 1
+                continue
+            total_scanned += 1
+            cid = doc.get("comment_id")
+            if not cid:
+                continue
+            if doc.get("is_suspected_coordinated"):
+                pre_flagged.add(cid)
+            author = doc.get("author_hash") or ""
+            vid = doc.get("video_id") or ""
+            raw_text = doc.get("text_norm") or doc.get("text_clean") or doc.get("text") or ""
+            norm_text = " ".join(str(raw_text).strip().lower().split())
+            text_key = doc.get("text_hash") or norm_text
+
+            if len(norm_text) >= min_text_len and text_key:
+                if author:
+                    by_text_authors[text_key].add(author)
+                    by_author_text_videos[(author, text_key)].add(vid)
+                    by_author_text_comments[(author, text_key)].append(cid)
+                by_text_comments[text_key].append(cid)
+                by_text_sample.setdefault(text_key, (doc.get("text_clean") or doc.get("text") or "")[:160])
+
+            pub = _parse_time(doc.get("published_at"))
+            if pub and vid:
+                bucket_min = (pub.minute // 5) * 5
+                bucket_key = pub.replace(minute=bucket_min, second=0, microsecond=0).isoformat()
+                by_burst_bucket[(vid, bucket_key)].append(cid)
+
+        dup_clusters = []
+        flagged_dup: set = set()
+        for tkey, authors in by_text_authors.items():
+            if len(authors) >= min_dup_authors:
+                cids = by_text_comments[tkey]
+                flagged_dup.update(cids)
+                dup_clusters.append({
+                    "text_hash": tkey[:16],
+                    "sample_text": by_text_sample.get(tkey, ""),
+                    "n_unique_authors": len(authors),
+                    "n_comments": len(cids),
+                })
+        dup_clusters.sort(key=lambda item: (-item["n_unique_authors"], -item["n_comments"]))
+
+        cross_video = []
+        flagged_cross: set = set()
+        for (author, tkey), vids in by_author_text_videos.items():
+            if len(vids) >= min_cross_videos:
+                cids = by_author_text_comments[(author, tkey)]
+                flagged_cross.update(cids)
+                cross_video.append({
+                    "author_hash": author[:12],
+                    "sample_text": by_text_sample.get(tkey, ""),
+                    "n_videos": len(vids),
+                    "n_comments": len(cids),
+                })
+        cross_video.sort(key=lambda item: (-item["n_videos"], -item["n_comments"]))
+
+        bursts = []
+        flagged_burst: set = set()
+        for (vid, bucket), cids in by_burst_bucket.items():
+            if len(cids) >= burst_threshold:
+                flagged_burst.update(cids)
+                bursts.append({"video_id": vid, "window_5m_utc": bucket, "n_comments": len(cids)})
+        bursts.sort(key=lambda item: -item["n_comments"])
+
+        flagged_all = pre_flagged | flagged_dup | flagged_cross | flagged_burst
+
+        with_counts = dict(ZERO)
+        without_counts = dict(ZERO)
+        for m in self.db.aspect_mentions.find(
+            self._mention_query(version, target_model=target),
+            {"_id": 0, "comment_id": 1, "sentiment": 1, "is_suspected_coordinated": 1},
+        ):
+            field = {POSITIVE: "n_pos", NEGATIVE: "n_neg", "so_sanh": "n_cmp"}.get(m.get("sentiment"), "n_neu")
+            with_counts[field] += 1
+            if not m.get("is_suspected_coordinated") and m.get("comment_id") not in flagged_all:
+                without_counts[field] += 1
+
+        with_summary = self._summary(with_counts)
+        without_summary = self._summary(without_counts)
+        net_shift = (
+            None
+            if with_summary["net"] is None or without_summary["net"] is None
+            else round(without_summary["net"] - with_summary["net"], 4)
+        )
+
+        return {
+            "scope": scope,
+            "note": "Chỉ phản ánh dấu hiệu hành vi phối hợp (đã loại bình luận minigame và câu ngắn); không quy kết hãng thuê bot.",
+            "summary": {
+                "n_comments_scanned": total_scanned,
+                "n_minigame_excluded": minigame_excluded,
+                "n_flagged_comments": len(flagged_all),
+                "flagged_pct": round(100.0 * len(flagged_all) / total_scanned, 2) if total_scanned else 0.0,
+                "by_signal": {
+                    "duplicate_text_multi_author": len(flagged_dup),
+                    "cross_video_same_author": len(flagged_cross),
+                    "burst_5m_window": len(flagged_burst),
+                    "pre_flagged_in_db": len(pre_flagged),
+                },
+            },
+            "signals": {
+                "duplicate_text_clusters": dup_clusters[:20],
+                "cross_video_authors": cross_video[:20],
+                "burst_windows": bursts[:20],
+            },
+            "sensitivity": {
+                "with_q6": with_summary,
+                "without_q6": without_summary,
+                "net_shift_when_removed": net_shift,
+            },
+        }
+
     # ------------------------------------------------------------------ Tab 3 và 4
 
     def _comment_stats(self) -> Dict[str, object]:
