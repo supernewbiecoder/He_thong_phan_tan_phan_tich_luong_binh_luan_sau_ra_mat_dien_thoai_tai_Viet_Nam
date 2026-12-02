@@ -1,10 +1,10 @@
 // Mục đích: Lấy số liệu từ API (/api/*) và vẽ 4 tab của dashboard. Không có số liệu nào nhúng sẵn trong file này.
-// Cập nhật lần cuối: 2026-11-17.
+// Cập nhật lần cuối: 2026-12-02.
 "use strict";
 
 const ROLE_COLOR = { X: "var(--series-1)", P: "var(--series-2)", R1: "var(--series-3)", R2: "var(--series-4)" };
 const ROLE_NAME = { X: "Máy X", P: "Đời trước", R1: "Đối thủ 1", R2: "Đối thủ 2" };
-const state = { meta: null, tab: "launch", model: null, version: null, heatMetric: "praise_pct", data: {} };
+const state = { meta: null, tab: "questions", model: null, version: null, heatMetric: "praise_pct", data: {} };
 
 // ---------------------------------------------------------------- tiện ích
 
@@ -23,6 +23,8 @@ const esc = (value) =>
 // Nội dung tooltip: các dòng nối bằng ký tự xuống dòng, hiển thị bằng textContent nên không cần tin dữ liệu.
 const tip = (...lines) => `data-tip="${esc(lines.filter(Boolean).join("\n"))}" tabindex="0"`;
 const $ = (selector) => document.querySelector(selector);
+// Nhãn trục biểu đồ: bỏ phần trong ngoặc ("Hiệu năng (gồm nóng máy)" -> "Hiệu năng") cho vừa cột; tên đầy đủ ở tooltip và bảng.
+const shortName = (name) => String(name ?? "").replace(/\s*\(.*\)\s*$/, "");
 
 async function api(path, params = {}) {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value));
@@ -138,7 +140,7 @@ function divergingBars(aspects) {
   aspects.forEach((a, i) => {
     const cy = i * rowH + rowH / 2, top = cy - 9;
     const opacity = a.low_data ? 0.35 : 1;
-    svg += `<text x="${labelW - 10}" y="${cy + 4}" text-anchor="end">${esc(a.name)}</text>`;
+    svg += `<text x="${labelW - 10}" y="${cy + 4}" text-anchor="end">${esc(shortName(a.name))}</text>`;
     if (a.criticism_pct != null) {
       const neg = (a.criticism_pct / 100) * half, pos = (a.praise_pct / 100) * half;
       // Khe 1px mỗi bên trục giữa: hai thanh không dính vào nhau.
@@ -211,7 +213,7 @@ function dumbbells(rows, predecessorTitle, targetTitle) {
   rows.forEach((row, i) => {
     const cy = i * rowH + rowH / 2, before = row.predecessor.criticism_pct, after = row.current.criticism_pct;
     const low = row.predecessor.low_data || row.current.low_data, opacity = low ? 0.4 : 1;
-    svg += `<text x="${labelW - 10}" y="${cy + 4}" text-anchor="end">${esc(row.name)}</text>`;
+    svg += `<text x="${labelW - 10}" y="${cy + 4}" text-anchor="end">${esc(shortName(row.name))}</text>`;
     if (before != null && after != null) svg += `<line x1="${x(before)}" x2="${x(after)}" y1="${cy}" y2="${cy}" stroke="var(--axis)" stroke-width="2" opacity="${opacity}"/>`;
     if (before != null) svg += `<circle cx="${x(before)}" cy="${cy}" r="5" fill="var(--surface)" stroke="var(--series-1)" stroke-width="2" opacity="${opacity}"/>`;
     if (after != null) svg += `<circle cx="${x(after)}" cy="${cy}" r="6" fill="var(--series-1)" stroke="var(--surface)" stroke-width="2" opacity="${opacity}"/>`;
@@ -311,7 +313,7 @@ function renderCompare(d) {
     }).join("")}
     <td>${conclusion(row.omnibus)}</td></tr>`).join("");
   const q3a = card("", "Q3a", `${target.title} so với đời trước và đối thủ, theo khía cạnh`, status,
-    `Mỗi ô là ${metricName} của một máy ở một khía cạnh, màu càng đậm giá trị càng lớn. Ô gạch chéo là ô có khen + chê &lt; ${state.meta.min_opinionated}. Cột cuối là kiểm định khác biệt giữa các máy.`,
+    `Mỗi ô là ${metricName} của một máy ở một khía cạnh, màu càng nổi so với nền thì giá trị càng lớn. Ô gạch chéo là ô có khen + chê &lt; ${state.meta.min_opinionated}. Cột cuối là kiểm định khác biệt giữa các máy.`,
     `<div class="toggle" role="group" aria-label="Chỉ số">
        <button type="button" data-metric="praise_pct" aria-pressed="${metric === "praise_pct"}">% khen</button>
        <button type="button" data-metric="criticism_pct" aria-pressed="${metric === "criticism_pct"}">% chê</button></div>
@@ -351,6 +353,78 @@ function renderCompare(d) {
   }
 }
 
+// ---------------------------------------------------------------- Tab "Trả lời câu hỏi"
+
+const FEASIBILITY_CLASS = { kha_thi: "good", co_dieu_kien: "illustrative", chua_kha_thi: "bad" };
+const TAB_NAME = { launch: "Theo dõi ra mắt", compare: "So sánh mẫu máy" };
+
+/** Dòng "dữ liệu đang có" của từng câu, viết bằng số đếm sống của máy X. */
+function questionData(q, d) {
+  const x = q.data, min = d.min_opinionated, title = (id) => (d.scope.models.find((m) => m.model_id === id) || {}).title || id;
+  switch (q.id) {
+    case "Q1": return `${fmtInt(x.weeks_enough)}/${fmtInt(x.weeks)} tuần có ít nhất ${min} lượt khen + chê (${x.weekly.map((w) => `T${w.week}: ${fmtInt(w.n_opinionated)}`).join(", ")}).`;
+    case "Q2": return `${fmtInt(x.aspects_enough)}/${fmtInt(x.aspects)} khía cạnh có ít nhất ${min} lượt khen + chê.`;
+    case "Q3a": return `${fmtInt(x.cells_enough)}/${fmtInt(x.cells)} ô máy × khía cạnh đủ dữ liệu. Đối thủ: ${x.peers.length ? x.peers.map((p) => `${esc(title(p.model_id))} (${fmtInt(p.n_opinionated)} lượt)`).join(", ") : "chưa khai báo"}.`;
+    case "Q3b": return `${fmtInt(x.n_comparison_mentions)} nhận xét so sánh trực tiếp có nhắc máy X.`;
+    case "Q4": return x.predecessor ? `Đời trước ${esc(title(x.predecessor))}: ${fmtInt(x.n_opinionated_predecessor)} lượt khen + chê trong 4 tuần đầu.` : "Chưa biết đời trước của máy này.";
+    case "Q5": return `${fmtInt(x.n_owner_negative)} lời chê do người đã dùng máy viết.`;
+    case "Q6": return `${fmtInt(x.n_comments)} bình luận dưới video của máy X để dò dấu hiệu phối hợp.`;
+    default: return "";
+  }
+}
+
+function questionAnalysis(a, sharedWith) {
+  if (sharedWith) return `<span class="chip">Tính chung một họ kiểm định Q3 với ${esc(sharedWith)}</span>`;
+  if (!a) return '<span class="chip">Công việc 12 chưa tính câu này</span>';
+  const planned = a.planned_tests || 0, done = a.estimable_tests || 0;
+  const bar = planned ? `<span class="meter" ${tip("Phép kiểm định làm được", `${fmtInt(done)} trên ${fmtInt(planned)} dự kiến`)}><span style="width:${(100 * done) / planned}%"></span></span>` : "";
+  return `<span class="chip">${esc(a.status_text)}</span> ${bar} ${fmtInt(done)}/${fmtInt(planned)} phép kiểm định làm được, ${fmtInt(a.significant_tests)} có ý nghĩa thống kê.
+    ${a.unavailable_reasons.length ? `<div class="card-note" style="margin:4px 0 0">Không làm được vì: ${a.unavailable_reasons.map(esc).join("; ")}.</div>` : ""}`;
+}
+
+function renderQuestions(d) {
+  const rows = d.questions.map((q) => `<tr>
+      <td><b>${esc(q.id)}</b></td><td>${esc(q.question)}</td>
+      <td><span class="chip ${FEASIBILITY_CLASS[q.feasibility] || ""}">${esc(q.feasibility_text)}</span></td>
+      <td>${questionData(q, d)}</td>
+      <td class="num">${q.analysis_shared_with ? `chung với ${esc(q.analysis_shared_with)}` : q.analysis ? `${fmtInt(q.analysis.estimable_tests)}/${fmtInt(q.analysis.planned_tests)}` : "–"}</td></tr>`).join("");
+  const summary = card("", "", "Dữ liệu trả lời từng câu hỏi thế nào", d.data_status,
+    `Mỗi dòng: câu hỏi có khả thi với đầu ra hiện có không, máy X đang có bao nhiêu dữ liệu, và Công việc 12 làm được bao nhiêu phép kiểm định. ${esc(d.note)}`,
+    `<div class="table-wrap"><table><thead><tr><th></th><th>Câu hỏi</th><th>Khả thi</th><th>Dữ liệu của máy X</th><th class="num">Kiểm định làm được</th></tr></thead><tbody>${rows}</tbody></table></div>`);
+  const cards = d.questions.map((q) => card("half", q.id, q.question, null, "",
+    `<p><span class="chip ${FEASIBILITY_CLASS[q.feasibility] || ""}">${esc(q.feasibility_text)}</span></p>
+     <dl class="facts">
+       <dt>Đo bằng</dt><dd>${esc(q.measure)}</dd>
+       <dt>Lấy từ</dt><dd><code>${esc(q.source)}</code></dd>
+       <dt>Dữ liệu của máy X</dt><dd>${questionData(q, d)}</dd>
+       <dt>Kiểm định</dt><dd>${q.id === "Q6" ? '<span id="q6-slot">Đang tải…</span>' : questionAnalysis(q.analysis, q.analysis_shared_with)}</dd>
+       <dt>Điều kiện</dt><dd>${esc(q.condition)}</dd>
+     </dl>
+     ${TAB_NAME[q.tab] && q.id !== "Q6" ? `<button type="button" class="link" data-go="${q.tab}">Xem biểu đồ ở tab “${TAB_NAME[q.tab]}” →</button>` : ""}`)).join("");
+  $("#tab-questions").innerHTML = summary + cards;
+  for (const button of document.querySelectorAll("#tab-questions [data-go]")) button.addEventListener("click", () => selectTab(button.dataset.go));
+  loadQ6(d.questions.find((q) => q.id === "Q6"));
+}
+
+/** Q6 nằm ở PR #2 (/api/q6). Chưa có endpoint thì ghi rõ, không vẽ gì. */
+async function loadQ6(q) {
+  const slot = () => $("#q6-slot");
+  if (!q || !q.data.endpoint_available) {
+    if (slot()) slot().innerHTML = '<span class="chip">Chờ endpoint <code>/api/q6</code> (PR #2 của Việt)</span>';
+    return;
+  }
+  try {
+    const r = await api("q6", { model: state.model, model_version: state.version });
+    const s = r.summary, w = r.sensitivity.with_q6, wo = r.sensitivity.without_q6;
+    if (!slot()) return;
+    slot().innerHTML = `<div class="tiles">${tile(fmtPct(s.flagged_pct, 2), "Bình luận có dấu hiệu phối hợp", `${fmtInt(s.n_flagged_comments)} / ${fmtInt(s.n_comments_scanned)}`)}
+        ${tile(fmtSigned(w.net), "Net khi giữ")}${tile(fmtSigned(wo.net), "Net khi bỏ")}${tile(fmtSigned(r.sensitivity.net_shift_when_removed, 2), "Net lệch")}</div>
+      <div class="card-note" style="margin:6px 0 0">Theo tín hiệu: trùng câu nhiều tác giả ${fmtInt(s.by_signal.duplicate_text_multi_author)}, một tác giả rải nhiều video ${fmtInt(s.by_signal.cross_video_same_author)}, dồn trong 5 phút ${fmtInt(s.by_signal.burst_5m_window)}. ${esc(r.note)}</div>`;
+  } catch (error) {
+    if (slot()) slot().innerHTML = `<span class="chip">Không tải được Q6: ${esc(error.message)}</span>`;
+  }
+}
+
 // ---------------------------------------------------------------- Tab 3 và 4
 
 const COLLECTION_NAME = { models: "Máy", videos: "Video", comments: "Bình luận", aspect_mentions: "Mention", aggregates: "Dòng aggregates", alerts: "Cảnh báo", gold_labels: "Nhãn vàng", analysis_results: "Kết quả phân tích" };
@@ -362,7 +436,7 @@ function renderSystem(d) {
   const collections = card("", "", "Dữ liệu đang có trong MongoDB", null, "Số bản ghi từng collection theo thiết kế dữ liệu của nhóm.",
     `<div class="tiles">${Object.entries(d.collections).map(([name, n]) => tile(fmtInt(n), COLLECTION_NAME[name] || name, name)).join("")}</div>`);
   const cleaning = card("half", "", "Tiền xử lý và lọc spam", null,
-    `Cờ spam trong DB hiện do bộ luật <code>rule-v0</code> gắn, và bộ luật này tính cả "không phải tiếng Việt" là spam. Đánh giá tạm thời ở Công việc 11 (nhãn chưa có người duyệt) cho thấy phần lớn bình luận bị luật gắn cờ không phải spam.`,
+    `Cờ spam và cờ tiếng Việt do luật tầng 2 (<code>src/processing/flags.py</code>) gắn. Đo bằng 533 bình luận người gán (Công việc 11, 02/12): luật spam đúng 14% khi gắn cờ, nhưng gần như mọi ca gắn nhầm là câu dự thi minigame không nói về điện thoại, nên bỏ chúng không mất lời khen chê nào; nhóm giữ luật.`,
     total ? `<div class="tiles">${tile(fmtInt(total), "Bình luận đã xử lý")}${tile(fmtInt(c.usable), "Đưa vào phân tích", share(c.usable))}${tile(fmtInt(c.spam), "Bị luật gắn cờ spam", share(c.spam))}${tile(fmtInt(c.not_vietnamese), "Bị coi là không phải tiếng Việt", share(c.not_vietnamese))}</div>
       <h3 style="margin-top:14px">Lý do gắn cờ (một bình luận có thể có nhiều lý do)</h3>
       ${horizontalBars(Object.entries(c.spam_reasons).map(([reason, n]) => ({ label: REASON_NAME[reason] || reason, value: n })), "bình luận")}`
@@ -394,8 +468,8 @@ function renderOverview(d) {
 
 // ---------------------------------------------------------------- điều phối
 
-const RENDER = { launch: renderLaunch, compare: renderCompare, system: renderSystem, overview: renderOverview };
-const SCOPED = new Set(["launch", "compare"]);
+const RENDER = { questions: renderQuestions, launch: renderLaunch, compare: renderCompare, system: renderSystem, overview: renderOverview };
+const SCOPED = new Set(["questions", "launch", "compare"]);
 
 function showBanner(status, scope) {
   const banner = $("#status-banner");
@@ -448,7 +522,7 @@ async function loadTab() {
 }
 
 function selectTab(tab) {
-  state.tab = RENDER[tab] ? tab : "launch";
+  state.tab = RENDER[tab] ? tab : "questions";
   for (const button of document.querySelectorAll(".tabs button")) button.setAttribute("aria-selected", String(button.dataset.tab === state.tab));
   for (const panel of document.querySelectorAll(".tab-panel")) panel.hidden = panel.id !== `tab-${state.tab}`;
   $("#filters").style.visibility = SCOPED.has(state.tab) ? "visible" : "hidden";
@@ -514,7 +588,7 @@ async function init() {
   $("#version-select").addEventListener("change", async (event) => { state.version = event.target.value; await refreshTargets(); selectTab(state.tab); });
   $("#model-select").addEventListener("change", (event) => { state.model = event.target.value; selectTab(state.tab); });
   for (const button of document.querySelectorAll(".tabs button")) button.addEventListener("click", () => selectTab(button.dataset.tab));
-  selectTab(hash.get("tab") || "launch");
+  selectTab(hash.get("tab") || "questions");
 }
 
 init();

@@ -17,7 +17,7 @@ Tài liệu (docs) có mục lục riêng ở [docs/README.md](../README.md), k�
 | 5. Phân tích | Đếm khen/chê, khoảng tin cậy, kiểm định Q1–Q5 | `src/analysis/` | `data/aspect_mentions.jsonl`, `data/aspect_mentions.comments.jsonl` | `data/aggregates/` | Chạy được; `config/analysis.yaml` còn là bộ máy cũ |
 
 | 6. Lưu trữ | MongoDB 8 collection, nạp đầu ra pipeline | `src/storage/` | đầu ra tầng 2, 4, 5; `config/pipeline.yaml` | MongoDB | Theo contract v3 (26/11) |
-| 7. Hiển thị | API chỉ đọc + dashboard 4 tab | `src/serving/` | MongoDB | trang web | Chạy được; số liệu minh họa cho tới khi có nhãn đã đo |
+| 7. Hiển thị | API chỉ đọc + dashboard 5 tab (tab đầu trả lời câu hỏi Q1–Q6) | `src/serving/` | MongoDB | trang web | Chạy được; số liệu minh họa cho tới khi có nhãn đã đo |
 
 **Cả chuỗi 2 → 4 → 5** chạy bằng `python -m src.run` (file `src/run.py`), mỗi ngày một lần; thêm `--den nap_db` để nạp MongoDB (tầng 6): [luồng xử lý mục 2](luong-xu-ly.md#2-giai-đoạn-1-theo-lô).
 
@@ -143,6 +143,7 @@ Hướng dẫn: [docs/7-hien-thi/huong-dan.md](../7-hien-thi/huong-dan.md). Ch�
 | `api/app.py` | Ứng dụng FastAPI: endpoint của 4 tab, đo độ trễ, phục vụ trang dashboard |
 | `api/store.py` | Đọc MongoDB, dựng dữ liệu từng tab, đối chiếu với kết quả Công việc 12 |
 | `api/metrics.py` | Công thức duy nhất cho % khen, % chê, Net |
+| `api/questions.py` | Mô tả cố định Q1–Q6 cho tab trả lời câu hỏi: đo bằng gì, nguồn, điều kiện, đánh giá khả thi (đề xuất) |
 | `api/settings.py` | Biến môi trường, tên khía cạnh (lấy từ `final_labels.py`), ngưỡng "ít dữ liệu" |
 | `dashboard/` | `index.html`, `app.js`, `styles.css`; không dùng thư viện ngoài |
 | `requirements.txt` | Thư viện cho API và test |

@@ -143,7 +143,7 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 | 10 | Máy được nhắc | ⚠️ | Luật mốc nhận tên máy (trưởng nhóm, 20/11) | Chưa đo, chưa nhận câu so sánh. Làm sau ABSA |
 | 11 | Spam | ✅ ⚠️ | Đo luật bằng 533 nhãn người mẫu A; mô hình học trên nhãn Gemini của video train (Nguyễn Lê Quân, 02/12). **Quyết giữ luật** (precision 14%, gắn nhầm gần như toàn minigame không nói về điện thoại; [đặc tả spam mục 6](../4-mo-hinh/dac-ta-spam.md#6-kết-quả-0212)) | Chưa so được mô hình với luật trên nhãn người (5 spam trong video test). Đề xuất cờ `is_minigame`. Đo lại khi có mẫu gộp |
 | 12 | Phân tích Q1–Q5 | ✅ ⚠️ | Đếm, khoảng tin cậy, kiểm định, có test (Hải Minh, 09/11; sửa 26/11) | Chỉ nhận đúng bộ 4 máy. Chờ quyết định 5 |
-| 13 | Dashboard | ✅ ⚠️ | API và dashboard 4 tab đọc MongoDB (Nguyễn Lê Quân, 17/11, sửa 26/11) | Số trên dashboard là số liệu minh họa |
+| 13 | Dashboard | ✅ ⚠️ | API và dashboard đọc MongoDB (Nguyễn Lê Quân, 17/11, sửa 26/11). Thêm tab trả lời câu hỏi Q1–Q6 với bảng khả thi (đề xuất, chờ Việt góp ý và trưởng nhóm duyệt); đã chạy trên v4 (02/12, [báo cáo mục 7](../7-hien-thi/bao-cao.md#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212)) | Số trên dashboard là số liệu minh họa. Khối Q6 chờ PR #2 |
 | 14 | Báo cáo | ⚠️ | Báo cáo tầng 2, báo cáo khám phá nhãn | Báo cáo tầng 2 còn thiếu số; chưa có báo cáo tổng |
 | 15 | Nguồn ngoài YouTube | ❌ | | |
 | — | Chuỗi chạy theo lô | ✅ ⚠️ | `python -m src.run` (trưởng nhóm, 20/11). Đã chạy tới bước suy luận trên v4 (01/12) | Bước phân tích và nạp DB chưa chạy trên v4: bộ máy trong `config/analysis.yaml` còn là bộ cũ (quyết định 5) |

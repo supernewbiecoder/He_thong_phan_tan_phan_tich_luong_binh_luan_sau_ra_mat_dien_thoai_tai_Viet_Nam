@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Mục đích: Dashboard 4 tab đọc số liệu từ API (/api/*), không còn nhúng số liệu tĩnh; cập nhật lần cuối: 2026-11-17. -->
+<!-- Mục đích: Dashboard đọc số liệu từ API (/api/*), không nhúng số liệu tĩnh: tab trả lời câu hỏi Q1–Q6 và 4 tab theo kế hoạch; cập nhật lần cuối: 2026-12-02. -->
 <html lang="vi">
 <head>
   <meta charset="utf-8">
@@ -26,7 +26,8 @@
     </div>
     <div id="status-banner" class="banner" hidden></div>
     <nav class="tabs" role="tablist" aria-label="Các tab">
-      <button role="tab" data-tab="launch" aria-selected="true">Theo dõi ra mắt</button>
+      <button role="tab" data-tab="questions" aria-selected="true">Trả lời câu hỏi</button>
+      <button role="tab" data-tab="launch" aria-selected="false">Theo dõi ra mắt</button>
       <button role="tab" data-tab="compare" aria-selected="false">So sánh mẫu máy</button>
       <button role="tab" data-tab="system" aria-selected="false">Sức khỏe hệ thống</button>
       <button role="tab" data-tab="overview" aria-selected="false">Tổng quan dữ liệu</button>
@@ -34,7 +35,8 @@
   </header>
 
   <main>
-    <section id="tab-launch" class="tab-panel" role="tabpanel"></section>
+    <section id="tab-questions" class="tab-panel" role="tabpanel"></section>
+    <section id="tab-launch" class="tab-panel" role="tabpanel" hidden></section>
     <section id="tab-compare" class="tab-panel" role="tabpanel" hidden></section>
     <section id="tab-system" class="tab-panel" role="tabpanel" hidden></section>
     <section id="tab-overview" class="tab-panel" role="tabpanel" hidden></section>

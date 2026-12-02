@@ -1,4 +1,4 @@
-/* Mục đích: Giao diện dashboard; màu theo vai trò, có bản sáng và tối. Cập nhật lần cuối: 2026-11-17. */
+/* Mục đích: Giao diện dashboard; màu theo vai trò, có bản sáng và tối. Cập nhật lần cuối: 2026-12-02. */
 :root {
   color-scheme: light;
   --page: #f9f9f7;
@@ -172,3 +172,16 @@ details.samples summary { cursor: pointer; color: var(--ink-2); font-size: 12px;
   max-width: 1280px; margin: 0 auto; padding: 12px 24px 28px; color: var(--muted); font-size: 12px;
   display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap;
 }
+
+/* Tab "Trả lời câu hỏi" */
+#tab-questions td .chip { white-space: nowrap; }
+.chip.good { border-color: var(--good); color: var(--good); }
+.chip.bad { border-color: var(--critical); color: var(--critical); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 8px 0 12px; }
+.facts dt { color: var(--muted); font-size: 12px; padding-top: 1px; }
+.facts dd { margin: 0; }
+.facts code { font-size: 12px; background: var(--neutral-mid); padding: 1px 5px; border-radius: 4px; }
+.meter { display: inline-block; width: 80px; height: 8px; border-radius: 4px; background: var(--neutral-mid); vertical-align: middle; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--series-1); border-radius: 4px; }
+button.link { background: none; border: 0; padding: 0; color: var(--series-1); cursor: pointer; font: inherit; }
+button.link:hover { text-decoration: underline; }
