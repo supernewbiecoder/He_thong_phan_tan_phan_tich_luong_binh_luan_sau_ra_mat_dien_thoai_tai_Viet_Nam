@@ -207,18 +207,109 @@ def test_merge_agreements_disagreements_and_adjudication(du_lieu, tmp_path, monk
     assert kq["luat_tieng_viet"]["quy_ve_ca_du_lieu"]["precision"] == 1.0
 
 
-def test_spam_model_refuses_to_train_without_enough_human_spam(tmp_path, monkeypatch):
+# ---------------------------------------------------------------- nhãn Gemini, mô hình spam (CV11, đặc tả 01/12)
+
+COT_GEMINI = ("stt", "comment_id", "video_id", "may_video", "la_reply", "binh_luan", "binh_luan_cha", "nguoi_gan",
+              "tieng_viet", "lien_quan", "noi_ve_thai_do", "muc_dich", "da_dung", "may_nhac", "ten_may", "chua_chac",
+              "ghi_chu")
+
+
+def ghi_gemini(p, dong):
+    import csv
+
+    with open(p, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COT_GEMINI)
+        w.writeheader()
+        for d in dong:
+            w.writerow({c: "" for c in COT_GEMINI} | d)
+
+
+def gemini_dong(i, spam=False, tv="co", video=None, **k):
+    return {"comment_id": f"c{i:04d}", "video_id": video or f"v{i % 40:02d}", "binh_luan": f"bình luận {i}",
+            "tieng_viet": tv, "lien_quan": "N" if spam else "D", "muc_dich": "qc" if spam else "dg"} | k
+
+
+def test_gemini_reader_takes_spam_and_language_and_skips_broken_rows(tmp_path):
+    from src.labeling.gemini_labels import doc_gemini, la_spam
+
+    assert la_spam("qc") and la_spam("dg, quang_cao") and la_spam("QC; tt")
+    assert not la_spam("dg, mg") and not la_spam("ma_la, dg") and not la_spam("")
+    p = tmp_path / "g.csv"
+    ghi_gemini(p, [gemini_dong(1, spam=True), gemini_dong(2, tv="k"), gemini_dong(3, tv="khong"),
+                   gemini_dong(4, binh_luan="  "), gemini_dong(5, noi_ve_thai_do="#ERROR!"), gemini_dong(6, tv="?"),
+                   gemini_dong(1), gemini_dong(7, video_id="")])
+    dong, bo = doc_gemini(p)
+    assert [(d["comment_id"], d["spam"], d["ngoai_ngu"]) for d in dong] == [
+        ("c0001", True, False), ("c0002", False, True), ("c0003", False, True)]
+    assert dict(bo) == {"binh_luan_rong": 1, "loi_cong_thuc_excel": 1, "tieng_viet_khong_hop_le": 1,
+                        "trung_comment_id": 1, "thieu_comment_id_hoac_video_id": 1}
+
+
+def test_rule_versus_gemini_counts_match_a_hand_example(tmp_path):
+    # 10 bình luận: Gemini gán spam 0..3; luật gắn 2..5 => tp 2, fp 2, fn 2 => P = R = 0,5
+    gemini = [{"comment_id": f"c{i}", "video_id": f"v{i % 3}", "spam": i < 4, "ngoai_ngu": i == 9} for i in range(10)]
+    luat = {f"c{i}": {"is_spam": 2 <= i < 6, "is_vietnamese": i not in (8, 9)} for i in range(10)}
+    luat.pop("c7")   # không có trong file tiền xử lý: bỏ
+    kq = UL.so_voi_gemini(gemini, luat, {"binh_luan_rong": 1})
+    assert kq["so_khop_tien_xu_ly"] == 9 and "KHÔNG phải nhãn người" in kq["LUU_Y"]
+    s = kq["luat_spam"]
+    assert (s["so_that"], s["so_luat_gan"], s["so_ca_hai"]) == (4, 4, 2)
+    assert s["precision"] == pytest.approx(0.5) and s["recall"] == pytest.approx(0.5)
+    assert set(s["vi_du_duyet_tay"]["luat_co_gemini_khong"]) == {"c4", "c5"}
+    assert set(s["vi_du_duyet_tay"]["gemini_co_luat_khong"]) == {"c0", "c1"}
+    v = kq["luat_tieng_viet"]
+    assert v["precision"] == pytest.approx(0.5) and v["recall"] == pytest.approx(1.0)
+
+
+def test_threshold_search_prefers_precision_and_respects_the_rule_gate():
+    from src.models.spam.train import nguong_tot
+
+    y = [1, 1, 0, 1, 0, 0]
+    diem = [0.9, 0.8, 0.7, 0.6, 0.2, 0.1]
+    assert nguong_tot(y, diem) == pytest.approx(0.8)            # P = 1, R = 2/3: F0,5 cao nhất
+    cong = [True, False, True, True, True, True]
+    assert nguong_tot(y, diem, cong=cong) == pytest.approx(0.9)  # 0,8 bị chặn: 0,9 (P 1, R 1/3) hơn 0,6 (P 2/3, R 2/3)
+
+
+def chuan_bi_train(tmp_path, monkeypatch, so_spam):
     from src.models.spam import train as TR
 
     monkeypatch.setattr(TR, "RA", tmp_path)
-    (tmp_path / "mau_a.jsonl").write_text(json.dumps({"stt": 1, "comment_id": "c1", "video_id": "v1", "tang": "A3",
-                                                      "N_h": 10, "is_spam": False, "is_vietnamese": True}) + "\n",
-                                          encoding="utf-8")
-    (tmp_path / "nhan_binh_luan.jsonl").write_text(json.dumps({"comment_id": "c1", "tieng_viet": True, "lien_quan": "D",
-                                                               "noi_ve": [], "muc_dich": ["dg"]}) + "\n",
-                                                   encoding="utf-8")
-    monkeypatch.setattr(TR, "doc_jsonl", lambda p: UL.doc_jsonl(tmp_path / p.name))
+    monkeypatch.setattr(TR, "MO_HINH", tmp_path / "artifacts" / "spam-ml.joblib")
+    monkeypatch.setattr(TR, "GOC", tmp_path)
+    monkeypatch.setattr(TR, "KET_QUA", tmp_path / "spam_ml_eval.json")
+    split = tmp_path / "split.json"
+    split.write_text(json.dumps({"test_video_ids": ["v00", "v01"]}), encoding="utf-8")
+    monkeypatch.setattr(TR, "SPLIT", split)
+    dong_g, dong_bl = [], []
+    for i in range(400):
+        spam = (i % 10 == 3) and i < so_spam * 10 + 3 if so_spam else False
+        chu = f"inbox zalo 09{i:08d} nhận quà miễn phí" if spam else f"máy này pin trâu camera đẹp lần {i}"
+        dong_g.append(gemini_dong(i, spam=spam))
+        dong_bl.append(binh_luan(i, spam=spam and i % 20 == 3, text=chu))
+    g = tmp_path / "g.csv"
+    ghi_gemini(g, dong_g)
     vao = tmp_path / "comments.jsonl"
-    vao.write_text(json.dumps(binh_luan(1) | {"comment_id": "c1"}) + "\n", encoding="utf-8")
+    vao.write_text("".join(json.dumps(d, ensure_ascii=False) + "\n" for d in dong_bl), encoding="utf-8")
+    return TR, g, vao
+
+
+def test_spam_model_refuses_to_train_without_enough_gemini_spam(tmp_path, monkeypatch):
+    TR, g, vao = chuan_bi_train(tmp_path, monkeypatch, so_spam=5)
     with pytest.raises(SystemExit, match="Chưa huấn luyện"):
-        TR.chay(vao)
+        TR.chay(g, vao)
+
+
+def test_spam_model_learns_on_train_videos_only_and_waits_for_human_labels(tmp_path, monkeypatch):
+    TR, g, vao = chuan_bi_train(tmp_path, monkeypatch, so_spam=39)
+    kq = TR.chay(g, vao)
+    # video v00, v01 là video test: 2/40 video, 20 trên 400 dòng bị bỏ, không học
+    assert kq["nguon_nhan_hoc"]["dong_bo_qua"]["thuoc_video_test"] == 20
+    assert kq["so_train"] == 380 and kq["so_spam_gemini_train"] == sum(
+        1 for i in range(400) if i % 10 == 3 and i < 393 and i % 40 not in (0, 1))
+    assert set(kq["chon_mo_hinh_cv"]) == set(TR.build_candidates())
+    assert "minh họa" in kq["cv_so_voi_gemini"]["LUU_Y"]
+    assert kq["cv_so_voi_gemini"]["ml"]["recall"] > 0.5        # spam giả rất dễ nhận
+    assert kq["cham_nhan_nguoi_video_test"]["trang_thai"] == "chua_co_nhan_nguoi"
+    assert (tmp_path / "artifacts" / "spam-ml.joblib").exists()
+    assert json.loads((tmp_path / "spam_ml_eval.json").read_text(encoding="utf-8"))["mo_hinh_chon"] == kq["mo_hinh_chon"]

@@ -1,6 +1,6 @@
 # Bản đồ code: file nào để làm gì
 
-> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì, khi nào phải sửa; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì, khi nào phải sửa; cập nhật lần cuối: 2026-12-02.
 
 **Đọc theo thứ tự này:** mục 1 để thấy dữ liệu đi qua những thư mục nào; mục 2 để tra một file cụ thể; mục 4 khi cần sửa một thứ mà không biết sửa ở đâu.
 
@@ -85,7 +85,7 @@ Chạy từ `src/ingest/` bằng `python -m crawler.main <lệnh>`. Hướng d�
 | `owner_defect.py` | Luật mốc `is_owner` (chiều 5) cho Q5 | Không thấy dấu hiệu thì `null`. Luật loại lỗi đã bỏ (bộ loại lỗi chưa chốt) |
 | `split.py` | Công việc 7: chia video thành train và test. Trong mỗi nhóm video cùng máy, xếp theo số bình luận rồi cứ 5 video lấy 1 vào test (seed cố định). Ghi `data/labels/split.json`; kết quả khác file đã có thì không tự ghi đè | Đọc file thô v4, chỉ dùng `video_id`, `model`. [Đặc tả](../4-mo-hinh/dac-ta.md) mục 5 |
 | `external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA (nhãn theo đoạn) về bộ nhãn chốt; tạo trang duyệt nhãn `FEATURES`. Đọc dataset đặt cạnh repo, ghi `data/external/normalized/` | `FEATURES` chưa chốt |
-| `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam so với luật `flags.py` trên nhãn người của mẫu A; chọn bằng cross-validation trên video train, chấm một lần trên video test; ghi `data/labels/spam_ml_eval.json`, model ở `artifacts/spam/` | Dừng nếu dưới 20 bình luận spam có nhãn người trong video train. [Đặc tả](../4-mo-hinh/dac-ta-spam.md) đổi 30/11: học trên nhãn LLM, chấm trên mẫu gộp; code chờ sửa |
+| `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam học trên nhãn Gemini của video train (`--gemini`), chọn bằng cross-validation chia nhóm theo video, chấm một lần trên nhãn người mẫu A thuộc video test; ghi `data/labels/spam_ml_eval.json`, model ở `artifacts/spam/` | Dừng nếu dưới 20 bình luận spam Gemini trong video train; dưới 20 spam người trong video test thì không so với luật. Khi có mẫu gộp thì đổi file nhãn người ([đặc tả](../4-mo-hinh/dac-ta-spam.md) mục 2) |
 
 Mô hình khía cạnh (Công việc 8) và toàn bộ phần cảm xúc dùng nhãn LLM (Công việc 9) đã gỡ khỏi `main` 26/11, còn ở nhánh `xhquan/cong-viec-8` và `kien/cong-viec-9`.
 
@@ -108,6 +108,7 @@ Các file khám phá nhãn viết ở nhánh khám phá nhãn (22–26/11), lu�
 | `check_sheet.py` | `kiem`: kiểm phiếu theo luật tự kiểm của hướng dẫn gán mục 10. `gop`: gộp phiếu thành `nhan_binh_luan.jsonl`, ghi ca lệch vào `so_phan_xu.csv`, tính đồng thuận |
 | `full_sheets.py` | Chia toàn bộ bình luận có chữ cho 11 người theo video (video lớn giao trước cho người ít việc nhất), xuất mỗi người một phiếu Excel cùng cột với phiếu chính thức vào `data/labels/phieu_toan_bo/`, kèm `chia_viec.json` ([đặc tả gán nhãn mục 10.1](../3-gan-nhan/dac-ta.md#101-phiếu-toàn-bộ-dữ-liệu)) |
 | `estimate.py` | Từ nhãn mẫu A: tỷ lệ spam, ngoại ngữ, từng loại liên quan kèm khoảng tin cậy; precision, recall của luật spam và luật tiếng Việt (Công việc 11). Công thức dùng được cho mẫu gộp; còn phải đổi file vào |
+| `gemini_labels.py` | Đọc file nhãn Gemini dạng phiếu, lấy nhãn spam (`quang_cao`) và không phải tiếng Việt, bỏ dòng lỗi (Công việc 11). `estimate.py --gemini` so luật với Gemini (số liệu minh họa) |
 | `weighted_metrics.py` | Precision, recall có trọng số tầng, bootstrap phân tầng theo video, cận recall, McNemar, kappa |
 
 ### `src/analysis/`: tầng 5, aggregates và Q1–Q5
