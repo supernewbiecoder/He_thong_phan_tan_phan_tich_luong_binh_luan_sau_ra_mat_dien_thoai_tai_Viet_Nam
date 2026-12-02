@@ -1,4 +1,4 @@
-"""Mục đích: Đọc MongoDB và dựng dữ liệu cho từng tab của dashboard (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Đọc MongoDB và dựng dữ liệu cho từng tab của dashboard (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-12-03.
 
 Nguồn theo docs/0-chung/thiet-ke-du-lieu.md (contract aspect-mention v3):
   aggregates        số đếm khen/chê/không đánh giá/so sánh -> Q1, Q2, Q3a, Q4
@@ -465,6 +465,9 @@ class DashboardStore:
 
     def questions(self, model: Optional[str] = None, model_version: Optional[str] = None) -> Dict[str, object]:
         """Mỗi câu Q1–Q6: đo bằng gì, có bao nhiêu dữ liệu cho máy X, Công việc 12 làm được bao nhiêu kiểm định."""
+        return self._cached(f"questions|{model}|{model_version}", lambda: self._questions(model, model_version))
+
+    def _questions(self, model: Optional[str], model_version: Optional[str]) -> Dict[str, object]:
         scope, analysis, status, by_model, by_week, by_cell = self._context(model, model_version)
         target, version, minimum = scope["target"], scope["model_version"], self.settings.min_opinionated
         opinionated = lambda counts: int(counts.get("n_pos", 0)) + int(counts.get("n_neg", 0))
@@ -472,6 +475,8 @@ class DashboardStore:
         weekly = [{"week": w, "n_opinionated": opinionated(by_week.get((target, w), zero))} for w in self._weeks()]
         aspects = {a: opinionated(by_cell.get((target, a), zero)) for a in ASPECTS}
         peers = [card for card in scope["models"] if card["role"] != "X"]
+        # Q3b đếm bằng đúng hàm của tab So sánh: chỉ cặp X với đời trước, đối thủ trong phạm vi, có bên thắng hay hòa.
+        duels = self._head_to_head(target, [card["model_id"] for card in peers], version, [])
         mentions = self.db.aspect_mentions
         data = {
             "Q1": {"weeks_enough": sum(w["n_opinionated"] >= minimum for w in weekly), "weeks": len(weekly),
@@ -483,16 +488,16 @@ class DashboardStore:
                     "cells_enough": sum(opinionated(by_cell.get((c["model_id"], a), zero)) >= minimum
                                         for c in scope["models"] if c["role"] != "P" for a in ASPECTS),
                     "cells": len(ASPECTS) * sum(c["role"] != "P" for c in scope["models"])},
-            "Q3b": {"n_comparison_mentions": mentions.count_documents(self._mention_query(
-                version, **{"$or": [{"target_model": target, "compare_with": {"$ne": None}},
-                                    {"compare_with": target}]}))},
+            "Q3b": {"n_comparison_mentions": sum(r["n_x_win"] + r["n_x_loss"] + r["n_tie"] for r in duels),
+                    "n_decisive": sum(r["n_decisive"] for r in duels)},
             "Q4": {"predecessor": scope["predecessor"],
                    "n_opinionated_predecessor": opinionated(by_model.get((scope["predecessor"],), zero))
                    if scope["predecessor"] else 0},
             "Q5": {"n_owner_negative": mentions.count_documents(self._mention_query(
                 version, target_model=target, is_owner=True, sentiment=NEGATIVE))},
-            "Q6": {"n_comments": self.db.comments.count_documents({"model": target}),
-                   "endpoint_available": hasattr(self, "seeding_q6")},
+            # Cùng bộ lọc với /api/q6 (PR #2): bỏ bình luận không phải tiếng Việt và bình luận minigame.
+            "Q6": {"n_comments": self.db.comments.count_documents(
+                {"model": target, "is_vietnamese": {"$ne": False}, "is_minigame": {"$ne": True}})},
         }
         answers = (analysis or {}).get("answers") or {}
         items = []

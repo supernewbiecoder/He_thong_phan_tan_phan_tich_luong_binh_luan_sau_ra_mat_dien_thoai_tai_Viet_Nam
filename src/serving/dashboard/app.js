@@ -365,7 +365,7 @@ function questionData(q, d) {
     case "Q1": return `${fmtInt(x.weeks_enough)}/${fmtInt(x.weeks)} tuần có ít nhất ${min} lượt khen + chê (${x.weekly.map((w) => `T${w.week}: ${fmtInt(w.n_opinionated)}`).join(", ")}).`;
     case "Q2": return `${fmtInt(x.aspects_enough)}/${fmtInt(x.aspects)} khía cạnh có ít nhất ${min} lượt khen + chê.`;
     case "Q3a": return `${fmtInt(x.cells_enough)}/${fmtInt(x.cells)} ô máy × khía cạnh đủ dữ liệu. Đối thủ: ${x.peers.length ? x.peers.map((p) => `${esc(title(p.model_id))} (${fmtInt(p.n_opinionated)} lượt)`).join(", ") : "chưa khai báo"}.`;
-    case "Q3b": return `${fmtInt(x.n_comparison_mentions)} nhận xét so sánh trực tiếp có nhắc máy X.`;
+    case "Q3b": return `${fmtInt(x.n_comparison_mentions)} nhận xét so sánh trực tiếp giữa X và đời trước, đối thủ (${fmtInt(x.n_decisive)} có bên thắng), đếm giống tab “So sánh mẫu máy”.`;
     case "Q4": return x.predecessor ? `Đời trước ${esc(title(x.predecessor))}: ${fmtInt(x.n_opinionated_predecessor)} lượt khen + chê trong 4 tuần đầu.` : "Chưa biết đời trước của máy này.";
     case "Q5": return `${fmtInt(x.n_owner_negative)} lời chê do người đã dùng máy viết.`;
     case "Q6": return `${fmtInt(x.n_comments)} bình luận dưới video của máy X để dò dấu hiệu phối hợp.`;
@@ -403,26 +403,30 @@ function renderQuestions(d) {
      ${TAB_NAME[q.tab] && q.id !== "Q6" ? `<button type="button" class="link" data-go="${q.tab}">Xem biểu đồ ở tab “${TAB_NAME[q.tab]}” →</button>` : ""}`)).join("");
   $("#tab-questions").innerHTML = summary + cards;
   for (const button of document.querySelectorAll("#tab-questions [data-go]")) button.addEventListener("click", () => selectTab(button.dataset.go));
-  loadQ6(d.questions.find((q) => q.id === "Q6"));
+  loadQ6();
 }
 
-/** Q6 nằm ở PR #2 (/api/q6). Chưa có endpoint thì ghi rõ, không vẽ gì. */
-async function loadQ6(q) {
+/** Q6 nằm ở PR #2 (/api/q6). API trả 404 (chưa có endpoint) thì ghi rõ, không vẽ gì.
+ *  Kết quả lưu theo máy và phiên bản; người dùng đã đổi tab, máy hay phiên bản trong lúc chờ thì bỏ kết quả cũ. */
+async function loadQ6() {
   const slot = () => $("#q6-slot");
-  if (!q || !q.data.endpoint_available) {
-    if (slot()) slot().innerHTML = '<span class="chip">Chờ endpoint <code>/api/q6</code> (PR #2 của Việt)</span>';
+  const model = state.model, version = state.version, key = `q6|${model}|${version}`;
+  const stale = () => state.tab !== "questions" || state.model !== model || state.version !== version || !slot();
+  try {
+    if (!state.data[key]) state.data[key] = await api("q6", { model, model_version: version });
+  } catch (error) {
+    if (stale()) return;
+    // Route chưa có thì API trả 404 với detail là chính đường dẫn; 404 vì không có dữ liệu cho máy thì detail khác.
+    slot().innerHTML = error.status === 404 && error.message === "/api/q6"
+      ? '<span class="chip">Chờ endpoint <code>/api/q6</code> (PR #2 của Việt)</span>'
+      : `<span class="chip">Không tải được Q6: ${esc(error.message)}</span>`;
     return;
   }
-  try {
-    const r = await api("q6", { model: state.model, model_version: state.version });
-    const s = r.summary, w = r.sensitivity.with_q6, wo = r.sensitivity.without_q6;
-    if (!slot()) return;
-    slot().innerHTML = `<div class="tiles">${tile(fmtPct(s.flagged_pct, 2), "Bình luận có dấu hiệu phối hợp", `${fmtInt(s.n_flagged_comments)} / ${fmtInt(s.n_comments_scanned)}`)}
+  if (stale()) return;
+  const r = state.data[key], s = r.summary, w = r.sensitivity.with_q6, wo = r.sensitivity.without_q6;
+  slot().innerHTML = `<div class="tiles">${tile(fmtPct(s.flagged_pct, 2), "Bình luận có dấu hiệu phối hợp", `${fmtInt(s.n_flagged_comments)} / ${fmtInt(s.n_comments_scanned)}`)}
         ${tile(fmtSigned(w.net), "Net khi giữ")}${tile(fmtSigned(wo.net), "Net khi bỏ")}${tile(fmtSigned(r.sensitivity.net_shift_when_removed, 2), "Net lệch")}</div>
       <div class="card-note" style="margin:6px 0 0">Theo tín hiệu: trùng câu nhiều tác giả ${fmtInt(s.by_signal.duplicate_text_multi_author)}, một tác giả rải nhiều video ${fmtInt(s.by_signal.cross_video_same_author)}, dồn trong 5 phút ${fmtInt(s.by_signal.burst_5m_window)}. ${esc(r.note)}</div>`;
-  } catch (error) {
-    if (slot()) slot().innerHTML = `<span class="chip">Không tải được Q6: ${esc(error.message)}</span>`;
-  }
 }
 
 // ---------------------------------------------------------------- Tab 3 và 4

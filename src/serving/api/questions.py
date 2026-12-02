@@ -42,7 +42,7 @@ QUESTIONS = [
      "source": "aggregates, analysis_results", "tab": "compare",
      "analysis_key": "Q4", "feasibility": CO_DIEU_KIEN,
      "condition": "Cần biết đời trước (predecessor_id trong danh mục máy) và đời trước phải đủ dữ liệu trong 4 "
-                  "tuần đầu. Với bộ s23u/s22u hiện tại chưa phép kiểm định nào làm được."},
+                  "tuần đầu."},
     {"id": "Q5", "question": "Lỗi gì cần sửa, sửa cái nào trước?",
      "measure": "Số lời chê do người đã dùng máy viết, theo khía cạnh; so nửa đầu với nửa sau cửa sổ",
      "source": "aspect_mentions (is_owner, sentiment), analysis_results", "tab": "launch",
