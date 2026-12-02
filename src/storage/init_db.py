@@ -148,7 +148,6 @@ SCHEMA_VALIDATORS: Dict[str, Dict[str, Any]] = {
                 "sentiment": {"bsonType": "string", "enum": SENTIMENTS},
                 "confidence": {"bsonType": ["double", "null"]},
                 "is_owner": {"bsonType": ["bool", "null"]},
-                "is_suspected_coordinated": {"bsonType": ["bool", "null"]},
                 "purposes": {"bsonType": ["array", "null"], "items": {"enum": list(PURPOSES)}},
                 "model_mention": {"enum": [None] + list(MODEL_MENTION)},
                 "target_model_source": {"bsonType": ["string", "null"]},

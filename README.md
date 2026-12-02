@@ -85,8 +85,8 @@ erDiagram
 |---|---|---|
 | `models` | `model_id` | Danh mục máy, `launch_date`, `predecessor_id` (Q4), `rivals[]` (Q3), `aliases[]`. |
 | `videos` | `video_id` | Metadata video review/so sánh nguồn YouTube. |
-| `comments` | `comment_id` | Bình luận tầng 2 (bỏ `author_name`), kèm `text_hash`, `is_minigame` (tách khỏi `is_spam`), `q6_flags`, `is_suspected_coordinated` cho **Q6**. |
-| `aspect_mentions` | `mention_id` | Mệnh đề ABSA theo contract v3 (`target_model`, `aspect`, `sentiment`, `is_owner`, `compare_with`, `compare_winner`, `days_since_launch`) phục vụ **Q2 mẫu, Q3b, Q5, Q6**. |
+| `comments` | `comment_id` | Bình luận tầng 2 (bỏ `author_name`), kèm `text_hash` (tự tính khi nạp) và các trường dự phòng `is_minigame`, `q6_flags`, `is_suspected_coordinated` cho **Q6** *(hiện chưa có bước nào tự động tính 3 cờ này; `load_db` mặc định `is_minigame=false`)*. |
+| `aspect_mentions` | `mention_id` | Mệnh đề ABSA **đúng contract v3** (`target_model`, `aspect`, `sentiment`, `is_owner`, `compare_with`, `compare_winner`, `days_since_launch`) phục vụ **Q2 mẫu, Q3b, Q5, Q6** (lọc theo `comment_id`). |
 | `aggregates` | `agg_id` | **Chỉ lưu số đếm** (`n_pos`, `n_neg`, `n_neu`, `n_cmp`, `n_total`, `n_opinionated`), giữ `video_id` để Video-cluster Bootstrap cho **Q1, Q2, Q3a, Q4**. |
 | `alerts` | `alert_id` | Nhật ký cảnh báo spike tiêu cực bất thường. |
 | `gold_labels` | `clause_id + annotator` | Tập chuẩn người gán (`split: test` chỉ chứa `human`). |

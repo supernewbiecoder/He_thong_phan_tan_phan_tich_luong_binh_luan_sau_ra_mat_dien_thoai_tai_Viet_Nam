@@ -142,11 +142,10 @@ erDiagram
   - Raw + Tiền xử lý: `comment_id`, `video_id`, `parent_id`, `model`, `source`, `text`, `text_clean`, `text_norm`, `like_count`, `published_at`, `is_spam`, `spam_reasons[]`, `is_vietnamese`, `clauses[]`, `pipeline_version`, `processed_at`.
   - **Trường bổ sung cho Q6 & Minigame:**
     - `author_hash`: SHA-256 ẩn danh (tuyệt đối không lưu `author_name`).
-    - `is_minigame` (`bool`): **Tách riêng khỏi `is_spam`** (EDA: 79.3% URL là link FB minigame; nếu không tách, Q6 sẽ bắt nhầm người chơi minigame thành bot).
-    - `text_hash` (`string`): SHA-256 của `text_norm` đã chuẩn hóa khoảng trắng (tự tính trong `load_db.py`).
-    - `author_channel_created_at` (`string|null`): Ngày tạo kênh nếu crawler có lấy.
-    - `q6_flags` (`string[]`): `["dup_text", "burst", "cross_video", "new_account"]`.
-    - `is_suspected_coordinated` (`bool`): `true` nếu dính ≥ 1 tín hiệu Q6.
+    - `text_hash` (`string`): SHA-256 của `text_norm` đã chuẩn hóa khoảng trắng (**tự tính trong `load_db.py`**).
+    - `is_minigame` (`bool`): **Trường dự phòng tách khỏi `is_spam`** — *lưu ý: hiện chưa có luật nào ở tầng 2 tự tính trường này (`load_db.py` chỉ `setdefault("is_minigame", False)`).* Khi tầng 2 bổ sung luật minigame, Q6 sẽ tự động bỏ qua các bình luận `is_minigame=true`.
+    - `author_channel_created_at` (`string|null`): Ngày tạo kênh nếu crawler có lấy (hiện chưa có dữ liệu).
+    - `q6_flags` (`string[]`) & `is_suspected_coordinated` (`bool`): **Trường dự phòng schema — hiện chưa có bước nào trong pipeline tự ghi 2 trường này.** Endpoint `/api/q6` hiện tính trực tiếp 3 tín hiệu từ `comments` và lọc `aspect_mentions` theo `comment_id`.
 - **Indexes:**
   - `{ comment_id: 1 }` (unique)
   - `{ model: 1, published_at: 1 }`
@@ -155,10 +154,10 @@ erDiagram
   - `{ author_hash: 1, published_at: 1 }` (Q6 cross-video & hành vi tác giả)
   - `{ is_minigame: 1, is_spam: 1 }` (lọc nhiễu)
 
-#### 4. `aspect_mentions` (Hạt nhân ABSA — Contract v3, lộ trình v4)
-- **Khóa chính hiện tại (v3):** `mention_id = "<comment_id>#<clause_idx>#<aspect>"` (unique).
-- **Cảnh báo thiết kế cho bản v4:** EDA tập train ghi nhận **995 ca đa thái độ** trên cùng 1 khía cạnh (`cam+-`, `pin+-`) và **28.5%** câu nhắc ≥ 2 máy cùng lúc. Ở v4 cần nâng khóa `mention_id` thành `<model_version>#<comment_id>#<clause_idx>#<target_model>#<aspect>#<sentiment>` để không bị đụng khóa và lưu song song được nhiều `model_version`.
-- **Trường chính:** `mention_id`, `comment_id`, `parent_id`, `clause_idx`, `clause_text`, `source`, `video_id`, `video_model`, `target_model` (luôn dùng `target_model`, KHÔNG dùng `video_model` cho Q1–Q5 vì 74% câu nhắc máy khác video), `author_hash`, `author_is_creator`, `aspect` (14 nhãn: 11 khía cạnh + `may_chung`, `hang_nguoi_dung`, `khac`), `sentiment` (`tich_cuc`, `tieu_cuc`, `so_sanh`, `khong_danh_gia`), `confidence`, `is_owner`, `purposes[]`, `model_mention`, `target_model_source`, `defect_type` (`null` ở v3), `compare_with`, `compare_winner` (`target`/`other`/`tie`), `published_at`, `days_since_launch`, `is_suspected_coordinated`, `label_source`, `model_version`, `schema_version`.
+#### 4. `aspect_mentions` (Hạt nhân ABSA — Đúng Contract v3)
+- **Khóa chính hiện tại (v3):** `mention_id = "<comment_id>#<clause_idx>#<aspect>"` (unique). Giữ nguyên **100% đúng `contracts/aspect-mention.schema.json` (v3, `additionalProperties: false`)**, không thêm trường ngoài contract.
+- **Đề xuất tách riêng cho tương lai (v4 — chưa áp dụng trong PR này, chờ trưởng nhóm quyết định):** EDA tập train ghi nhận **995 ca đa thái độ** (`cam+-`, `pin+-`) và **28.5%** câu nhắc ≥ 2 máy cùng lúc; nếu nâng cấp contract v4 có thể cân nhắc mở rộng khóa `mention_id`.
+- **Trường chính:** `mention_id`, `comment_id`, `parent_id`, `clause_idx`, `clause_text`, `source`, `video_id`, `video_model`, `target_model` (luôn dùng `target_model`, KHÔNG dùng `video_model` cho Q1–Q5 vì 74% câu nhắc máy khác video), `author_hash`, `author_is_creator`, `aspect` (14 nhãn: 11 khía cạnh + `may_chung`, `hang_nguoi_dung`, `khac`), `sentiment` (`tich_cuc`, `tieu_cuc`, `so_sanh`, `khong_danh_gia`), `confidence`, `is_owner`, `purposes[]`, `model_mention`, `target_model_source`, `defect_type` (`null` ở v3), `compare_with`, `compare_winner` (`target`/`other`/`tie`), `published_at`, `days_since_launch`, `label_source`, `model_version`, `schema_version`.
 - **Compound Indexes (đặt `model_version` đứng đầu theo ESR rule):**
   - `{ mention_id: 1 }` (unique)
   - `{ model_version: 1, target_model: 1, aspect: 1, days_since_launch: 1 }` (Q2 mẫu trích dẫn)
@@ -191,6 +190,6 @@ erDiagram
 | **Q3b** (So sánh trực tiếp) | `aspect_mentions` | `GET /api/compare` | Lọc `$or` cả 2 chiều `(target=X, compare_with=R)` và `(target=R, compare_with=X)`, đảo chiều `compare_winner` khi viết từ phía `R`. |
 | **Q4** (Đời trước P → X) | `models` + `aggregates` | `GET /api/compare` | Tra `models.predecessor_id`; so `% chê = n_neg / n_opinionated * 100` giữa `P` và `X`. |
 | **Q5** (Lỗi từ người đã dùng) | `aspect_mentions` | `GET /api/launch` | Lọc `is_owner: true`, `sentiment: "tieu_cuc"`, chia tuần 1–2 vs 3–4 để phân hạng `P1 / P2 / P3`. |
-| **Q6** (Seeding & Độ nhạy) | `comments` + `aspect_mentions` | `GET /api/q6` | **Bắt buộc loại `is_minigame: true` và câu `< 20` ký tự**; gom 3 tín hiệu (trùng `text_hash` ≥ 3 tác giả, 1 tác giả dán ≥ 3 video, burst ≥ 15 cmt/5 phút) và so sánh Net Sentiment `with_q6` vs `without_q6`. |
+| **Q6** (Seeding & Độ nhạy) | `comments` + `aspect_mentions` | `GET /api/q6` | Loại câu `< 20` ký tự và bỏ qua `is_minigame: true` *(nếu đã được gán ở tầng 2 — hiện chưa có luật tự tính)*; gom 3 tín hiệu (trùng `text_hash` ≥ 3 tác giả, 1 tác giả dán ≥ 3 video, burst ≥ 15 cmt/5 phút), lọc `aspect_mentions` theo `comment_id` để đo độ nhạy `with_q6` vs `without_q6`. Cần duyệt tay các cụm bị gắn cờ để tách minigame khỏi seeding. |
 
 *(Chi tiết toàn bộ MongoDB Aggregation Pipelines chạy trực tiếp trong `mongosh` / Compass và báo cáo EDA dữ liệu xem tại [`bao-cao-data-db-q1-q6.md`](bao-cao-data-db-q1-q6.md)).*

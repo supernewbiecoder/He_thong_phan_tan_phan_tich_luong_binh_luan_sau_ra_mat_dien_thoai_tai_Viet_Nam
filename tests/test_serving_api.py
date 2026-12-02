@@ -672,3 +672,77 @@ def test_frontend_never_inserts_non_numeric_values_as_numbers():
     for helper in ("fmtInt", "fmtNum", "fmtPct", "fmtSigned"):
         definition = script[script.index(f"const {helper} ="):].split(";")[0]
         assert "isNumber(value)" in definition, helper
+
+
+def test_q6_detects_three_signals_excludes_short_and_minigame_and_measures_sensitivity(seeded):
+    # 1) 3 tác giả khác nhau đăng cùng một câu dài >= 20 ký tự -> bị gắn cờ duplicate_text_multi_author
+    dup_text = "may x1 chup anh dep lam luon nen mua ngay"
+    dup_comments = [
+        {"comment_id": f"q6_dup_{i}", "video_id": "v1", "model": "x1", "author_hash": f"{i}" * 64,
+         "text": dup_text, "text_norm": dup_text, "published_at": f"2023-02-05T08:0{i}:00Z",
+         "is_vietnamese": True, "is_minigame": False}
+        for i in range(1, 4)
+    ]
+
+    # 2) 1 tác giả dán cùng một câu dài lên 3 video khác nhau -> bị gắn cờ cross_video_same_author
+    cross_text = "xem review con x1 nay thay pin rat trau va man hinh dep"
+    cross_comments = [
+        {"comment_id": f"q6_cross_{i}", "video_id": f"v_cross_{i}", "model": "x1", "author_hash": "c" * 64,
+         "text": cross_text, "text_norm": cross_text, "published_at": f"2023-02-06T09:0{i}:00Z",
+         "is_vietnamese": True, "is_minigame": False}
+        for i in range(1, 4)
+    ]
+
+    # 3) Một khung 5 phút có 15 bình luận khác nhau trên cùng 1 video -> bị gắn cờ burst_5m_window
+    burst_comments = [
+        {"comment_id": f"q6_burst_{i}", "video_id": "v_burst", "model": "x1", "author_hash": f"{i:064x}",
+         "text": f"binh luan rieng le thu {i} ve dien thoai x1 trong khung gio",
+         "text_norm": f"binh luan rieng le thu {i} ve dien thoai x1 trong khung gio",
+         "published_at": f"2023-02-07T10:0{i // 5}:{(i % 5) * 10:02d}Z",
+         "is_vietnamese": True, "is_minigame": False}
+        for i in range(15)
+    ]
+
+    # 4) Câu ngắn (< 20 ký tự) lặp bởi 3 tác giả -> KHÔNG bị tính vào duplicate_text_multi_author
+    short_comments = [
+        {"comment_id": f"q6_short_{i}", "video_id": "v_short", "model": "x1", "author_hash": f"s{i}" * 32,
+         "text": "dep qua ban oi", "text_norm": "dep qua ban oi",
+         "published_at": f"2023-02-08T11:0{i}:00Z", "is_vietnamese": True, "is_minigame": False}
+        for i in range(1, 4)
+    ]
+
+    # 5) Bình luận minigame (is_minigame=True) lặp bởi 3 tác giả -> KHÔNG bị quét, đếm vào n_minigame_excluded
+    mg_text = "so may man 123 link facebook du minigame tang dien thoai"
+    minigame_comments = [
+        {"comment_id": f"q6_mg_{i}", "video_id": "v_mg", "model": "x1", "author_hash": f"m{i}" * 32,
+         "text": mg_text, "text_norm": mg_text, "published_at": f"2023-02-09T12:0{i}:00Z",
+         "is_vietnamese": True, "is_minigame": True}
+        for i in range(1, 4)
+    ]
+
+    seeded.comments.delete_many({})
+    seeded.comments.insert_many(dup_comments + cross_comments + burst_comments + short_comments + minigame_comments)
+
+    # Thêm mention tích cực tương ứng với 3 bình luận dup bị gắn cờ để kiểm tra độ nhạy Net
+    seeded.aspect_mentions.insert_many([
+        mention(f"q6_dup_{i}", "x1", "camera", "pos", 3) for i in range(1, 4)
+    ])
+
+    data = get(seeded, "q6", model="x1", model_version=VERSION)
+    summary = data["summary"]
+    assert summary["n_minigame_excluded"] == 3
+    assert summary["n_comments_scanned"] == 3 + 3 + 15 + 3
+    assert summary["by_signal"]["duplicate_text_multi_author"] == 3
+    assert summary["by_signal"]["cross_video_same_author"] == 3
+    assert summary["by_signal"]["burst_5m_window"] == 15
+    assert summary["n_flagged_comments"] == 21
+    assert len(data["signals"]["duplicate_text_clusters"]) == 1
+    assert len(data["signals"]["cross_video_authors"]) == 1
+    assert len(data["signals"]["burst_windows"]) == 1
+
+    # Khi bỏ 3 mention tích cực từ cụm dup, Net của x1 phải giảm xuống rõ rệt
+    sens = data["sensitivity"]
+    assert sens["with_q6"]["n_pos"] == sens["without_q6"]["n_pos"] + 3
+    assert sens["with_q6"]["n_neg"] == sens["without_q6"]["n_neg"]
+    assert sens["net_shift_when_removed"] < 0
+    assert "đã loại minigame" not in data["note"].lower()
