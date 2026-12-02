@@ -57,6 +57,7 @@ Tên khía cạnh lấy từ `src/labeling/final_labels.py`, không chép tay. Q
 - **Số liệu minh họa.** Trang hiện băng "SỐ LIỆU MINH HỌA" và gắn chip lên từng biểu đồ khi có bất kỳ điều nào sau: nhãn có nguồn `rule` hoặc `llm` (luật mốc `rule-v1.1` hiện là `rule`); có mention không ghi nguồn nhãn, hoặc không có mention nào; chưa có kết quả kiểm định; kết quả kiểm định không khớp số đếm trong DB; Công việc 12 nêu lý do chặn công bố; dữ liệu là fixture. Băng luôn liệt kê đúng các lý do đó.
 - **Kiểm định không tính ở đây.** Khoảng tin cậy, p-value và câu kết luận lấy nguyên từ kết quả Công việc 12, và chỉ gắn vào khi số đếm khớp với DB.
 - **Kết luận.** Không có ý nghĩa thống kê thì ghi "Chưa đủ bằng chứng", không ghi "bằng nhau".
+- **Giao diện sáng, tối.** Nút ở góc phải đổi lần lượt Tự động (theo máy), Sáng, Tối; lựa chọn lưu trong trình duyệt (`localStorage`).
 - **Không bịa số.** Chưa có luồng Kafka/Spark thì tab hệ thống ghi rõ là chưa triển khai, không hiện thông lượng hay consumer lag giả.
 
 ## 4. File

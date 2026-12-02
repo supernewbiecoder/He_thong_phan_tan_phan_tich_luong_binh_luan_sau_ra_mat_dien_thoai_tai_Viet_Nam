@@ -23,8 +23,9 @@
   --critical: #d03b3b;
   --good: #006300;
 }
+/* Giao diện tối: theo máy khi chọn "Tự động" (không có data-theme), hoặc ép bằng data-theme="dark". */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --page: #0d0d0d;
     --surface: #1a1a19;
@@ -48,6 +49,30 @@
     --critical: #e66767;
     --good: #0ca30c;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --praise: #3987e5;
+  --criticism: #e66767;
+  --neutral-mid: #383835;
+  --warn-bg: #3a2c05;
+  --warn-ink: #f5dd9a;
+  --warn-border: #c98500;
+  --seq-1: #0d366b; --seq-2: #184f95; --seq-3: #256abf; --seq-4: #3987e5; --seq-5: #6da7ec; --seq-6: #b7d3f6;
+  --critical: #e66767;
+  --good: #0ca30c;
 }
 
 * { box-sizing: border-box; }
@@ -148,9 +173,13 @@ tr.dim td { color: var(--muted); }
 .heat td.s1, .heat td.s2, .heat td.s3 { color: #0b0b0b; }
 .heat td.s4, .heat td.s5, .heat td.s6 { color: #ffffff; }
 @media (prefers-color-scheme: dark) {
-  .heat td.s1, .heat td.s2, .heat td.s3, .heat td.s4 { color: #ffffff; }
-  .heat td.s5, .heat td.s6 { color: #0b0b0b; }
+  :root:not([data-theme="light"]) .heat td.s1, :root:not([data-theme="light"]) .heat td.s2,
+  :root:not([data-theme="light"]) .heat td.s3, :root:not([data-theme="light"]) .heat td.s4 { color: #ffffff; }
+  :root:not([data-theme="light"]) .heat td.s5, :root:not([data-theme="light"]) .heat td.s6 { color: #0b0b0b; }
 }
+:root[data-theme="dark"] .heat td.s1, :root[data-theme="dark"] .heat td.s2,
+:root[data-theme="dark"] .heat td.s3, :root[data-theme="dark"] .heat td.s4 { color: #ffffff; }
+:root[data-theme="dark"] .heat td.s5, :root[data-theme="dark"] .heat td.s6 { color: #0b0b0b; }
 .heat td.cell small { display: block; font-size: 11px; opacity: 0.85; }
 
 details.samples { margin-top: 4px; }
@@ -185,3 +214,8 @@ details.samples summary { cursor: pointer; color: var(--ink-2); font-size: 12px;
 .meter > span { display: block; height: 100%; background: var(--series-1); border-radius: 4px; }
 button.link { background: none; border: 0; padding: 0; color: var(--series-1); cursor: pointer; font: inherit; }
 button.link:hover { text-decoration: underline; }
+
+/* Nút đổi giao diện */
+.theme-toggle { align-self: flex-end; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+  border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.theme-toggle:hover { border-color: var(--axis); }

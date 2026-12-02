@@ -542,7 +542,26 @@ async function refreshTargets() {
   fillSelect($("#model-select"), meta.targets.map((target) => ({ value: target.model_id, label: `${target.title} (${fmtInt(target.n_total)} mention)` })), state.model);
 }
 
+// ---------------------------------------------------------------- giao diện sáng / tối
+
+const THEMES = ["auto", "light", "dark"];
+const THEME_NAME = { auto: "Tự động", light: "Sáng", dark: "Tối" };
+
+function applyTheme(theme) {
+  if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  try { theme === "auto" ? localStorage.removeItem("theme") : localStorage.setItem("theme", theme); } catch (error) { /* trình duyệt chặn lưu: vẫn đổi được trong phiên */ }
+  $("#theme-toggle").textContent = `Giao diện: ${THEME_NAME[theme]}`;
+}
+
+function setupThemeToggle() {
+  const current = () => document.documentElement.dataset.theme || "auto";
+  applyTheme(current());
+  $("#theme-toggle").addEventListener("click", () => applyTheme(THEMES[(THEMES.indexOf(current()) + 1) % THEMES.length]));
+}
+
 async function init() {
+  setupThemeToggle();
   const tooltip = $("#tooltip");
   const showTip = (target, x, y) => {
     tooltip.replaceChildren(...target.dataset.tip.split("\n").map((line, i) => {

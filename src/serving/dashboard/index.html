@@ -7,6 +7,7 @@
   <title>Bình luận sau ra mắt điện thoại</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
+  <script>try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 </head>
 <body>
   <header class="page-head">
@@ -23,6 +24,7 @@
           <select id="version-select" name="model_version"></select>
         </label>
       </form>
+      <button type="button" id="theme-toggle" class="theme-toggle" title="Đổi giao diện sáng / tối">Giao diện: Tự động</button>
     </div>
     <div id="status-banner" class="banner" hidden></div>
     <nav class="tabs" role="tablist" aria-label="Các tab">
