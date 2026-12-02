@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-> Mục đích: Danh sách tài liệu của dự án, đọc gì trước, tài liệu nào đang dùng và tài liệu nào chỉ là hồ sơ, kèm quy tắc đặt tên; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Danh sách tài liệu của dự án, đọc gì trước, tài liệu nào đang dùng và tài liệu nào chỉ là hồ sơ, kèm quy tắc đặt tên; cập nhật lần cuối: 2026-12-02.
 
 Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử lý, gán nhãn, mô hình, phân tích, lưu trữ, hiển thị. Mỗi bước có một thư mục, đánh số theo thứ tự đó, và ứng với một thư mục code trong `src/`. Thư mục `0-chung/` chứa những gì cả nhóm cùng dùng.
 
@@ -36,7 +36,9 @@ Riêng `ho-so/` chứa tài liệu của những việc đã xong. Đọc chúng
 
 **`4-mo-hinh/`: mô hình** (code: `src/models/`)
 - [dac-ta.md](4-mo-hinh/dac-ta.md): mô hình ABSA, dữ liệu huấn luyện, chia tập, cách chấm.
-- [dac-ta-suy-luan.md](4-mo-hinh/dac-ta-suy-luan.md): bước biến bình luận thành bảng `aspect_mentions`, luật từ khóa tạm thời `rule-v1.1`.
+- [huong-dan.md](4-mo-hinh/huong-dan.md): lệnh làm sạch nhãn LLM, huấn luyện TF-IDF + LR và BERT, chấm điểm và chạy suy luận.
+- [bao-cao-absa.md](4-mo-hinh/bao-cao-absa.md): kết quả huấn luyện và so sánh chi tiết `rule-v1.1`, `tfidf-lr`, `visobert`, `phobert` cùng phân tích lỗi.
+- [dac-ta-suy-luan.md](4-mo-hinh/dac-ta-suy-luan.md): bước biến bình luận thành bảng `aspect_mentions`, luật từ khóa tạm thời `rule-v1.1` và tích hợp mô hình.
 - [dac-ta-spam.md](4-mo-hinh/dac-ta-spam.md): đo luật lọc spam, so với mô hình học máy.
 
 **`5-phan-tich/`: trả lời Q1–Q5** (code: `src/analysis/`)

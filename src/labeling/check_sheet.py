@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu A và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-12-01.
+"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu A và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-12-02.
 
 Chạy từ gốc repo:
     python -m src.labeling.check_sheet kiem data/labels/phieu/mau_a_n01.xlsx   # in lỗi từng dòng, không ghi gì
@@ -34,6 +34,12 @@ KHONG_RO = "?"
 _MAY = r"([a-z0-9_]+|\?)"
 PHAN_TAT = re.compile(r"^([a-z_]+)\s*([-+=0]+)\s*(?:@\s*" + _MAY + r"\s*(?:([>~])\s*" + _MAY + r")?)?$")
 PHAN_DAY = re.compile(r"^([a-z_]+)\s*:\s*([a-z_+]+)\s*(?:@\s*" + _MAY + r"\s*(?:([>~])\s*" + _MAY + r")?)?$")
+TEN_HANG = frozenset({
+    "iphone", "ip", "samsung", "ss", "sam", "galaxy", "xiaomi", "redmi", "poco", "oppo", "vivo",
+    "huawei", "honor", "pixel", "google", "googlepixel", "sony", "xperia", "htc", "oneplus", "realme",
+    "vsmart", "vinsmart", "bphone", "nokia", "apple", "motorola", "asus", "rog", "nothing", "tecno",
+    "infinix", "meizu", "lg", "blackberry", "lumia",
+})
 
 
 class LoiPhieu(ValueError):
@@ -42,6 +48,28 @@ class LoiPhieu(ValueError):
 
 def tach(o: str) -> list[str]:
     return [x.strip() for x in re.split(r"[;,]", o or "") if x.strip()]
+
+
+_KHOANG_TRANG = re.compile(r"\s+")
+
+
+def _gon_phan_may(x: str) -> str:
+    dau, sep, sau = x.partition("@")
+    return f"{dau.rstrip()}@{_KHOANG_TRANG.sub('', sau)}" if sep else x
+
+
+def chuan_hoa_may(d: dict) -> dict:
+    """Bỏ khoảng trắng thừa bên trong mã máy ở ten_may và sau ký hiệu '@' ở noi_ve_thai_do."""
+    return {
+        **d,
+        "ten_may": "; ".join(_KHOANG_TRANG.sub("", m) for m in tach(d.get("ten_may"))),
+        "noi_ve_thai_do": ", ".join(_gon_phan_may(x) for x in tach(d.get("noi_ve_thai_do"))),
+    }
+
+
+def bo_phan_may(o: str) -> str:
+    """Bỏ hậu tố '@...' ở từng mục của noi_ve_thai_do."""
+    return ", ".join(x.partition("@")[0].strip() for x in tach(o))
 
 
 def _mot(o: str, tat: dict, day: tuple, cot: str) -> str:
@@ -54,19 +82,48 @@ def _mot(o: str, tat: dict, day: tuple, cot: str) -> str:
     raise LoiPhieu(f"{cot}: '{o}' không phải nhãn hợp lệ")
 
 
-def doc_phan(o: str, ten_may: list[str]) -> list[dict]:
+def _gop_khong_may(phan: list[dict]) -> list[dict]:
+    """Khi bỏ phần máy, gộp các mục trùng nhãn chiều 2 về một mục duy nhất, giữ thứ tự xuất hiện."""
+    theo_kc: dict[str, list[str]] = {}
+    for p in phan:
+        ds = theo_kc.setdefault(p["aspect"], [])
+        for t in p["thai_do"]:
+            if t not in ds:
+                ds.append(t)
+    return [{"aspect": kc, "thai_do": ds, "may": None, "so_voi": None, "ben_hon": None} for kc, ds in theo_kc.items()]
+
+
+def doc_phan(o: str, ten_may: list[str], bo_qua_may: bool = False) -> list[dict]:
     """Cột noi_ve_thai_do -> [{aspect, thai_do: [...], may, so_voi, ben_hon}]."""
     ra = []
     for x in tach(o):
-        m = PHAN_TAT.match(x.lower())
-        if m:
+        xl = x.lower()
+        m = PHAN_TAT.match(xl)
+        la_tat = bool(m)
+        if not m:
+            m = PHAN_DAY.match(xl)
+        if not m and bo_qua_may and "@" in xl:
+            truoc, _, sau = xl.partition("@")
+            m2 = PHAN_TAT.match(truoc.strip())
+            la_tat = bool(m2)
+            if not m2:
+                m2 = PHAN_DAY.match(truoc.strip())
+            if m2:
+                phan2 = FL.ABBR_DIM2.get(m2[1], m2[1]) if la_tat else m2[1]
+                td2 = [FL.ABBR_ATTITUDE[c] for c in dict.fromkeys(m2[2])] if la_tat else [
+                    FL.ABBR_ATTITUDE.get(t, t) for t in m2[2].split("+") if t
+                ]
+                dau_ss = next((c for c in (">", "~") if c in sau), None)
+                if phan2 in FL.DIM2_LABELS and td2 and all(t in FL.ATTITUDES for t in td2) and dau_ss and "so_sanh" not in td2:
+                    raise LoiPhieu(f"noi_ve_thai_do: '{x}' có '{dau_ss}' nhưng thái độ không phải so sánh (=)")
+                m = m2
+        if not m:
+            raise LoiPhieu(f"noi_ve_thai_do: không đọc được '{x}' "
+                           "(ví dụ đúng: cam+-, pin-@ip15prm, pin=@s24u>ip15prm, pm+@?)")
+        if la_tat:
             phan = FL.ABBR_DIM2.get(m[1], m[1])
             thai_do = [FL.ABBR_ATTITUDE[c] for c in dict.fromkeys(m[2])]
         else:
-            m = PHAN_DAY.match(x.lower())
-            if not m:
-                raise LoiPhieu(f"noi_ve_thai_do: không đọc được '{x}' "
-                               "(ví dụ đúng: cam+-, pin-@ip15prm, pin=@s24u>ip15prm, pm+@?)")
             phan = m[1]
             thai_do = [FL.ABBR_ATTITUDE.get(t, t) for t in m[2].split("+") if t]
         if phan not in FL.DIM2_LABELS:
@@ -74,27 +131,30 @@ def doc_phan(o: str, ten_may: list[str]) -> list[dict]:
         if any(t not in FL.ATTITUDES for t in thai_do) or not thai_do:
             raise LoiPhieu(f"noi_ve_thai_do: '{x}' thiếu hay sai ký hiệu thái độ (+ - = 0)")
         may, dau, khac = m[3], m[4], m[5]
-        for ma in (may, khac):
-            if ma and ma != KHONG_RO and ma not in ten_may:
-                raise LoiPhieu(f"noi_ve_thai_do: máy '@{ma}' phải có trong ten_may")
-        if may == KHONG_RO and khac == KHONG_RO:
-            raise LoiPhieu(f"noi_ve_thai_do: '{x}' có cả hai bên so sánh là '?'; ít nhất một bên phải là máy được gọi tên")
         if dau and "so_sanh" not in thai_do:
             raise LoiPhieu(f"noi_ve_thai_do: '{x}' có '{dau}' nhưng thái độ không phải so sánh (=)")
-        ra.append({"aspect": phan, "thai_do": thai_do, "may": may,
-                   "so_voi": khac, "ben_hon": None if not dau else ("ngang" if dau == "~" else may)})
-    return ra
+        if not bo_qua_may:
+            for ma in (may, khac):
+                if ma and ma != KHONG_RO and ma not in ten_may:
+                    raise LoiPhieu(f"noi_ve_thai_do: máy '@{ma}' phải có trong ten_may")
+            if may == KHONG_RO and khac == KHONG_RO:
+                raise LoiPhieu(f"noi_ve_thai_do: '{x}' có cả hai bên so sánh là '?'; ít nhất một bên phải là máy được gọi tên")
+            ra.append({"aspect": phan, "thai_do": thai_do, "may": may,
+                       "so_voi": khac, "ben_hon": None if not dau else ("ngang" if dau == "~" else may)})
+        else:
+            ra.append({"aspect": phan, "thai_do": thai_do, "may": None, "so_voi": None, "ben_hon": None})
+    return _gop_khong_may(ra) if bo_qua_may else ra
 
 
-def doc_dong(d: dict, danh_muc: set[str]) -> tuple[dict, list[str]]:
+def doc_dong(d: dict, danh_muc: set[str], bo_qua_may: bool = False) -> tuple[dict, list[str]]:
     """Một dòng phiếu đã điền -> (nhãn chuẩn hóa, cảnh báo). Sai luật thì ném LoiPhieu."""
     canh_bao = []
     tv = (d.get("tieng_viet") or "").strip().lower()
     if tv not in FL.ABBR_VIETNAMESE:
         raise LoiPhieu("tieng_viet: phải là 'co' hoặc 'khong'")
     lq = _mot(d.get("lien_quan"), FL.ABBR_RELEVANCE, FL.RELEVANCE, "lien_quan")
-    ten_may = [x.lower() for x in tach(d.get("ten_may"))]
-    phan = doc_phan(d.get("noi_ve_thai_do"), ten_may)
+    ten_may = [] if bo_qua_may else [x.lower() for x in tach(d.get("ten_may"))]
+    phan = doc_phan(d.get("noi_ve_thai_do"), ten_may, bo_qua_may=bo_qua_may)
     md = [_mot(x, FL.ABBR_PURPOSE, FL.PURPOSES, "muc_dich") for x in tach(d.get("muc_dich"))]
     dd = _mot(d.get("da_dung"), FL.ABBR_OWNER, FL.OWNER, "da_dung")
     mn = _mot(d.get("may_nhac"), FL.ABBR_MODEL_MENTION, FL.MODEL_MENTION, "may_nhac")
@@ -102,16 +162,17 @@ def doc_dong(d: dict, danh_muc: set[str]) -> tuple[dict, list[str]]:
         raise LoiPhieu("lien_quan là D thì phải có noi_ve_thai_do; khác D thì để trống noi_ve_thai_do")
     if not md:
         raise LoiPhieu("muc_dich không được trống")
-    if (mn == "goi_ten_may") != bool(ten_may):
-        raise LoiPhieu("may_nhac là t thì phải ghi ten_may; khác t thì để trống ten_may")
-    if len(ten_may) >= 2 and any(p["may"] is None for p in phan):
-        raise LoiPhieu("gọi tên từ hai máy: mỗi phần ở noi_ve_thai_do phải ghi @mã máy, "
-                       "hoặc @? nếu phần đó không thuộc máy nào được gọi tên (hãng, hệ điều hành, 'con này')")
-    if len(ten_may) < 2 and any(KHONG_RO in (p["may"], p["so_voi"]) for p in phan):
-        raise LoiPhieu("@? chỉ dùng khi gọi tên từ hai máy (ten_may có từ hai mã); gọi tên một máy hay không máy nào "
-                       "thì không ghi @")
-    canh_bao += [f"ten_may '{m}' không có trong danh mục (được, nếu máy ngoài danh mục)" for m in ten_may
-                 if m not in danh_muc]
+    if not bo_qua_may:
+        if (mn == "goi_ten_may") != bool(ten_may):
+            raise LoiPhieu("may_nhac là t thì phải ghi ten_may; khác t thì để trống ten_may")
+        if len(ten_may) >= 2 and any(p["may"] is None for p in phan):
+            raise LoiPhieu("gọi tên từ hai máy: mỗi phần ở noi_ve_thai_do phải ghi @mã máy, "
+                           "hoặc @? nếu phần đó không thuộc máy nào được gọi tên (hãng, hệ điều hành, 'con này')")
+        if len(ten_may) < 2 and any(KHONG_RO in (p["may"], p["so_voi"]) for p in phan):
+            raise LoiPhieu("@? chỉ dùng khi gọi tên từ hai máy (ten_may có từ hai mã); gọi tên một máy hay không máy nào "
+                           "thì không ghi @")
+        canh_bao += [f"ten_may '{m}' không có trong danh mục (được, nếu máy ngoài danh mục)" for m in ten_may
+                     if m not in danh_muc]
     if "bao_loi" in md and dd != "co":
         canh_bao.append("có bao_loi mà da_dung không phải c: xem lại")
     chua_chac = sorted({CHIEU_SO[c] for c in re.findall(r"[1-6]", d.get("chua_chac") or "")})

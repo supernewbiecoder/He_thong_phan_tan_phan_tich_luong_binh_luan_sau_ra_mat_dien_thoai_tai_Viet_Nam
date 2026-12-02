@@ -1,6 +1,6 @@
 # Kế hoạch dự án
 
-> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-12-02.
 
 Đây là chỗ duy nhất ghi tiến độ của dự án. Trưởng nhóm cập nhật mục 1–3 mỗi tuần. Ai mở PR thì sửa dòng công việc của mình ở mục 4 trong cùng PR đó. Luật chi tiết của từng phần không nằm ở đây, mà ở đặc tả của phần đó ([mục lục tài liệu](../README.md)).
 
@@ -137,9 +137,9 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 | 4 | Contract dữ liệu | ✅ | `aspect-mention` v3, `comment-event` v3 | `author_name` (quyết định 3) |
 | 5 | Dữ liệu ngoài | ⚠️ | Chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (phudatdam, 09/11; sửa 26/11) | Ưu tiên thấp, chỉ để thử nghiệm |
 | 6 | Tiền xử lý | ✅ ⚠️ | Đủ bước, có test, đặc tả, báo cáo (trưởng nhóm, 16–20/11). Đã chạy trên v4 ngày 01/12, file chung SHA-256 `ecdb9cdb…3efe` | File chưa đưa lên kho chung; báo cáo còn ô chờ notebook; 8 quyết định ở đặc tả tầng 2 mục 7 |
-| 7 | Khung đánh giá | ⚠️ | Chia video: `src/models/split.py` + test; `data/labels/split.json` trên v4 (01/12): 940 video, 94.753 bình luận ở phần test | Chưa có `evaluate.py` |
-| 8 | Mô hình khía cạnh | ❌ | Bản cũ đã gỡ khỏi `main`; nhánh `xhquan/cong-viec-8` theo bộ nhãn cũ, không merge | Làm lại, chung một mô hình ABSA với CV9 |
-| 9 | Mô hình cảm xúc | ❌ | Bản cũ đã gỡ; nhánh `kien/cong-viec-9` không merge | Như CV8 |
+| 7 | Khung đánh giá | ✅ ⚠️ | Chia video: `src/models/split.py` + test; `data/labels/split.json` trên v4 (01/12): 940 video, 94.753 bình luận ở phần test. Đã có `src/models/evaluate.py` (`eval-1.0`) + test (Nguyễn Xuân Hồng Quân, 02/12) | Chờ tập test người gán để chấm chính thức |
+| 8 | Mô hình khía cạnh | ⚠️ | Đã dựng và huấn luyện chung mô hình ABSA đa đầu ra với CV9 (`src/models/absa/`, `tfidf-lr`, `visobert`, `phobert` đặt cạnh `rule-v1.1` trên 133.804 nhãn LLM sạch; Nguyễn Xuân Hồng Quân, 02/12; [báo cáo](../4-mo-hinh/bao-cao-absa.md)) | Chờ tập test người gán để chấm và chốt `MODEL_VERSION` mặc định |
+| 9 | Mô hình cảm xúc | ⚠️ | Chung mô hình ABSA đa đầu ra 56 đầu ra `(khía cạnh × thái độ)` với CV8 (Nguyễn Xuân Hồng Quân, 02/12) | Như CV8 |
 | 10 | Máy được nhắc | ⚠️ | Luật mốc nhận tên máy (trưởng nhóm, 20/11) | Chưa đo, chưa nhận câu so sánh. Làm sau ABSA |
 | 11 | Spam | ⚠️ | Luật lọc, code đo luật và so với mô hình (Nguyễn Lê Quân, 26/11) | Code còn đọc nhãn mẫu A cũ, phải sửa theo đặc tả 30/11 |
 | 12 | Phân tích Q1–Q5 | ✅ ⚠️ | Đếm, khoảng tin cậy, kiểm định, có test (Hải Minh, 09/11; sửa 26/11) | Chỉ nhận đúng bộ 4 máy. Chờ quyết định 5 |

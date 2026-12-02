@@ -1,6 +1,6 @@
 # Đặc tả gán nhãn
 
-> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-12-02.
 
 Muốn dạy máy nhận ra khía cạnh và khen chê, phải có nhiều bình luận đã gắn nhãn để nó học. Muốn biết nó học có đúng không, phải có thêm một bộ bình luận đã biết đáp án để chấm. Hai việc này cần hai loại nhãn khác nhau, và tài liệu này quy định cả hai. Định nghĩa từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); cách gán một bình luận cụ thể nằm ở [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md).
 
@@ -31,7 +31,7 @@ Kế hoạch cũ (20/11) có hai mẫu người gán: mẫu A lấy từ dữ li
 
 Không để nhãn Gemini trong `data/labels/phieu/`, và không ghi mã người gán (`n01`…`n11`) vào cột `nguoi_gan`. Lệnh gộp phiếu coi mọi phiếu trong thư mục đó là của người, nên nhãn Gemini đặt nhầm chỗ sẽ thành "nhãn người" và lọt vào đáp án.
 
-**Kiểm trước khi dùng.** Đếm có bao nhiêu dòng đọc được, bao nhiêu dòng lỗi và lỗi loại gì, rồi ghi vào hồ sơ. Có một loại lỗi vẫn dùng được cho mô hình ABSA: dòng gọi tên hai máy nhưng không ghi nhận xét nào thuộc máy nào. Khía cạnh và khen chê vẫn đúng, chỉ phần máy bỏ trống.
+**Làm sạch trước khi dùng (`src/labeling/clean_llm.py`, `clean-1.0`).** Đọc file CSV nhãn LLM đã gộp, bỏ dòng rỗng và dòng trùng `comment_id`, sửa các chỗ chắc chắn (bỏ dấu cách trong `ten_may` và sau `@`, đổi `tieng_viet = k` thành `khong`, đổi dòng chỉ ghi tên hãng ở `ten_may` thành `chi_hang`), rồi kiểm bằng `src/labeling/check_sheet.py`. Dòng chỉ sai phần nối máy (`bo_qua_may = True`) vẫn giữ khía cạnh và thái độ với cờ `may_hong = true`, phần máy bỏ trống; dòng sai nhãn hay mâu thuẫn thái độ bị ghi riêng vào `bi_bo.csv`. Gắn cờ nghi vấn (`nghi_van`: `tl_khong_chu`, `da_dung_khong_chu`, `cau_ngan_D`, `khac_da_so`, `bl_khong_da_dung`, `ss_thieu_ben_hon`, `minigame_D`), xuất `nhan_sach.jsonl`, bảng phẳng `nhan_sach.csv` và `bao_cao.json` vào `data/labels/llm/lam_sach/`.
 
 **Dùng thế nào.**
 - Dữ liệu huấn luyện và validation chỉ lấy bình luận thuộc video train, theo file chia video `split.json`.
@@ -179,7 +179,7 @@ khoảng tin cậy 95%: p̂ ± 1,96 · √Var(p̂)
 | `src/labeling/sheet.py` | Lấy mẫu, đợt hiệu chỉnh, xuất phiếu; không ghi đè phiếu đã có người điền | **Phải sửa:** lấy mẫu gộp theo mục 4 thay cho mẫu A; hiệu chỉnh 50 lấy từ video train |
 | `src/labeling/check_sheet.py` | `kiem`: bắt lỗi cú pháp, mã nhãn, `@mã máy`, các luật tự kiểm. `gop`: gộp phiếu, sổ phân xử, đồng thuận | Dùng được |
 | `src/labeling/estimate.py`, `weighted_metrics.py` | Ước lượng và đo luật ở mục 9 | Công thức dùng được; phải đổi file đầu vào |
-| Script nhập nhãn Gemini | Đọc nhãn Gemini bằng bộ kiểm của `check_sheet.py`, ghi `nhan_llm.jsonl` và kết quả kiểm | Chưa có |
+| `src/labeling/clean_llm.py` | Làm sạch nhãn LLM đã gộp, giữ khen chê của dòng chỉ hỏng phần máy, gắn cờ nghi vấn, ghi `nhan_sach.jsonl`, `nhan_sach.csv`, `bao_cao.json` | Có (02/12, `clean-1.0`) |
 | Script ghi `gold_labels` | Từ `nhan_binh_luan.jsonl` | Chưa có |
 | `src/labeling/full_sheets.py` | Xuất phiếu của toàn bộ dữ liệu cho 11 người (mục 10.1) | Có (01/12) |
 

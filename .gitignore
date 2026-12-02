@@ -1,4 +1,4 @@
-# Mục đích: File không đưa lên git: dữ liệu, file model, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-11-19.
+# Mục đích: File không đưa lên git: dữ liệu, file model, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-12-02.
 
 # Dữ liệu (GitHub giới hạn 100 MB/file; dữ liệu chia sẻ ngoài git, xem docs/0-chung/cai-dat.md)
 data/
@@ -11,8 +11,11 @@ state.db
 *.tar.gz
 
 # File model đã huấn luyện: sinh lại bằng code, không đưa lên git
+artifacts/
 *.pkl
 *.joblib
+*.pt
+*.safetensors
 
 # Python & Jupyter
 __pycache__/
