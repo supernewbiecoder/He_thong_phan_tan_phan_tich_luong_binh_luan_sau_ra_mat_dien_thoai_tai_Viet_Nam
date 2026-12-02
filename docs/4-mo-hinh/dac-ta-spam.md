@@ -51,15 +51,43 @@ Mô hình học máy chỉ là phương án để so. Chỉ thay luật khi lu�
 - Chỉ chọn mô hình (hay cách kết hợp) khi nó tốt hơn luật có ý nghĩa (McNemar p < 0,05, F1 quy về cả dữ liệu cao hơn) **và** precision không giảm quá 5 điểm phần trăm.
 - Ghi quyết định và số đo vào [kế hoạch mục 4](../0-chung/ke-hoach.md#4-tiến-độ). Đổi luật thì sửa `flags.py`, đặc tả gắn cờ và test, tăng `PIPELINE_VERSION`.
 
-## 6. Kết quả
+## 6. Kết quả (02/12)
 
-Chờ chạy, cần nhãn người của mẫu gộp.
+**Dữ liệu.** Dữ liệu thô v4 (473.786 bình luận, SHA-256 `722d0e1e…2b45`), tầng 2 `processing-2.0` chạy lại ngày 02/12. Nhãn người: phiếu mẫu A của 7 người (n01–n05, n08, n09), tổng cộng 603 bình luận.
+- 533 bình luận có nhãn chuẩn.
+- 70 bình luận gán đôi còn lệch, chưa phân xử, nên chưa tính. Riêng hai cột dùng ở đây thì đồng thuận cao: spam kappa 0,79, tiếng Việt kappa 0,80.
+- 16 dòng sai cách ghi máy ở cột khía cạnh (cách ghi `@?`, thêm 01/12) được bỏ trống trong bản gộp tạm. Người gán sửa xong thì gộp lại.
+
+Nhãn Gemini: `toan_bo_merged_labelled_train.csv`, 136.473 dòng, SHA-256 `f2047319…`.
+
+**Luật, đo bằng nhãn người** (`python -m src.labeling.estimate`). Chỉ số đã quy về cả dữ liệu bằng trọng số tầng.
 
 | Đại lượng | Ước lượng | Khoảng tin cậy 95% |
 |---|---|---|
-| Tỷ lệ spam (cả dữ liệu) | ___ | ___ |
-| Tỷ lệ không phải tiếng Việt | ___ | ___ |
-| Precision luật spam | ___ | ___ |
-| Recall luật spam (cận dưới) | ___ (___) | ___ |
-| Precision, recall luật tiếng Việt | ___ | ___ |
-| Mô hình so với luật | ___ | ___ |
+| Tỷ lệ spam (cả dữ liệu) | 0,6% | 0,2–2,0% |
+| Tỷ lệ không phải tiếng Việt | 2,7% | 1,3–4,2% |
+| Precision luật spam | 14% (15 trên 106 bình luận luật gắn cờ trong mẫu) | 5–77% |
+| Recall luật spam (cận dưới) | 53% (53%); trên mẫu: bắt 15 trên 17 | 20–100% |
+| Precision, recall luật tiếng Việt | 58%, 21% | 47–75%, 12–44% |
+| Mô hình so với luật | Chưa so được: phần mẫu A thuộc video test có 96 bình luận, chỉ 5 spam thật (cần ít nhất 20, mục 4.4) | — |
+
+**Đọc kết quả.**
+- **Luật spam gắn nhầm gần như toàn là minigame.** Trong 91 bình luận gắn nhầm, 87 là câu dự thi minigame ("Đáp án C, số may mắn …, link Facebook"), và 89 bình luận không nói về điện thoại. Bỏ chúng đi gần như không mất lời khen chê nào. Precision thấp là do định nghĩa "spam thật" không gồm minigame, không phải do luật làm mất dữ liệu.
+- **Luật tiếng Việt bỏ sót chủ yếu là bình luận không có chữ** (emoji, số, "+1", "."), mà người gán ghi "không phải tiếng Việt". Các bình luận này không có ý kiến. Luật gắn nhầm thì chủ yếu là câu dự thi minigame (số và link).
+- **So với Gemini (số liệu minh họa)**, đo bằng cross-validation trên 113.711 bình luận của video train, 551 spam theo Gemini:
+
+  | | Precision | Recall | F1 |
+  |---|---|---|---|
+  | Luật | 13% | 65% | 0,22 |
+  | Mô hình `lr-word+char+meta` | 73% | 58% | 0,64 |
+  | Luật và mô hình cùng đồng ý | 75% | 54% | 0,63 |
+
+  Mô hình hơn luật chủ yếu ở chỗ không gắn minigame, vì Gemini cũng không coi minigame là spam. Số này đo trên chính loại nhãn mô hình đã học, nên không dùng để quyết.
+
+**Quyết định (02/12): giữ luật.** Mục 5 chỉ cho thay luật khi mô hình tốt hơn có ý nghĩa trên nhãn người. Hiện chưa đủ spam trong video test để so. Phần luật làm sai (minigame) không ảnh hưởng tới Q1–Q5.
+
+**Đề xuất, chờ nhóm quyết:** tách minigame khỏi spam thành một cờ riêng `is_minigame` ở tầng 2. Làm vậy thì số đo spam sạch hơn, và Q6 (PR #2) cũng cần cờ này. Đổi thì theo mục 5: sửa `flags.py`, đặc tả gắn cờ, test, và tăng `PIPELINE_VERSION`.
+
+**Cảnh báo cho người huấn luyện ABSA:** file Gemini "train" ở trên có 22.543 dòng, thuộc 234 video nằm trong phần test của `split.json` (940 video test, 94.753 bình luận). Phải lọc bỏ các dòng này trước khi huấn luyện. Ví dụ cách lọc ở `src/models/spam/train.py`.
+
+**Chạy lại khi có thêm nhãn:** chép phiếu vào `data/labels/phieu/`, chạy `python -m src.labeling.check_sheet gop`, rồi `python -m src.labeling.estimate` và `python -m src.models.spam.train --gemini <file>`.
