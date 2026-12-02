@@ -179,7 +179,10 @@ def danh_sach_nhan() -> list[dict]:
            {"cot": "cách ghi", "viet_tat": "cam+@s24u, pin-@ip15prm", "nhan": "",
             "y_nghia": "từ hai máy trở lên: thêm @mã máy (mã phải có trong ten_may)"},
            {"cot": "cách ghi", "viet_tat": "pin=@s24u>ip15prm; pin=@s24u~ip15prm", "nhan": "",
-            "y_nghia": "so sánh: máy hơn đứng trước '>'; ngang nhau dùng '~'"}]
+            "y_nghia": "so sánh: máy hơn đứng trước '>'; ngang nhau dùng '~'"},
+           {"cot": "cách ghi", "viet_tat": "cam-@?; pin=@ip15prm>?", "nhan": "",
+            "y_nghia": "phần không thuộc máy nào được gọi tên (chỉ nói hãng, hệ điều hành) ghi '@?'; "
+                       "chỉ dùng khi có từ hai máy trở lên; không để cả hai bên so sánh là '?'"}]
     return ds
 
 
