@@ -1,6 +1,6 @@
 # Quy tắc cho trợ lý AI làm việc trong repo
 
-> Mục đích: Luật bắt buộc cho mọi trợ lý AI (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini…) khi đọc, sửa code, tài liệu hay dữ liệu của dự án; người trong nhóm cũng theo; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Luật bắt buộc cho mọi trợ lý AI (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini…) khi đọc, sửa code, tài liệu hay dữ liệu của dự án; người trong nhóm cũng theo; cập nhật lần cuối: 2026-12-03.
 
 Claude Code đọc file này qua `CLAUDE.md`. Codex, Cursor, Copilot tự đọc `AGENTS.md`. Dùng ChatGPT hay Gemini trên web thì dán file này vào đầu cuộc trò chuyện.
 
@@ -41,6 +41,9 @@ Mỗi tầng có đặc tả, ánh xạ thẳng tới code và test:
 ## 3. Dữ liệu và bí mật
 
 - **Không commit:** `data/`, `src/ingest/data/`, `src/ingest/.env`, `*.pkl`, `*.joblib`, `state.db`. Kiểm `git status` trước khi commit.
+  - Ngoại lệ (03/12, trưởng nhóm quyết): các file nhãn nhóm cần dùng chung, đã mở ở `.gitignore`: file nhãn LLM đã gộp và hồ sơ gộp (`data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`, `gop.json`), file chia việc (`data/labels/phieu_toan_bo/chia_viec.json`), báo cáo làm sạch, dòng bị bỏ, bảng phân bố và độ phủ (`data/labels/llm/lam_sach/bao_cao.json`, `bi_bo.csv`, `phan_bo_do_phu.md`, `phan_bo_do_phu.json`).
+  - `nhan_sach.csv`, `nhan_sach.jsonl` không lên git: tạo lại bằng `python -m src.labeling.clean_llm`, đối chiếu SHA-256 trong `bao_cao.json`.
+  - Mở thêm file thì sửa `.gitignore` và mục này cùng lúc. Không mở file trên 100 MB, file có `author_name`, `author_hash` hay tên kênh, file thô `src/ingest/data/` và kho `data/processed/`.
 - **Không in, không chép ra ngoài:** nội dung `.env` (API key, `AUTHOR_SALT`), `author_name`, tên kênh thật của người bình luận trong `state.db`. Báo cáo, notebook, phiếu gán chỉ dùng `author_hash`, hoặc không dùng gì.
 - **Không chạy trên dữ liệu thật** khi chưa được giao. Thử code bằng `--limit` hoặc dữ liệu giả tự sinh.
 - Không gửi dữ liệu bình luận cho dịch vụ ngoài (API LLM…) nếu việc được giao không yêu cầu. Khi gửi thì ghi lại model, prompt, `guideline_version`.

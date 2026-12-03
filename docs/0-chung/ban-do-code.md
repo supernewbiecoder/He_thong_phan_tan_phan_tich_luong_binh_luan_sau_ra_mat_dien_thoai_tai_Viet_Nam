@@ -1,6 +1,6 @@
 # Bản đồ code: file nào để làm gì
 
-> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì, khi nào phải sửa; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì, khi nào phải sửa; cập nhật lần cuối: 2026-12-03.
 
 **Đọc theo thứ tự này:** mục 1 để thấy dữ liệu đi qua những thư mục nào; mục 2 để tra một file cụ thể; mục 4 khi cần sửa một thứ mà không biết sửa ở đâu.
 
@@ -106,6 +106,8 @@ Các file khám phá nhãn viết ở nhánh khám phá nhãn (22–26/11), lu�
 | `final_labels.py` | **Bộ nhãn chốt dạng hằng**: 11 khía cạnh, nhãn ngoài khía cạnh, thái độ, mục đích, chữ viết tắt trên phiếu. Nguồn duy nhất cho contract v3, luật mốc, phân tích, DB, dashboard, phiếu |
 | `sheet.py` | Lấy mẫu A (tầng A1 spam theo luật, A2 ngoại ngữ, A3 còn lại; seed 20261120; 200 gán đôi) và đợt hiệu chỉnh 50; xuất phiếu CSV và Excel có danh sách thả xuống cho từng người, kèm `danh_sach_nhan.csv`, `danh_muc_may.csv`. Đặc tả gán nhãn 30/11 thay mẫu A bằng mẫu gộp (video test, phân tầng theo nhãn LLM): code chờ sửa |
 | `check_sheet.py` | `kiem`: kiểm phiếu theo luật tự kiểm của hướng dẫn gán mục 10. `gop`: gộp phiếu thành `nhan_binh_luan.jsonl`, ghi ca lệch vào `so_phan_xu.csv`, tính đồng thuận |
+| `clean_llm.py` | Làm sạch file nhãn LLM đã gộp: bỏ dòng không dùng được, sửa chỗ chắc chắn, kiểm bằng `check_sheet`, giữ khen chê của dòng chỉ sai phần máy (cờ `may_hong`), gắn cờ nghi vấn; ghi `data/labels/llm/lam_sach/` gồm `nhan_sach.jsonl`, bảng phẳng `nhan_sach.csv` cho đội mô hình, `bi_bo.csv`, `bao_cao.json` ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) |
+| `label_coverage.py` | Bảng phân bố nhãn, lệch nhãn và độ phủ của nhãn LLM đã làm sạch so với toàn bộ bình luận: số câu từng nhãn, đủ để train hay chưa, dự kiến bao nhiêu câu trong test 1.000 câu, lệch theo nguồn gán, độ phủ theo lô, video, hãng, đời máy, thời điểm, reply, độ dài, máy; ghi `data/labels/llm/lam_sach/phan_bo_do_phu.md` và `.json` ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini); cách tính và ví dụ tính tay: [huong-dan-bang-phan-bo.md](../3-gan-nhan/huong-dan-bang-phan-bo.md)) |
 | `full_sheets.py` | Chia toàn bộ bình luận có chữ cho 11 người theo video (video lớn giao trước cho người ít việc nhất), xuất mỗi người một phiếu Excel cùng cột với phiếu chính thức vào `data/labels/phieu_toan_bo/`, kèm `chia_viec.json` ([đặc tả gán nhãn mục 10.1](../3-gan-nhan/dac-ta.md#101-phiếu-toàn-bộ-dữ-liệu)) |
 | `estimate.py` | Từ nhãn mẫu A: tỷ lệ spam, ngoại ngữ, từng loại liên quan kèm khoảng tin cậy; precision, recall của luật spam và luật tiếng Việt (Công việc 11). Công thức dùng được cho mẫu gộp; còn phải đổi file vào |
 | `weighted_metrics.py` | Precision, recall có trọng số tầng, bootstrap phân tầng theo video, cận recall, McNemar, kappa |
@@ -154,6 +156,7 @@ Hướng dẫn: [docs/7-hien-thi/huong-dan.md](../7-hien-thi/huong-dan.md). Ch�
 | `1_raw_audit.ipynb` | Tầng 1: kiểm tra dữ liệu gốc (Level 0); theo máy, tuần sau ra mắt, bộ 4 máy; kênh, loại video, video tặng quà, reply, like. Đọc file raw |
 | `2_1_clean.ipynb`, `2_2_normalize.ipynb`, `2_3_clauses.ipynb` | Tầng 2: từng bước làm sạch, chuẩn hóa, tách mệnh đề, trước → sau. Đọc `data/processed/comments.jsonl` và tự kiểm file khớp code |
 | `3_label_distribution.ipynb` | Tầng 3: biểu đồ phân bố nhãn của mẫu khám phá nhãn; đọc `data/kham-pha/phieu_b7.csv` |
+| `3_eda_train.ipynb` | Tầng 3: EDA nhãn LLM cho train và validation: nguồn nhãn, kiểm nhãn bằng checker (sửa chỗ chắc chắn và cứu dòng giống `clean_llm.py`), nhất quán trên câu lặp, độ dài, phân bố nhãn, nhãn hiếm, nhãn đi cùng nhau. Đọc `data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`; trên Colab clone repo riêng tư bằng token `GITHUB_TOKEN` |
 | `3_aspect_keywords.ipynb` | Khía cạnh theo từ khóa; bộ 4 máy × khía cạnh. Đọc file đã xử lý; bộ từ khóa lấy từ `src/models/aspect/keywords.py` |
 
 Notebook không ghi file nào. Cách chạy, thứ tự chạy: [hướng dẫn tầng 2 mục 2](../2-tien-xu-ly/huong-dan.md#2-notebook).
@@ -169,6 +172,8 @@ Chạy hết: `python -m pytest tests -q` (cần `pytest` và `src/analysis/requ
 | `test_processing_flags.py` | Tầng 2: gắn cờ tiếng Việt và spam (7 test) |
 | `test_labeling.py` | Tầng 3: làm sạch nhẹ, che tên, công thức thống kê, chia lô, không ghi đè phiếu, đồng thuận, HAC, bộ nhãn, so lô K |
 | `test_labeling_sheet.py` | Tầng 3: bộ nhãn chốt khớp contract v3; lấy mẫu A, phiếu, kiểm và gộp phiếu, ước lượng, mô hình spam từ chối khi thiếu nhãn |
+| `test_labeling_clean_llm.py` | Tầng 3: làm sạch nhãn LLM: sửa chỗ chắc chắn, kiểm lại sau khi bỏ phần máy, lý do bỏ dòng, cờ nghi vấn không đổi nhãn, bảng phẳng, chạy lại ra cùng kết quả |
+| `test_labeling_label_coverage.py` | Tầng 3: bảng phân bố và độ phủ: đếm theo câu, nền của từng chiều, mức đủ để train và chấm test, lệch theo nguồn, hệ số đại diện, nhóm nhỏ không xét, file ra không có chữ hay mã bình luận, chạy lại ra cùng kết quả, ví dụ tính tay của hướng dẫn |
 | `test_labeling_full_sheets.py` | Tầng 3: phiếu toàn bộ dữ liệu: mỗi video một phiếu, chia đều, đúng cột, che tên, không ghi đè phiếu đã điền |
 | `test_models_run.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates của Công việc 12 |
 | `test_models_external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA |

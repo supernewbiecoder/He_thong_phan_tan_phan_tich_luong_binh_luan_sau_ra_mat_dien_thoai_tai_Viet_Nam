@@ -144,8 +144,44 @@ def test_self_check_rules_of_the_guideline(sua, loi):
 
 
 def test_warnings_do_not_block():
-    _, cb = CS.doc_dong(phieu(muc_dich="bl", may_nhac="t", ten_may="iphone 99", noi_ve_thai_do="pin-"), MA_MAY)
+    _, cb = CS.doc_dong(phieu(muc_dich="bl", may_nhac="t", ten_may="iphone99", noi_ve_thai_do="pin-"), MA_MAY)
     assert any("không có trong danh mục" in c for c in cb) and any("bao_loi" in c for c in cb)
+
+
+def test_model_names_are_written_without_spaces():
+    # đặc tả bộ nhãn mục 6 (02/12): tên máy ngoài danh mục viết liền; có dấu cách thì phiếu người gán bị báo lỗi
+    with pytest.raises(CS.LoiPhieu, match="viết liền"):
+        CS.doc_dong(phieu(may_nhac="t", ten_may="htc m8"), MA_MAY)
+    # nhãn LLM cũ: bước gộp bỏ dấu cách ở ten_may và ở phần máy sau @, rồi mới kiểm
+    cu = phieu(noi_ve_thai_do="hn=@ip6>htc m8, cam + @ ip6", may_nhac="t", ten_may="ip6; htc m8")
+    x, _ = CS.doc_dong(CS.chuan_hoa_may(cu), MA_MAY)
+    assert x["ten_may"] == ["htcm8", "ip6"]
+    assert x["noi_ve"][0] == {"aspect": "hieu_nang", "thai_do": ["so_sanh"], "may": "ip6", "so_voi": "htcm8",
+                              "ben_hon": "ip6"}
+    assert CS.chuan_hoa_may(phieu())["noi_ve_thai_do"] == "cam+" and CS.chuan_hoa_may(phieu())["ten_may"] == ""
+
+
+def test_brand_names_are_not_model_names():
+    # đặc tả bộ nhãn mục 7, điểm 19 (02/12): tên hãng, tên dòng không ghi vào ten_may
+    with pytest.raises(CS.LoiPhieu, match="tên hãng"):
+        CS.doc_dong(phieu(may_nhac="t", ten_may="iphone"), MA_MAY)
+    with pytest.raises(CS.LoiPhieu, match="tên hãng"):
+        CS.doc_dong(phieu(noi_ve_thai_do="cam+@s24u, pin-@xiaomi", may_nhac="t", ten_may="s24u; Xiaomi"), MA_MAY)
+    x, _ = CS.doc_dong(phieu(noi_ve_thai_do="tk+", may_nhac="h"), MA_MAY)          # chỉ hãng: để trống ten_may
+    assert x["may_nhac"] == "chi_hang" and x["ten_may"] == []
+    x, _ = CS.doc_dong(phieu(may_nhac="t", ten_may="ipse"), MA_MAY)                # điểm 13: máy cụ thể không có số
+    assert x["ten_may"] == ["ipse"]
+    x, _ = CS.doc_dong(phieu(may_nhac="t", ten_may="pixel"), {"pixel"})            # có trong danh mục thì là tên máy
+    assert x["ten_may"] == ["pixel"]
+
+
+def test_model_codes_ignore_case():
+    # danh mục có mã chữ hoa (vivoX100p); ghi chữ thường vẫn là máy trong danh mục, không bị cảnh báo
+    _, cb = CS.doc_dong(phieu(may_nhac="t", ten_may="vivox100p"), {"vivoX100p"})
+    assert not any("không có trong danh mục" in c for c in cb)
+    x, _ = CS.doc_dong(phieu(noi_ve_thai_do="cam+@VivoX100p, pin-@S24U", may_nhac="t", ten_may="vivoX100p; s24u"),
+                       {"vivoX100p", "s24u"})
+    assert [p["may"] for p in x["noi_ve"]] == ["vivox100p", "s24u"]
 
 
 # ---------------------------------------------------------------- gộp, phân xử, ước lượng

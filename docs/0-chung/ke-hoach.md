@@ -1,6 +1,6 @@
 # Kế hoạch dự án
 
-> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-12-03.
 
 Đây là chỗ duy nhất ghi tiến độ của dự án. Trưởng nhóm cập nhật mục 1–3 mỗi tuần. Ai mở PR thì sửa dòng công việc của mình ở mục 4 trong cùng PR đó. Luật chi tiết của từng phần không nằm ở đây, mà ở đặc tả của phần đó ([mục lục tài liệu](../README.md)).
 
@@ -131,7 +131,7 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 
 | CV | Việc | | Đang có | Còn thiếu |
 |---|---|---|---|---|
-| 1 | Gán nhãn | ⚠️ | Bộ nhãn chốt, hướng dẫn gán (trưởng nhóm, 26/11). Code xuất phiếu, kiểm và gộp phiếu, đo đồng thuận (Nguyễn Lê Quân, 26/11). Nhãn Gemini khoảng 400 nghìn bình luận (ngoài git) | Hồ sơ và kiểm định dạng nhãn Gemini. Code lấy mẫu còn theo mẫu A cũ. Chưa hiệu chỉnh, chưa có tập test |
+| 1 | Gán nhãn | ⚠️ | Bộ nhãn chốt, hướng dẫn gán (trưởng nhóm, 26/11). Code xuất phiếu, kiểm và gộp phiếu, đo đồng thuận (Nguyễn Lê Quân, 26/11). Nhãn Gemini khoảng 400 nghìn bình luận (ngoài git). Làm sạch nhãn LLM đã gộp: `src/labeling/clean_llm.py` + test (02/12); 03/12 gộp thêm lô `n08` (43.067 dòng) và `Test_co_nhan` (4.500 dòng nhãn LLM tách từ các video đã gán), hồ sơ lần gộp ở `data/labels/phieu_toan_bo_labelled/gop.json`: bản gộp 184.040 dòng (SHA-256 `acee93d2…1ad2`) giữ 181.290 dòng, trong đó 2.281 dòng chỉ giữ khen chê. Bảng phân bố, lệch nhãn, độ phủ: `src/labeling/label_coverage.py` + test (02/12); nhãn sạch phủ 38,3% kho, lô `n04`, `n11` chưa gán, máy ra mắt từ 2023 thiếu (hệ số 0,70), Vivo, Oppo thiếu | Hồ sơ lần gán cho các lô chỉ ghi mã người (`n01`, `n03`, `n05`, `n06`, `n08`). Lô `n02` ghi hai tên model (`gemini-4-hydrogen` trong bản gộp cũ, `gemini-flash` trong `Test_co_nhan`). Code lấy mẫu còn theo mẫu A cũ. Chưa hiệu chỉnh, chưa có tập test |
 | 2 | Danh mục máy | ⚠️ | `config/pipeline.yaml`: 139 máy, 50 kênh, mọi máy có ngày ra mắt | Chưa ghi nguồn ngày ra mắt, chưa có đời trước. Làm sau ABSA |
 | 3 | Cơ sở dữ liệu | ✅ ⚠️ | MongoDB 8 collection, script tạo, nạp, kiểm (Việt, 07/11; Nguyễn Lê Quân sửa 26/11) | Chưa nạp bảng `videos` |
 | 4 | Contract dữ liệu | ✅ | `aspect-mention` v3, `comment-event` v3 | `author_name` (quyết định 3) |

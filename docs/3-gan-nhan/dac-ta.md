@@ -1,6 +1,6 @@
 # Đặc tả gán nhãn
 
-> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-12-02.
 
 Muốn dạy máy nhận ra khía cạnh và khen chê, phải có nhiều bình luận đã gắn nhãn để nó học. Muốn biết nó học có đúng không, phải có thêm một bộ bình luận đã biết đáp án để chấm. Hai việc này cần hai loại nhãn khác nhau, và tài liệu này quy định cả hai. Định nghĩa từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); cách gán một bình luận cụ thể nằm ở [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md).
 
@@ -27,11 +27,40 @@ Kế hoạch cũ (20/11) có hai mẫu người gán: mẫu A lấy từ dữ li
 
 **Phải ghi lại lần gán.** Nhãn LLM chỉ dùng được khi biết nó sinh ra thế nào. Với mỗi lần gán, ghi: tên và phiên bản model, nhiệt độ, prompt đầy đủ, bản hướng dẫn gán đã đưa vào prompt (`guideline_version`), ngày chạy, số bình luận gửi đi và nhận về, cùng đầu ra thô kèm SHA-256. Khi Google đổi phiên bản model, không ai chạy lại ra y hệt được nữa, nên đầu ra thô là thứ duy nhất để kiểm lại. Chỉ gửi chữ của bình luận (và bình luận cha), không gửi thông tin người viết ([AGENTS.md](../../AGENTS.md) mục 3). Lần gán khoảng 400 nghìn bình luận hiện chưa có hồ sơ: ___ (chờ điền).
 
-**Đưa về định dạng chung.** Nhãn Gemini ghi theo đúng các cột mà người gán điền trên phiếu (mục 5), để đọc được bằng cùng bộ kiểm phiếu `src/labeling/check_sheet.py`. Đọc xong thì ghi ra `data/labels/llm/<lần gán>/nhan_llm.jsonl`, cùng định dạng với nhãn người đã gộp, thêm `label_source = "llm"`, `annotator` là tên model và `guideline_version`.
+**Đưa về định dạng chung.** Nhãn Gemini ghi theo đúng các cột mà người gán điền trên phiếu (mục 5), để đọc được bằng cùng bộ kiểm phiếu `src/labeling/check_sheet.py`. Trước khi kiểm, bỏ dấu cách trong tên máy (cột `ten_may` và phần máy sau `@`) bằng hàm `chuan_hoa_may` của `check_sheet.py`: nhãn LLM gán trước 02/12 ghi tên máy ngoài danh mục có dấu cách (`htc m8`), trái luật mới ở [đặc tả bộ nhãn mục 6](dac-ta-bo-nhan.md#6-máy-được-nhắc-một-nhãn). Ghi vào hồ sơ số dòng đã đổi. Phiếu người gán thì không bỏ dấu cách hộ: lệnh kiểm phiếu báo lỗi để người gán sửa. Đọc xong thì ghi ra `data/labels/llm/<lần gán>/nhan_llm.jsonl`, cùng định dạng với nhãn người đã gộp, thêm `label_source = "llm"`, `annotator` là tên model và `guideline_version`.
 
 Không để nhãn Gemini trong `data/labels/phieu/`, và không ghi mã người gán (`n01`…`n11`) vào cột `nguoi_gan`. Lệnh gộp phiếu coi mọi phiếu trong thư mục đó là của người, nên nhãn Gemini đặt nhầm chỗ sẽ thành "nhãn người" và lọt vào đáp án.
 
 **Kiểm trước khi dùng.** Đếm có bao nhiêu dòng đọc được, bao nhiêu dòng lỗi và lỗi loại gì, rồi ghi vào hồ sơ. Có một loại lỗi vẫn dùng được cho mô hình ABSA: dòng gọi tên hai máy nhưng không ghi nhận xét nào thuộc máy nào. Khía cạnh và khen chê vẫn đúng, chỉ phần máy bỏ trống.
+
+**Làm sạch** (`python -m src.labeling.clean_llm`, thêm 02/12). Lệnh đọc file nhãn LLM đã gộp (mặc định `data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`), không sửa file đó, và đi qua năm bước:
+
+1. **Bỏ dòng không dùng được:** bình luận không có chữ; dòng trùng `comment_id` (giữ dòng đầu).
+2. **Sửa chỗ chắc chắn, có ghi sổ:** bỏ dấu cách trong tên máy (`chuan_hoa_may`, xem đoạn trên); `tieng_viet = k` đổi thành `khong`; `ten_may` chỉ gồm tên hãng hay dòng (vd `iphone`, `xiaomi`) thì để trống `ten_may`, đổi `may_nhac` thành `h` và bỏ phần máy sau `@` ([đặc tả bộ nhãn mục 7 điểm 19](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511)). Không sửa gì khác.
+3. **Kiểm bằng checker.** Dòng qua thì giữ. Dòng không qua thì bỏ phần máy (phần sau `@` ở `noi_ve_thai_do`, cột `ten_may`) rồi kiểm lại **mọi luật còn lại** (`doc_dong(..., bo_qua_may=True)`). Qua thì giữ khía cạnh, thái độ và các chiều 1, 3, 5, gắn cờ `may_hong`: phần "máy nào" của dòng này không dùng được, kể cả `may_nhac`. Không qua thì bỏ dòng, ghi lý do. Không đoán loại lỗi từ thông báo đầu tiên của checker, vì checker dừng ở lỗi đầu tiên: dòng `X` có `gia-@s24u` mà `ten_may` trống báo lỗi phần máy trước, nhưng bỏ phần máy rồi vẫn sai luật chiều 1.
+4. **Gắn cờ nghi vấn, không sửa nhãn.** Cờ là gợi ý để đội mô hình bỏ bớt hay giảm trọng số, và để người kiểm xem; luật dò bằng từ khóa nên có dòng bị đánh dấu oan. Gồm: `tl_khong_chu` (có `tranh_luan` mà không có chữ tỏ đồng ý hay phản đối); `cau_ngan_D` (câu 1–2 chữ, không phải reply, không gọi máy mà gán `D`); `bl_khong_da_dung` (có `bao_loi` mà `da_dung` không phải `c`); `da_dung_khong_chu` (`da_dung = c` mà không có chữ nói rõ máy của mình, điểm 14); `ss_thieu_ben_hon` (gọi tên từ hai máy, có so sánh mà không ghi bên hơn); `minigame_D` (có dấu hiệu câu mẫu minigame mà gán `D`); `khac_da_so` (câu không phải reply lặp từ 3 lần, `lien_quan` khác nhãn đa số). Cột `chua_chac` của LLM giữ nguyên.
+5. **Ghi ra** `data/labels/llm/lam_sach/`: `nhan_sach.jsonl` (mỗi bình luận giữ lại một dòng, nhãn đã đọc, `label_source = "llm"`, `nguon` là lô, `annotator` là tên model hay để trống khi lô chỉ ghi mã người, các cờ, các chỗ đã sửa); `nhan_sach.csv` (bảng phẳng cho đội mô hình: mỗi mục đích và mỗi cặp phần × thái độ một cột 0/1); `bi_bo.csv` (dòng bị bỏ, lý do, để người phụ trách lô gán lại); `bao_cao.json` (SHA-256 và số dòng đầu vào, số dòng mỗi bước, theo từng lô). Chạy lại trên cùng đầu vào ra cùng kết quả.
+
+Bước này không chia train và validation, không đổi nhãn theo đa số, không bỏ lô nào: các việc đó quyết sau, dựa trên báo cáo.
+
+**Phân bố, lệch nhãn và độ phủ** (`python -m src.labeling.label_coverage`, thêm 02/12). Chạy sau bước làm sạch. Lệnh đọc `nhan_sach.jsonl` (tập train và validation) và file tiền xử lý `data/processed/comments.jsonl` (toàn bộ bình luận, gọi là *kho*), rồi ghi `phan_bo_do_phu.md` (để đọc) và `phan_bo_do_phu.json` (cùng số) cạnh nhãn sạch. Cách tính từng con số, ví dụ tính tay và cách tự kiểm: [huong-dan-bang-phan-bo.md](huong-dan-bang-phan-bo.md). Bảng gồm bốn phần:
+
+1. **Phân bố nhãn từng chiều**, đếm theo câu: một câu có nhiều phần cùng loại chỉ tính một lần. Chiều 2 và cặp phần × thái độ tính trên câu `D`, các chiều khác trên mọi câu.
+2. **Lệch nhãn.** Trong mỗi chiều, nhãn nhiều nhất gấp mấy lần nhãn ít nhất. Với từng nhãn, ghi số câu có đủ để train không, và số câu dự kiến có trong tập test 1.000 câu (tỉ lệ nhãn nhân 1.000) có đủ để chấm riêng nhãn đó không.
+3. **Lệch theo nguồn gán:** một số chỉ số (tỉ lệ từng nhãn chiều 1, tỉ lệ câu `D` có khen, có chê…) của từng nguồn so với mức chung. Các lô chia theo video nên khác nhau một phần do nội dung; lệch lớn là chỗ cần xem lại prompt hay model, chưa phải bằng chứng nhãn sai.
+4. **Độ phủ so với kho:** phần trăm câu đã có nhãn theo lô chia việc, video, hãng, đời máy (năm ra mắt), thời điểm bình luận so với ngày ra mắt, reply hay bình luận gốc, độ dài câu, và từng máy. Hệ số đại diện là tỉ lệ một nhóm trong nhãn chia cho tỉ lệ của nhóm đó trong kho.
+
+Ngưỡng là đề xuất, chưa chốt; khi có mô hình thì thay ngưỡng train bằng đường học (điểm theo số câu train).
+
+| Đo gì | Mức |
+|---|---|
+| Đủ để train (số câu có nhãn) | đủ từ 1.000; ít 300–999; rất ít 100–299; quá ít dưới 100 |
+| Chấm trên test 1.000 câu (số câu dự kiến) | chấm tốt từ 100 (sai số khoảng ±0,08 nếu điểm thật 0,8); chấm được nhưng sai số lớn 30–99 (đến ±0,14); dưới 30 không chấm riêng được, phải chọn thêm câu khi lập test |
+| Lệch giữa các nhãn trong một chiều | khá cân bằng dưới 3 lần; lệch vừa 3–9 lần; lệch nặng từ 10 lần |
+| Hệ số đại diện | thiếu dưới 0,8; đúng tỉ lệ 0,8–1,25; thừa trên 1,25; nhóm chiếm dưới 1% kho không xét (quá nhỏ, hệ số dao động) |
+| Lệch theo nguồn | đánh dấu khi khác mức chung từ 1,5 lần, đánh dấu đậm từ 2 lần; không đánh dấu khi nhóm câu của nguồn dưới 500 câu, hay khi cả số câu thấy lẫn số câu chờ đợi theo mức chung đều dưới 20 |
+
+Nhãn LLM chưa đo trên nhãn người, nên mọi tỉ lệ nhãn trong bảng là số liệu minh họa. File ra chỉ có số đếm, tên nhãn, mã máy, mã lô và tên nguồn; không có chữ bình luận, mã bình luận hay mã video.
 
 **Dùng thế nào.**
 - Dữ liệu huấn luyện và validation chỉ lấy bình luận thuộc video train, theo file chia video `split.json`.

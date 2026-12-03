@@ -1,7 +1,8 @@
-# Mục đích: File không đưa lên git: dữ liệu, file model, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-11-19.
+# Mục đích: File không đưa lên git: dữ liệu, file model, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-12-03.
 
-# Dữ liệu (GitHub giới hạn 100 MB/file; dữ liệu chia sẻ ngoài git, xem docs/0-chung/cai-dat.md)
-data/
+# Dữ liệu: mặc định không lên git (GitHub giới hạn 100 MB/file; kho thô có author_name; xem docs/0-chung/cai-dat.md).
+# Chỉ mở từng file nhãn nhóm cần dùng chung, danh sách ở AGENTS.md mục 3; mở thêm file thì sửa cả hai chỗ.
+data/*
 state.db
 *.jsonl
 *.csv
@@ -9,6 +10,23 @@ state.db
 *.parquet
 *.zip
 *.tar.gz
+!data/labels/
+data/labels/*
+!data/labels/phieu_toan_bo/
+data/labels/phieu_toan_bo/*
+!data/labels/phieu_toan_bo/chia_viec.json
+!data/labels/phieu_toan_bo_labelled/
+data/labels/phieu_toan_bo_labelled/*
+!data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv
+!data/labels/phieu_toan_bo_labelled/gop.json
+!data/labels/llm/
+data/labels/llm/*
+!data/labels/llm/lam_sach/
+data/labels/llm/lam_sach/*
+!data/labels/llm/lam_sach/bao_cao.json
+!data/labels/llm/lam_sach/bi_bo.csv
+!data/labels/llm/lam_sach/phan_bo_do_phu.md
+!data/labels/llm/lam_sach/phan_bo_do_phu.json
 
 # File model đã huấn luyện: sinh lại bằng code, không đưa lên git
 *.pkl

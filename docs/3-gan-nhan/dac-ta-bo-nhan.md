@@ -1,8 +1,8 @@
 # Đặc tả bộ nhãn (B5)
 
-> Mục đích: Bộ nhãn rút từ mã hóa mở 600 bình luận: 6 chiều, định nghĩa từng nhãn, ví dụ thuộc và dễ nhầm, mã đã gom vào; dùng để gán mù lô K (B6) và gán lại cả mẫu (B7); bộ nhãn chốt sau B8 (mục 8); cập nhật lần cuối: 2026-12-01.
+> Mục đích: Bộ nhãn rút từ mã hóa mở 600 bình luận: 6 chiều, định nghĩa từng nhãn, ví dụ thuộc và dễ nhầm, mã đã gom vào; dùng để gán mù lô K (B6) và gán lại cả mẫu (B7); bộ nhãn chốt sau B8 (mục 8); cập nhật lần cuối: 2026-12-02.
 
-**Trạng thái: CHỐT ngày 26/11 (B8, mục 8); sửa cách ghi máy ngày 01/12 (`@?`, mục 8.1).** Mục 1–6 là bộ nhãn dùng để gán ở B6, B7 (bộ khám phá); **bộ nhãn chốt** là bộ khám phá sau khi gộp theo mục 8. Nhãn đã gán ở B6, B7 giữ nguyên; code đổi sang bộ chốt khi báo cáo. Claude (người mã hóa A) gom từ mã tự do của A, theo [đặc tả khám phá nhãn mục 6](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#6-gom-mã-thành-bộ-nhãn-và-bão-hòa-b5) và [guideline mục 3](../ho-so/kham-pha-nhan/huong-dan-kham-pha-nhan.md#3-gom-mã-thành-bộ-nhãn-b5-a-làm-b-duyệt).
+**Trạng thái: CHỐT ngày 26/11 (B8, mục 8); sửa cách ghi máy ngày 01/12 (`@?`, mục 8.1) và 02/12 (tên máy viết liền, mã máy không phân biệt hoa thường, mục 6); thêm 10 quyết định ngày 02/12 (mục 7, điểm 10–19).** Mục 1–6 là bộ nhãn dùng để gán ở B6, B7 (bộ khám phá); **bộ nhãn chốt** là bộ khám phá sau khi gộp theo mục 8. Nhãn đã gán ở B6, B7 giữ nguyên; code đổi sang bộ chốt khi báo cáo. Claude (người mã hóa A) gom từ mã tự do của A, theo [đặc tả khám phá nhãn mục 6](../ho-so/kham-pha-nhan/dac-ta-kham-pha-nhan.md#6-gom-mã-thành-bộ-nhãn-và-bão-hòa-b5) và [guideline mục 3](../ho-so/kham-pha-nhan/huong-dan-kham-pha-nhan.md#3-gom-mã-thành-bộ-nhãn-b5-a-làm-b-duyệt).
 
 - **Ánh xạ mã → nhãn:** `src/labeling/label_set.py`. Sửa nhãn ở file này thì sửa ánh xạ và test trong cùng lần sửa.
 - **Số đếm, lô gặp lần đầu, bão hòa:** [báo cáo bộ nhãn](../ho-so/kham-pha-nhan/bao-cao-bo-nhan.md), do code sinh. File này không chép số, để hai nơi không lệch nhau.
@@ -108,7 +108,7 @@ Câu hỏi: với mỗi nhãn chiều 2 của bình luận (khía cạnh, và c�
 |---|---|---|---|
 | `tich_cuc` | Khen (`khen`) | "pin trâu" | "pin trâu hơn iPhone" → `so_sanh` |
 | `tieu_cuc` | Chê (`chê`), hay báo lỗi (`báo lỗi`) | "máy nặng quá"; "máy mình sọc màn" | "pin hơi yếu nhưng chấp nhận được" → vẫn `tieu_cuc` |
-| `so_sanh` | So với máy khác (`so sánh`); bên hơn ghi trong ghi chú | "pin S26U trâu hơn iPhone 17" | "pin trâu, iPhone cũng vậy" (không nói bên nào hơn) → `tich_cuc` |
+| `so_sanh` | So với máy khác, hãng khác hay phiên bản khác của cùng máy (`so sánh`), **nói rõ bên nào hơn** hay ngang nhau; cách ghi bên hơn ở mục 8.1 (sửa 02/12, điểm 11, 15 mục 7) | "pin S26U trâu hơn iPhone 17"; "iOS mượt hơn Android" | "pin trâu, iPhone cũng vậy" (không nói bên nào hơn) → `tich_cuc`; "nên mua Note 3 hay S5" (chỉ hỏi) → `khong_danh_gia` (điểm 10 mục 7) |
 | `khong_danh_gia` | Hỏi, nhắc, giải thích… về phần đó mà không nói tốt hay xấu. Cà khịa, bênh một hãng hay nhóm người mà không kèm lời khen, chê thì cũng ở đây | "pin bao nhiêu mAh vậy" | "pin được bao lâu, chắc yếu" → `tieu_cuc` |
 
 ## 5. Đã dùng máy (một nhãn)
@@ -126,11 +126,13 @@ Câu hỏi: người viết (hay người nhà) có đang dùng, đã dùng máy
 
 Câu hỏi: bình luận có gọi tên máy cụ thể không? Để biết nhãn ở chiều 2–5 thuộc về máy nào. Không suy tên máy từ video.
 
-**Trường `ten_may` (thêm 26/11, cho Q3, Q4):** khi chiều 6 là `goi_ten_may`, ghi **mọi máy được gọi tên**, cách nhau bằng `;`, theo mã máy trong danh mục (trường `name` của `config/pipeline.yaml`, vd `s24u`, `ip15prm`, `xiaomi14`). Máy không có trong danh mục thì ghi tên như bình luận viết, chữ thường. Nhãn khác `goi_ten_may` thì để trống. Trường này **chưa** ghi nhận xét nào thuộc máy nào; nối từng khía cạnh với máy là việc của guideline gán chính thức.
+**Trường `ten_may` (thêm 26/11, cho Q3, Q4):** khi chiều 6 là `goi_ten_may`, ghi **mọi máy được gọi tên**, cách nhau bằng `;`, theo mã máy trong danh mục (trường `name` của `config/pipeline.yaml`, vd `s24u`, `ip15prm`, `xiaomi14`). Máy không có trong danh mục thì ghi hãng hay dòng kèm số đời như bình luận viết, **viết liền, chữ thường, không dấu cách**: "HTC M8" ghi `htcm8`, "Zenfone 5" ghi `zenfone5` (sửa 02/12: tên có dấu cách không ghi được sau `@` ở mục 8.1). Nhãn khác `goi_ten_may` thì để trống.
+
+**Mã máy không phân biệt hoa thường** (thêm 02/12). Danh mục có vài mã chữ hoa (`vivoX100p`, `oppofindX8p`); ghi `vivox100p` vẫn là máy đó. Code nào so mã máy (kiểm phiếu, gộp nhãn, phân tích) thì đưa cả hai bên về chữ thường trước khi so. Trường này **chưa** ghi nhận xét nào thuộc máy nào; nối từng khía cạnh với máy là việc của guideline gán chính thức.
 
 | Nhãn | Định nghĩa | Ví dụ thuộc | Dễ nhầm, không thuộc |
 |---|---|---|---|
-| `goi_ten_may` | Có tên một máy cụ thể: hãng hay dòng kèm số đời ("S23U", "14 pro max", "Note 10", "Redmi Note 13 Pro") | "S24 Ultra đẹp" | "Samsung đẹp" → `chi_hang` |
+| `goi_ten_may` | Có tên một máy cụ thể: hãng hay dòng kèm số đời ("S23U", "14 pro max", "Note 10", "Redmi Note 13 Pro"), hay tên riêng của một máy không có số ("iPhone SE", "iPhone Air"; điểm 13 mục 7) | "S24 Ultra đẹp"; "iPhone SE nhỏ gọn" | "Samsung đẹp" → `chi_hang` |
 | `chi_hang` | Chỉ nhắc hãng hay dòng chung, không có đời máy ("Samsung", "iPhone", "Xiaomi") | "iPhone giữ giá hơn" | "iPhone 15 giữ giá" → `goi_ten_may` |
 | `khong_nhac` | Không nhắc máy hay hãng nào ("con này", "máy này") | "con này pin trâu" | |
 
@@ -151,6 +153,19 @@ Câu hỏi: bình luận có gọi tên máy cụ thể không? Để biết nh�
 
 8. **Câu mẫu dự minigame** (câu viết theo mẫu kèm số may mắn, đáp án, hashtag) là `ngu_canh` với mục đích `minigame`, **kể cả khi câu mẫu khen một tính năng máy** ("Mình thích màn hình 120Hz, SMM 572"). Không gán chiều 2, 4: câu mẫu không phải ý kiến thật.
 9. **Yêu cầu làm bài test kèm một thông tin hay nhận xét riêng về máy** ("test xuất màn hình đi, con này USB 3.0 xuất được HDMI") là `dien_thoai`, gán nhãn chiều 2 của phần đó, mục đích có `de_nghi`. Chỉ yêu cầu test, không nói gì về máy, thì vẫn `ngu_canh` (điều 3). **Làm rõ 26/11 (sau lô D2):** chỉ **nêu tên** máy, chip hay phần cần test ("thử với snap650 đi", "thách drop test doogee s98") chưa phải thông tin về máy, vẫn là `ngu_canh`; phải có một nhận xét hay một thông tin về máy đó ("con này USB 3.0 xuất được HDMI") mới là `dien_thoai`.
+
+**Quyết thêm ngày 02/12** (các ca gặp trong nhãn LLM đợt 02/12; bảng tra nhanh ở [bảng tình huống mục 8](huong-dan-tinh-huong.md#8-quyết-thêm-ngày-0212)):
+
+10. **Hỏi chọn giữa hai máy không phải so sánh.** "Nên mua Note 3 hay S5" chưa nói bên nào hơn, nên thái độ là `khong_danh_gia`, mục đích `hoi`. Gọi tên hai máy thì mỗi phần ghi máy của nó: `mc0@note3, mc0@s5`. Nói rõ bên hơn ("Note 3 hơn S5 nhiều") mới là `so_sanh`.
+11. **So sánh hãng hay hệ điều hành mà không gọi tên máy** ("iOS mượt hơn Android", "Samsung bền hơn Xiaomi") vẫn là `so_sanh`, ở phần được so (`phan_mem`, `do_ben`…). Không ghi `@`; chiều 6 là `chi_hang`. Ví dụ: "iOS mượt hơn Android" → `pm=`, `h`.
+12. **Reply so sánh với máy chỉ có tên ở bình luận cha.** Cha: "S24U pin trâu"; con: "ip15 còn trâu hơn". `ten_may` chỉ ghi máy được gọi tên trong chính bình luận con (`ip15prm`). Thái độ `so_sanh`, không ghi bên hơn, như trường hợp gọi tên một máy và so với máy không gọi tên (mục 8.1): `pin=`.
+13. **Máy cụ thể mà tên không có số đời** (iPhone SE, iPhone Air, Pixel Fold) là `goi_ten_may`; `ten_may` viết liền: `ipse`, `iphoneair`, `pixelfold`. "iPhone", "Pixel", "dòng Pro Max" một mình vẫn là `chi_hang`.
+14. **Ngầm cho biết là máy của mình mà không nói rõ** ("có nên bán ip7+ để lên đời", "lên bản mới tụt pin nhanh quá") thì chiều 5 là `khong_ro`. Chỉ gán `co` khi có chữ nói rõ máy của mình hay người nhà ("máy mình", "của mình", "đang xài", "dùng 2 năm"). Chiều 3 vẫn gán theo mục 3: kể lỗi đang gặp thì vẫn là `bao_loi`.
+15. **So sánh hai phiên bản của cùng một máy** ("bản nội địa mạnh hơn bản quốc tế", "bản Snapdragon mát hơn bản Exynos") là `so_sanh` ở phần được so, không ghi bên hơn, vì hai bên không phải hai máy trong `ten_may`. Ví dụ: `hn=`.
+16. **"Cmt đầu", "xem đầu", "cmt 1"** là `ngu_canh` (xem sớm), mục đích `ban_than` (khoe).
+17. **Tiếng Việt không dấu, viết tắt, teencode** ("pin trau that", "ko bít mua con nào") vẫn là tiếng Việt: cột `tieng_viet` là `co`.
+18. **Chê hay khen tiếng, hình, cách làm của video** ("hôm nay thu âm nhỏ khó nghe quá", "video mờ quá") là `ngu_canh`, mục đích `danh_gia`. Không phải `bao_loi`, vì không phải lỗi của máy.
+19. **Tên hãng, tên dòng không ghi vào `ten_may`.** "iPhone", "Xiaomi", "Samsung" một mình là `chi_hang`, để trống `ten_may`. Lệnh kiểm phiếu báo lỗi khi một mã trong `ten_may` chỉ là tên hãng hay dòng (danh sách `TEN_HANG` trong `src/labeling/check_sheet.py`) mà không có trong danh mục máy.
 
 **Ánh xạ mã cũ không theo hết được điều 7:** mã `s24 ultra: khen` không ghi là khen đẹp hay khen ngon, nên `label_set.py` vẫn xếp `may_chung`. Nhãn B7 gán từ chữ bình luận nên theo đúng điều 7.
 

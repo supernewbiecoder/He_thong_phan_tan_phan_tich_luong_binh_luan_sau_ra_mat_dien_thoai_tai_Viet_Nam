@@ -1,6 +1,6 @@
 # Hướng dẫn gán nhãn chính thức
 
-> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-02.
 
 Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi về nó, gọi là sáu **chiều**:
 1. Bình luận nói về cái gì: điện thoại, video, người khác…?
@@ -12,7 +12,7 @@ Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi v�
 
 Nhãn bạn gán là **đáp án** dùng để chấm Gemini và các mô hình, nên cần gán đúng chữ người ta viết, không đoán thêm. Định nghĩa đầy đủ của từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); nếu hai file nói khác nhau thì theo đặc tả và báo lại cho trưởng nhóm. Lấy mẫu nào, ai gán, phân xử thế nào nằm ở [đặc tả gán nhãn](dac-ta.md). Mọi ví dụ trong file này đều tự soạn, không chép bình luận thật.
 
-Lịch sử: trưởng nhóm duyệt bản này ngày 26/11. Ngày 30/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 30/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)). Ngày 01/12 thêm cách ghi `@?` cho phần không thuộc máy nào được gọi tên, trong bình luận gọi tên từ hai máy (mục 9). Những dòng gán trước đó mà gọi tên từ hai máy thì nên xem lại phần máy.
+Lịch sử: trưởng nhóm duyệt bản này ngày 26/11. Ngày 30/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 30/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)). Ngày 01/12 thêm cách ghi `@?` cho phần không thuộc máy nào được gọi tên, trong bình luận gọi tên từ hai máy (mục 9). Những dòng gán trước đó mà gọi tên từ hai máy thì nên xem lại phần máy. Ngày 02/12: tên máy ngoài danh mục viết liền, không dấu cách (`htcm8`); mã máy không phân biệt hoa thường (mục 6). Cũng ngày 02/12 thêm 10 quyết định cho các ca gặp trong nhãn LLM ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 10–19), đã đưa vào các mục 3–9 dưới đây. Tra nhanh theo kiểu câu ở [bảng tình huống](huong-dan-tinh-huong.md).
 
 ## 1. Gán một bình luận: thứ tự quyết
 
@@ -41,7 +41,7 @@ Trên phiếu, gõ chữ viết tắt hay tên đầy đủ đều được, ch�
 | `muc_dich` (chiều 3) | nhiều | `dg` đánh giá · `hoi` hỏi · `tt` thông tin · `dn` đề nghị · `bt` bản thân · `bl` báo lỗi · `tl` tranh luận · `dua` đùa · `ck` công kích · `mg` minigame · `qc` quảng cáo, lừa đảo · `xg` xã giao · `x` không xác định |
 | `da_dung` (chiều 5) | một | `c` nói rõ đã dùng · `k` không rõ |
 | `may_nhac` (chiều 6) | một | `t` gọi tên máy · `h` chỉ nhắc hãng, dòng · `k` không nhắc |
-| `ten_may` | nhiều | Mã máy, cách nhau bằng `;`. Chỉ điền khi `may_nhac` là `t` |
+| `ten_may` | nhiều | Mã máy, cách nhau bằng `;`, mỗi mã viết liền không dấu cách. Chỉ điền khi `may_nhac` là `t` |
 
 Các phần của điện thoại (chiều 2):
 
@@ -84,9 +84,12 @@ Ba cái bẫy hay gặp nhất:
 | Câu cụt, không rõ nói về cái gì | "nhìn chán thật"; "chỉ một từ: xấu" | `X` | `D`, vì đoán là nói về máy |
 | Yêu cầu test mà chỉ nêu tên thứ cần test | "thử với chip X đi anh"; "thách drop test máy Y" | `N`, `dn` | `D`. Phải có một nhận xét hay thông tin về máy mới là `D`, như "test xuất màn hình đi, con này xuất được HDMI" |
 
-Thêm hai trường hợp:
+Thêm mấy trường hợp:
 - **Câu mẫu dự minigame**, kể cả khi có khen tính năng máy ("Mình thích màn 120Hz, số may mắn 123"), là `N` với mục đích `mg`. Không gán chiều 2 và 4, vì đó là câu theo mẫu, không phải ý kiến thật.
 - **Bài test trong video** ("test pin kiểu này không thực tế") là `N`, không gán khía cạnh.
+- **Khen chê tiếng, hình, cách làm của video** ("hôm nay thu âm nhỏ khó nghe quá", "video mờ quá") là `N`, mục đích `dg`. Không phải `bl`, vì không phải lỗi của máy.
+- **"Cmt đầu", "xem đầu", "cmt 1"** là `N`, mục đích `bt` (khoe).
+- **Câu một hai chữ** ("đẹp", "ngon", "hay", "tuyệt") đứng một mình, không phải reply, là `X`: không biết cái gì đẹp, cái gì ngon.
 
 ## 4. Chiều 2 và 4: phần nào, thái độ ra sao
 
@@ -103,7 +106,7 @@ Thêm hai trường hợp:
 |---|---|---|
 | `+` khen | Nói phần đó tốt, kể cả khen nhẹ | |
 | `-` chê | Nói phần đó dở, hay báo lỗi | "pin hơi yếu nhưng chấp nhận được" vẫn là `-` |
-| `=` so sánh | So với máy khác và **nói rõ bên nào hơn**. Nếu cả hai máy đều được gọi tên, ghi bên hơn ngay trong nhãn: `=@máy hơn>máy kém`, ngang nhau thì `=@a~b` (mục 9). **Không** ghi bên hơn ở `ghi_chu` | "pin trâu, iPhone cũng vậy" (không nói bên nào hơn) là `+` |
+| `=` so sánh | So với máy khác, hãng khác ("iOS mượt hơn Android") hay phiên bản khác của cùng máy ("bản nội địa mạnh hơn"), và **nói rõ bên nào hơn** hay ngang nhau. Nếu cả hai máy đều được gọi tên, ghi bên hơn ngay trong nhãn: `=@máy hơn>máy kém`, ngang nhau thì `=@a~b` (mục 9). **Không** ghi bên hơn ở `ghi_chu` | "pin trâu, iPhone cũng vậy" (không nói bên nào hơn) là `+`; "nên mua Note 3 hay S5" (chỉ hỏi chọn) là `0`, mục đích `hoi` |
 | `0` không đánh giá | Hỏi, nhắc, giải thích, dự đoán mà không nói tốt hay dở; cà khịa hay bênh hãng mà không kèm lời khen chê | "pin được bao lâu, chắc yếu" là `-` |
 
 Một phần vừa được khen vừa bị chê ("cam ngày đẹp, đêm kém") thì ghi cả hai: `cam+-`.
@@ -118,7 +121,7 @@ Gán mọi mục đích có trong bình luận, có thể nhiều cái.
 | `hoi` hỏi | Hỏi thông tin, xin link | |
 | `tt` thông tin | Giải thích, trả lời câu hỏi, nhắc một thông tin | |
 | `dn` đề nghị | Khuyên, góp ý, yêu cầu, **thách người review làm gì** | Thách người review không phải `dua` |
-| `bt` bản thân | Kể chuyện mình, khoe, than, mong muốn, định mua, lo ngại | Kể để khen chê thì chỉ `dg`. Lỗi máy của mình thì `bl` |
+| `bt` bản thân | Kể chuyện mình, khoe, than, mong muốn, định mua, lo ngại; khoe xem sớm ("cmt đầu") | Kể để khen chê thì chỉ `dg`. Lỗi máy của mình thì `bl` |
 | `bl` báo lỗi | Lỗi, hỏng hóc của máy mình hay của người nhà | Nghe nói máy hay lỗi thì là `dg` |
 | `tl` tranh luận | Đồng ý, phản bác, bênh, cãi. **Phải có chữ tỏ thái độ**: "đúng", "chuẩn", "công nhận", "sai", "không phải", "chưa chắc", "làm gì có", "thì sao" | Nói khác ý cha mà không có những chữ đó thì gán theo nội dung (`tt`, `dg`) |
 | `dua` đùa | **Cố ý gây cười**: chơi chữ, nói quá, ví von, đặt biệt danh, kể chuyện để cười | Emoji cười hay ":))" một mình chưa đủ. Có ý chính khác thì gán cả hai |
@@ -130,17 +133,17 @@ Gán mọi mục đích có trong bình luận, có thể nhiều cái.
 
 ## 6. Chiều 5, 6 và tên máy
 
-**Chiều 5, cột `da_dung`.** Gán `c` khi bình luận **nói rõ** máy là của mình hay của người nhà: "máy mình", "đang xài", "mua về", "dùng 2 năm". Còn lại là `k`, kể cả khi đoán được người viết có dùng.
+**Chiều 5, cột `da_dung`.** Gán `c` khi bình luận **nói rõ** máy là của mình hay của người nhà: "máy mình", "đang xài", "mua về", "dùng 2 năm". Còn lại là `k`, kể cả khi đoán được người viết có dùng: "có nên bán ip7+ để lên đời", "lên bản mới tụt pin nhanh quá" đều là `k`, vì không nói rõ máy của mình. Câu thứ hai vẫn có mục đích `bl` nếu đang kể lỗi gặp phải.
 
 **Chiều 6, cột `may_nhac`:**
 
 | Nhãn | Khi nào | Ví dụ |
 |---|---|---|
-| `t` | Có tên một máy cụ thể: hãng hay dòng **kèm số đời** | "S24 Ultra", "14 pro max", "Note 10", "Redmi Note 13 Pro" |
+| `t` | Có tên một máy cụ thể: hãng hay dòng **kèm số đời**, hay tên riêng của một máy không có số | "S24 Ultra", "14 pro max", "Note 10", "Redmi Note 13 Pro"; "iPhone SE", "iPhone Air" |
 | `h` | Chỉ có hãng hay dòng chung, không có đời | "Samsung", "iPhone", "dòng Pro Max", "Redmi" |
 | `k` | Không nhắc máy hay hãng nào | "con này", "máy này" |
 
-**Cột `ten_may`.** Khi `may_nhac` là `t`, ghi **mọi máy được gọi tên**, cách nhau bằng `;`. Dùng mã trong danh mục, tức trường `name` của `config/pipeline.yaml` (vd `s24u`, `ip15prm`, `note10plus`, `xiaomi14`). Máy không có trong danh mục thì ghi tên như bình luận viết, chữ thường. **Không suy tên máy từ video.**
+**Cột `ten_may`.** Khi `may_nhac` là `t`, ghi **mọi máy được gọi tên**, cách nhau bằng `;`. Dùng mã trong danh mục, tức trường `name` của `config/pipeline.yaml` (vd `s24u`, `ip15prm`, `note10plus`, `xiaomi14`). Máy không có trong danh mục thì ghi hãng hay dòng kèm số đời, **viết liền, chữ thường, không dấu cách**: "HTC M8" ghi `htcm8`, "Zenfone 5" ghi `zenfone5`. Tên có dấu cách không ghi được sau `@` (mục 9), nên lệnh kiểm phiếu báo lỗi. Chữ hoa hay thường đều được: `vivoX100p` và `vivox100p` là một máy. **Không ghi tên hãng hay dòng** (`iphone`, `xiaomi`, `samsung`) vào `ten_may`: chỉ nhắc hãng thì `may_nhac` là `h` và để trống cột này; lệnh kiểm phiếu báo lỗi nếu gặp. **Không suy tên máy từ video.**
 
 Hãy chọn mã từ danh sách thả xuống trên phiếu, đừng gõ tự do. Ở lô gán thử D2, hai người chỉ khớp tên máy 9 trên 12 lần, phần lớn vì mỗi người viết một kiểu ("note20ultra" với `note20u`).
 
@@ -164,6 +167,12 @@ Cột theo thứ tự: `lien_quan` | `noi_ve_thai_do` | `muc_dich` | `da_dung` |
 | "ib zalo nhận máy free" | `N` \| \| `qc` \| `k` \| `k` \| | Quảng cáo, lừa đảo |
 | "kkk =)))" | `X` \| \| `xg` \| `k` \| `k` \| | Chỉ cười |
 | "tư vấn máy tính bảng tầm 5 triệu" | `L` \| \| `hoi` \| `k` \| `k` \| | Máy tính bảng là `L` |
+| "nên mua Note 3 hay S5 giờ" | `D` \| `mc0@note3, mc0@s5` \| `hoi` \| `k` \| `t` \| `note3; s5` | Chỉ hỏi chọn, chưa nói bên hơn, nên không phải so sánh. Note 3 ngoài danh mục, ghi liền `note3` |
+| "iOS mượt hơn Android nhiều" | `D` \| `pm=` \| `dg` \| `k` \| `h` \| | So sánh hệ điều hành, không gọi tên máy: `=` không có `@` |
+| "iPhone SE nhỏ gọn dễ cầm" | `D` \| `tk+` \| `dg` \| `k` \| `t` \| `ipse` | Máy cụ thể dù tên không có số |
+| "cmt đầu nè" | `N` \| \| `bt` \| `k` \| `k` \| | Khoe xem sớm |
+| "hôm nay thu âm nhỏ khó nghe quá" | `N` \| \| `dg` \| `k` \| `k` \| | Chê tiếng của video, không phải lỗi máy |
+| "pin trau that" | `D` \| `pin+` \| `dg` \| `k` \| `k` \| | Không dấu vẫn là tiếng Việt: `tieng_viet` là `co` |
 
 ## 8. Lỗi hay gặp
 
@@ -180,6 +189,10 @@ Những lỗi dưới đây rút từ các lần gán thử ở nhánh khám ph�
 | Gán thừa `hang`, `mc`, `pm` ở chiều 2 | B7: 7–8 lần mỗi nhãn | Chỉ gán phần bình luận tự nói tới; lý do, ví dụ không tách |
 | Lấy lời khen chê của bình luận cha gán cho con | Lô K | Bình luận cha chỉ để hiểu "nó", "cái đó" |
 | Tên máy mỗi người gõ một kiểu | Lô D2: khớp 9 trên 12 | Chọn mã từ danh sách |
+| Gán `tl` cho reply chỉ bổ sung thông tin, không có chữ đồng ý hay phản đối | Nhãn LLM đợt 02/12 | Không có chữ đó thì gán theo nội dung (`tt`, `dg`) |
+| Gán `=` cho câu hỏi "nên mua A hay B" | Nhãn LLM đợt 02/12 | Chưa nói bên nào hơn thì là `0`, mục đích `hoi` |
+| Gán `D` cho câu một hai chữ ("đẹp", "ngon", "tuyệt") | Nhãn LLM đợt 02/12 | Không rõ nói về cái gì thì là `X` |
+| Ghi tên hãng (`iphone`, `xiaomi`) vào `ten_may` | Nhãn LLM đợt 02/12 | Chỉ nhắc hãng thì `may_nhac` là `h`, để trống `ten_may` |
 
 ## 9. Ghi máy, so sánh, cờ tiếng Việt (duyệt 26/11)
 
@@ -194,7 +207,10 @@ Luật gốc nằm ở [đặc tả bộ nhãn mục 8.1](dac-ta-bo-nhan.md#81-c
 | So sánh ngang nhau | `=@máy~máy` | "pin hai con như nhau" → `pin=@s24u~ip15prm` |
 | Không gọi tên máy nào | Không ghi máy, không đoán theo video | "con này pin trâu" → `pin+` |
 | Gọi tên một máy, nói thêm về một máy không gọi tên | Coi như gọi tên một máy, không cần `@`. So sánh với máy không gọi tên thì chỉ ghi `=`, không ghi bên hơn | "con này pin trâu hơn ip15" → `pin=`, `ten_may`: `ip15prm` |
-| Cờ tiếng Việt | Cột `tieng_viet`: `co` hay `khong`, gán đầu tiên | "nice phone bro" → `khong` |
+| Reply so sánh với máy chỉ có tên ở bình luận cha | `ten_may` chỉ ghi máy được gọi tên trong chính bình luận; `=` không ghi bên hơn | cha "S24U pin trâu", con "ip15 còn trâu hơn" → `pin=`, `ten_may`: `ip15prm` |
+| So sánh hãng, hệ điều hành, hay hai phiên bản của cùng máy | `=`, không ghi `@` | "iOS mượt hơn Android" → `pm=`, `may_nhac`: `h`; "bản nội địa mạnh hơn bản quốc tế" → `hn=` |
+| Hỏi chọn giữa hai máy | Không phải so sánh: `0`, mục đích `hoi`; mỗi phần ghi máy của nó | "nên mua Note 3 hay S5" → `mc0@note3, mc0@s5` |
+| Cờ tiếng Việt | Cột `tieng_viet`: `co` hay `khong`, gán đầu tiên. Không dấu, viết tắt, teencode vẫn là `co` | "nice phone bro" → `khong`; "pin trau that" → `co` |
 
 **Khi nào dùng `@?`.** Chỉ dùng trong bình luận gọi tên từ hai máy trở lên. Lúc đó mỗi phần ở `noi_ve_thai_do` phải có `@mã máy` hoặc `@?`; thiếu cả hai thì lệnh kiểm phiếu báo lỗi, để bắt trường hợp quên ghi máy. Đừng ép phần nói chung về hãng hay hệ điều hành vào một máy, cũng đừng tự thêm máy theo video để né lỗi. Hãng, thương hiệu, fan thì ghi nhãn `hang`; hệ điều hành (iOS, Android) thì ghi `pm`. Hai bên của một câu so sánh không được cùng là `?`.
 
@@ -212,7 +228,7 @@ Loại lỗi kỹ thuật (cho câu Q5) chưa gán ở đợt này.
 - `lien_quan` là `D` thì phải có `noi_ve_thai_do`; khác `D` thì để trống cột đó.
 - Phần nào ghi ở `noi_ve_thai_do` cũng phải có ký hiệu thái độ.
 - `muc_dich` không được trống; nhiều mục đích thì cách nhau bằng dấu phẩy.
-- `may_nhac` là `t` thì phải có `ten_may`; khác `t` thì để trống `ten_may`.
+- `may_nhac` là `t` thì phải có `ten_may`; khác `t` thì để trống `ten_may`. Mỗi mã ở `ten_may` viết liền, không dấu cách.
 - Dòng có `bl` (báo lỗi) thì xem lại `da_dung`: thường là `c`.
 
 Lệnh kiểm phiếu của nhóm (`check_sheet.py kiem`) cũng bắt các lỗi này.

@@ -1,0 +1,44 @@
+{
+ "ngay": "2026-12-03",
+ "ra": {
+  "file": "toan_bo_merged_labelled_train.csv",
+  "sha256": "acee93d293f24583d1a6b747858463ee5ea465770c52355bd794b060c0931ad2",
+  "so_dong": 184040
+ },
+ "truoc_gop": {
+  "file": "ban_cu/toan_bo_merged_labelled_train.truoc_gop_2026-12-03.csv",
+  "sha256": "f20473195314e249bd268810a45f0813b596353b0edafe003669c2e6bbb74a67",
+  "so_dong": 136473
+ },
+ "them": [
+  {
+   "file": "nguon/toan_bo_n08_phieu.csv",
+   "ten_goc": "toan_bo_n08.xlsx - phieu.csv",
+   "mo_ta": "lô n08",
+   "sha256": "7f81365bd5790f0bbaeedb24d3e8610a3ca5e62ff37f8133c331a23462aa65a3",
+   "so_dong": 43067,
+   "nguoi_gan": {
+    "n08": 43067
+   }
+  },
+  {
+   "file": "nguon/Test_co_nhan.csv",
+   "ten_goc": "Test_co_nhan.csv",
+   "mo_ta": "phần tách làm test cũ (nhãn LLM)",
+   "sha256": "d09163efdd7b0bcb8f35015dd9cb29f8fd045ccfa1a6b239e29158d306e8401d",
+   "so_dong": 4500,
+   "nguoi_gan": {
+    "gemini-3.5-flash-lite": 1322,
+    "gemini:gemini-3.5-flash-lite": 787,
+    "n05": 622,
+    "n01": 548,
+    "gemini-flash": 431,
+    "gemini-2.5-flash": 289,
+    "n06": 237,
+    "n03": 226,
+    "claude-sonnet-5-5": 38
+   }
+  }
+ ],
+ "ghi_chu": "Giữ nguyên giá trị từng ô; các phần nối theo thứ tự trên; không trùng comment_id. Lô n08 chỉ ghi mã người (n08): chưa biết model, cần hồ sơ lần gán."
+}
