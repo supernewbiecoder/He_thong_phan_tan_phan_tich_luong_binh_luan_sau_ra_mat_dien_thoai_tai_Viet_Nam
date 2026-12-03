@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-> Mục đích: Danh sách tài liệu của dự án, đọc gì trước, tài liệu nào đang dùng và tài liệu nào chỉ là hồ sơ, kèm quy tắc đặt tên; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Danh sách tài liệu của dự án, đọc gì trước, tài liệu nào đang dùng và tài liệu nào chỉ là hồ sơ, kèm quy tắc đặt tên; cập nhật lần cuối: 2026-12-02.
 
 Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử lý, gán nhãn, mô hình, phân tích, lưu trữ, hiển thị. Mỗi bước có một thư mục, đánh số theo thứ tự đó, và ứng với một thư mục code trong `src/`. Thư mục `0-chung/` chứa những gì cả nhóm cùng dùng.
 
@@ -32,6 +32,8 @@ Riêng `ho-so/` chứa tài liệu của những việc đã xong. Đọc chúng
 **`3-gan-nhan/`: gán nhãn** (code: `src/labeling/`)
 - [dac-ta-bo-nhan.md](3-gan-nhan/dac-ta-bo-nhan.md): bộ nhãn 6 chiều, định nghĩa từng nhãn, thuật ngữ; bộ nhãn chốt ở mục 8.
 - [huong-dan-gan-nhan-chinh-thuc.md](3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md): cách gán từng bình luận. Người gán đọc file này.
+- [huong-dan-tinh-huong.md](3-gan-nhan/huong-dan-tinh-huong.md): bảng tình huống để tra nhanh: câu ví dụ, nhãn viết bằng lời, cách ghi trên phiếu, tình huống đã có trong đặc tả hay chưa. Không đặt luật mới.
+- [huong-dan-bang-phan-bo.md](3-gan-nhan/huong-dan-bang-phan-bo.md): bảng phân bố, lệch nhãn và độ phủ của nhãn LLM được tính thế nào: từng bước, ví dụ tính tay, các hàm, giả định, cách tự kiểm lại số.
 - [dac-ta.md](3-gan-nhan/dac-ta.md): nhãn Gemini dùng để huấn luyện, mẫu người gán dùng làm tập test, cách lấy mẫu, phân xử, đo đồng thuận.
 
 **`4-mo-hinh/`: mô hình** (code: `src/models/`)
