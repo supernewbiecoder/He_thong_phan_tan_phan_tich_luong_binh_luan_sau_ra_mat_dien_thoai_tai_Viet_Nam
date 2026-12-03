@@ -1,6 +1,6 @@
 # Hướng dẫn gán nhãn chính thức
 
-> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-02.
+> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-03.
 
 Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi về nó, gọi là sáu **chiều**:
 1. Bình luận nói về cái gì: điện thoại, video, người khác…?
@@ -222,7 +222,7 @@ Loại lỗi kỹ thuật (cho câu Q5) chưa gán ở đợt này.
 
 **Bạn điền các cột:** `nguoi_gan` (đã điền sẵn mã của bạn), `tieng_viet`, `lien_quan`, `noi_ve_thai_do`, `muc_dich`, `da_dung`, `may_nhac`, `ten_may`, và khi cần thì `chua_chac`, `ghi_chu`.
 
-**Mở phiếu.** Nên dùng file Excel (`.xlsx`): các cột `tieng_viet`, `lien_quan`, `da_dung`, `may_nhac` có sẵn danh sách thả xuống, cột `ten_may` có gợi ý mã máy, và có hai trang tra cứu: danh sách nhãn và danh mục máy. Nếu phải dùng file CSV thì đừng bấm đúp để mở, vì Excel sẽ làm hỏng chữ. Mở qua *Data → From Text/CSV*, chọn UTF-8 và *Do not detect data types* (chi tiết ở [hướng dẫn gán lô K mục 2](../ho-so/kham-pha-nhan/huong-dan-gan-lo-k.md#2-mở-phiếu)).
+**Mở phiếu.** Nên dùng file Excel (`.xlsx`): các cột `tieng_viet`, `lien_quan`, `da_dung`, `may_nhac` có sẵn danh sách thả xuống, cột `ten_may` có gợi ý mã máy, và có hai trang tra cứu: danh sách nhãn và danh mục máy. Nếu phải dùng file CSV thì đừng bấm đúp để mở, vì Excel sẽ làm hỏng chữ. Mở qua *Data → From Text/CSV*: *File Origin* chọn `65001: Unicode (UTF-8)`, *Data Type Detection* chọn *Do not detect data types*, bấm **Transform Data**; trong Power Query bấm *Home → Use First Row as Headers*, xóa bước *Changed Type* nếu có, rồi *Close & Load*. Sau đó *Table Design → Convert to Range* và lưu thành `.xlsx` để làm tiếp. Bình luận xuống dòng làm số dòng sai thì ở bước *Source* chọn *Line breaks: Ignore quoted line breaks*.
 
 **Tự kiểm trước khi nộp:**
 - `lien_quan` là `D` thì phải có `noi_ve_thai_do`; khác `D` thì để trống cột đó.

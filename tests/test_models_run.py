@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm bước suy luận theo bình luận (src/models/run.py và các luật mốc, docs/4-mo-hinh/dac-ta-suy-luan.md), kể cả việc đầu ra qua được bước kiểm đầu vào của Công việc 12; cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Kiểm bước suy luận theo bình luận (src/models/run.py và các luật mốc, docs/4-mo-hinh/dac-ta-suy-luan.md), kể cả việc đầu ra qua được bước kiểm đầu vào của Công việc 12; cập nhật lần cuối: 2026-12-03.
 
 Chỉ dùng câu và danh mục máy tự soạn. Chạy: python -m pytest tests/test_models_run.py
 """
@@ -114,7 +114,7 @@ class SuyLuanBinhLuan(unittest.TestCase):
         try:
             from src.analysis.validation import load_schema_validator, validate_schema
         except ImportError:   # chưa cài jsonschema
-            self.skipTest("cần jsonschema (pip install -r src/analysis/requirements.txt)")
+            self.skipTest("cần jsonschema (pip install -r requirements.txt)")
         v = load_schema_validator()
         rec = ban_ghi("c8", "S26 Ultra pin hao quá, mình dùng được 2 tháng, camera thì đẹp")
         m = SL.suy_luan_binh_luan(rec, NHAN_MAY)
@@ -141,7 +141,7 @@ class QuaKiemTraCV12(unittest.TestCase):
             from src.analysis import build_aggregates
             from src.analysis.validate_inputs import build_parser, run as kiem
         except ImportError:
-            self.skipTest("cần jsonschema, PyYAML (pip install -r src/analysis/requirements.txt)")
+            self.skipTest("cần jsonschema, PyYAML (pip install -r requirements.txt)")
         cau = ["pin trâu, camera đẹp", "pin hao quá", "màn hình đẹp nhưng giá đắt", "S25 Ultra pin yếu hơn",
                "camera chụp đêm kém", "chơi game mượt", "nice phone bro", "pin trâu, liên hệ zalo 0912345678"]
         with tempfile.TemporaryDirectory() as d:

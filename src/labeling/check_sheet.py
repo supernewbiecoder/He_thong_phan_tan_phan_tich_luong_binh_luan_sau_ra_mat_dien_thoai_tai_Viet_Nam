@@ -23,7 +23,7 @@ from src.models.target_model import doc_danh_muc
 
 from . import final_labels as FL
 from . import stats as T
-from .sample import GOC, _ghi_csv, doc_csv
+from src.io_utils import doc_csv, ghi_csv
 from .sheet import COT_NGUOI, DANH_MUC, PHIEU, RA
 
 CHIEU_SO = {"1": "lien_quan", "2": "noi_ve_thai_do", "3": "muc_dich", "4": "noi_ve_thai_do", "5": "da_dung",
@@ -286,7 +286,7 @@ def gop(phieu: Path = PHIEU, ra: Path = RA, danh_muc: Path = DANH_MUC) -> dict:
                      "binh_luan_cha": chu[cid].get("binh_luan_cha", ""),
                      "cac_ban_gan": " || ".join(f"{x['nguoi_gan']}: {json.dumps(khoa_so_sanh(x), ensure_ascii=False)}"
                                                 for x in ds)})
-    _ghi_csv(so_px, COT_PX, lech + [d for d in px.values() if (d.get("px_lien_quan") or "").strip()])
+    ghi_csv(so_px, COT_PX, lech + [d for d in px.values() if (d.get("px_lien_quan") or "").strip()])
     tam = ra / "nhan_binh_luan.jsonl.tam"
     with open(tam, "w", encoding="utf-8") as f:
         for x in chuan:

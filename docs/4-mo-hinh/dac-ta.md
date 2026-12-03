@@ -29,7 +29,7 @@ Mô hình học từ nhãn Gemini thì khó giỏi hơn Gemini, nên điểm c�
 
 | Nguồn | Dùng để | Huấn luyện? | Chấm điểm? |
 |---|---|---|---|
-| Nhãn Gemini, khoảng 400 nghìn bình luận YouTube ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) | Nguồn huấn luyện chính, đúng loại dữ liệu cần làm | Có, chỉ bình luận của video train | **Không** |
+| Nhãn LLM (phần lớn Gemini) của bình luận YouTube, tới 03/12 có 181.290 câu đã làm sạch ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) | Nguồn huấn luyện chính, đúng loại dữ liệu cần làm | Có, chỉ bình luận của video train | **Không** |
 | Nhãn người, khoảng 1.000 bình luận của video test ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)) | Đáp án | Không | **Có**, đây là tập test |
 | 50 bình luận hiệu chỉnh, người gán, video train | Chọn ngưỡng, xem lại mô hình | Không | Không |
 | UIT-ViSD4SA (dữ liệu ngoài) | Thử nghiệm chuyển miền (mục 3) | Tùy chọn | Chỉ tập test riêng của nó |
@@ -75,7 +75,7 @@ Toàn bộ quy định ở [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md). Nh
 
 Khung chung cho mọi mô hình là Công việc 7:
 - **Chia theo video.** File `data/labels/split.json` (bản `split-2.0`) ghi video test và chia các video còn lại có nhãn LLM thành 5 phần. Không bình luận nào của một video nằm ở cả hai phía, vì bình luận cùng video giống nhau và sẽ làm điểm cao giả: trên nhãn LLM, ICC (hệ số tương quan nội nhóm) theo video là 5–28 tùy nhãn, theo máy chỉ 0–10 ([notebook EDA nhãn, Phần 8](../../notebooks/3_eda_labeled_data.ipynb)).
-- **Phần học và 5 vòng.** Phần học là mọi câu có nhãn LLM không thuộc video test. Trong từng loại mô hình, chọn siêu tham số và ngưỡng bằng 5 vòng: mỗi vòng học trên 4 phần, chấm trên phần còn lại, báo trung bình và độ dao động của 5 điểm. Chọn xong thì học lại trên cả 5 phần. Bình luận giống hệt nhau (câu mẫu xin quà, câu đăng lại) chỉ nằm ở một phía của mỗi vòng. Mô hình nặng (BERT) chạy bao nhiêu vòng: chờ trưởng nhóm quyết, mặc định 5.
+- **Phần học và 5 vòng.** Phần học là mọi câu có nhãn LLM không thuộc video test. Trong từng loại mô hình, chọn siêu tham số và ngưỡng bằng 5 vòng: mỗi vòng học trên 4 phần, chấm trên phần còn lại, báo trung bình và độ dao động của 5 điểm. Chọn xong thì học lại trên cả 5 phần. Bình luận giống hệt nhau (câu mẫu xin quà, câu đăng lại) chỉ nằm ở một phía của mỗi vòng. Mô hình nặng (BERT) chạy bao nhiêu vòng: chờ trưởng nhóm quyết, mặc định 5. Code ghép dùng chung: `src/models/train_data.py` (`doc_phan_hoc`, `chia_vong`); lệnh `python -m src.models.train_data --xuat data/labels/train_valid` ghi gói zip cho nhóm mô hình, gồm `train_valid.csv` có cột `phan`. Gói có sẵn trong git (`data/labels/train_valid/train_valid.zip`, 154.690 câu, mỗi phần 30.938 câu).
 - **Test** là mẫu người gán. Mỗi mô hình đã chốt chấm đúng một lần; không dùng để chọn tham số hay ngưỡng. Chọn giữa các loại mô hình (luật, TF-IDF, BERT) theo điểm trên tập test, bằng luật ở mục 6.
 - **Chấm gì:**
   - khía cạnh: precision, recall, F1 từng nhãn chiều 2, kèm micro-F1 và macro-F1;
@@ -85,7 +85,7 @@ Khung chung cho mọi mô hình là Công việc 7:
 
 ### Cách chia video
 
-Code: `src/models/split.py` (lệnh `python -m src.models.split`), test ở `tests/test_models_split.py`, phiên bản luật là hằng `SPLIT_VERSION` (`split-2.0`, đổi 03/12, trưởng nhóm duyệt). Bản `split-1.0` ngày 01/12 chia 20% mọi video của kho, nên phần lớn video test chưa có nhãn LLM để xếp tầng khi lấy mẫu người gán; bản đó cất ở `data/labels/ban_cu/`.
+Code: `src/models/split.py` (lệnh `python -m src.models.split`), test ở `tests/test_models_split.py`, phiên bản luật là hằng `SPLIT_VERSION` (`split-2.0`, đổi 03/12, trưởng nhóm duyệt). Bản `split-1.0` ngày 01/12 chia 20% mọi video của kho, nên phần lớn video test chưa có nhãn LLM để xếp tầng khi lấy mẫu người gán; bản đó đã bỏ.
 
 Đầu vào: nhãn LLM đã làm sạch (`data/labels/llm/lam_sach/nhan_sach.jsonl`, [đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)), file tiền xử lý (để đếm câu có chữ và lấy máy của từng video), danh mục máy (năm ra mắt). Ba bước:
 
@@ -104,18 +104,20 @@ File ra `data/labels/split.json` ghi: phiên bản luật, seed, thông số, SH
 
 **Chạy lại khi có thêm nhãn.** Video test giữ nguyên, video cũ giữ phần cũ; chỉ video mới có nhãn được xếp thêm vào 5 phần. Thay `split.json` bản khác (vd `split-1.0`) phải thêm `--ghi-de`. Chọn lại video test phải thêm `--chon-lai --ghi-de`: một khi đã lấy mẫu người gán từ video test, đổi video test là làm hỏng tập test. Bản bị thay luôn được cất vào `data/labels/ban_cu/`.
 
-Thư mục dữ liệu (ngoài git):
+Thư mục dữ liệu (đánh dấu `[git]` là file có trong git, còn lại ngoài git):
 
 ```text
 data/
-├── processed/comments.jsonl            # tiền xử lý (Công việc 6)
-├── aspect_mentions.jsonl               # kết quả bước suy luận
-├── external/                           # dữ liệu ngoài đã chuẩn hóa (tùy chọn)
+├── processed/comments.jsonl                          # tiền xử lý (Công việc 6)
+├── aspect_mentions.jsonl                             # kết quả bước suy luận
+├── external/                                         # dữ liệu ngoài đã chuẩn hóa (tùy chọn)
 └── labels/
-    ├── split.json                      # video test, 5 phần học (Công việc 7; có trong git)
-    ├── mau_gop.jsonl                   # mẫu người gán: tầng, trọng số, ai gán (đặc tả gán nhãn mục 4)
-    ├── llm/<lần gán>/nhan_llm.jsonl    # nhãn Gemini và hồ sơ lần gán
-    └── gold_labels.jsonl               # nhãn người: tập test, hiệu chỉnh
+    ├── split.json                                    # [git] video test, 5 phần học (Công việc 7)
+    ├── phieu_toan_bo_labelled/toan_bo_merged_labelled_train.zip   # [git] nhãn LLM đã gộp
+    ├── llm/lam_sach/nhan_sach.jsonl                  # nhãn LLM đã làm sạch (tạo lại bằng clean_llm)
+    ├── train_valid/train_valid.zip                   # [git] gói train/valid cho nhóm mô hình
+    ├── mau_gop.jsonl                                 # mẫu người gán: tầng, trọng số, ai gán (đặc tả gán nhãn mục 4)
+    └── gold_labels.jsonl                             # nhãn người: tập test, hiệu chỉnh (chưa có)
 ```
 
 ## 6. Huấn luyện và lưu mô hình

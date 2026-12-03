@@ -1,6 +1,6 @@
 # Báo cáo tầng 2: EDA, làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ trên dữ liệu v4
 
-> Mục đích: Ghi lại tầng 2 đã làm gì, đang có những gì, số liệu chính, và điều rút ra cho các bước sau; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Ghi lại tầng 2 đã làm gì, đang có những gì, số liệu chính, và điều rút ra cho các bước sau; cập nhật lần cuối: 2026-12-03.
 
 **Trạng thái:**
 - Mục 1, 2: xong.
@@ -30,7 +30,7 @@ Luật: [đặc tả tầng 2](dac-ta.md). Cách chạy: [hướng dẫn](huong-
 - Ô tự kiểm xác nhận các bước trong notebook cho kết quả giống hệt hàm `chuan_hoa()`.
 - Tốc độ đo trên 50.000 bản ghi giả: khoảng 2 phút cho 473.786 bình luận (bước 2.1–2.3), chưa tính đọc/ghi file. Bước 2.4 chưa đo riêng trên mẫu lớn.
 - Bước 2.4 chạy trên 3.000 bình luận giả: 446 gắn spam (bộ giả cố ý chứa nhiều link, số điện thoại), 22 không phải tiếng Việt. Số này chỉ để thử code, không nói gì về dữ liệu thật.
-- **Chưa chạy trên dữ liệu thật.**
+- Tới 20/11 chưa chạy trên dữ liệu thật; chạy trên v4 ngày 01/12 (mục 3.2, 3.6, 3.7).
 
 ## 2. Đang có những gì
 
@@ -42,7 +42,7 @@ Luật: [đặc tả tầng 2](dac-ta.md). Cách chạy: [hướng dẫn](huong-
 | Từ điển viết tắt | `src/processing/resources/abbreviations.tsv` | 64 mục; đầu file có danh sách mục cố ý chưa đưa vào |
 | 2.3 Tách mệnh đề | `src/processing/clauses.py` | Cắt ở xuống dòng, hết câu, dấu phẩy, từ nối tương phản; gộp mẩu ngắn |
 | 2.4 Gắn cờ | `src/processing/flags.py` | `is_vietnamese`, `is_spam`, `spam_reasons` bằng luật mốc, chưa đo |
-| Lệnh chạy | `src/processing/run.py` | Đầu ra `data/processed/comments.jsonl` + `comments.manifest.json` (chưa có, chờ chạy) |
+| Lệnh chạy | `src/processing/run.py` | Đầu ra `data/processed/comments.jsonl` + `comments.manifest.json` (có từ 01/12, SHA-256 `ecdb9cdb…3efe`, ngoài git) |
 | Phiên bản code | `PIPELINE_VERSION` trong `src/processing/__init__.py` | `processing-2.0` |
 | Test | `tests/test_processing.py`, `tests/test_processing_clauses.py`, `tests/test_processing_flags.py` | 21 + 11 + 7 test, chạy bằng `unittest` |
 | Đặc tả | `docs/2-tien-xu-ly/dac-ta.md` + `dac-ta-lam-sach.md`, `dac-ta-chuan-hoa.md`, `dac-ta-tach-menh-de.md`, `dac-ta-gan-co.md` | 8 quyết định chờ nhóm (đặc tả tổng quan mục 7) |

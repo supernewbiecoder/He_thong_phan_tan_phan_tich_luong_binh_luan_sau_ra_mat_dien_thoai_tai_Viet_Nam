@@ -4,3 +4,4 @@
 # hồ sơ (gop.json, bao_cao.json) khớp trên mọi máy. File CSV lớn thì không hiện diff.
 data/** -text
 data/**/*.csv -diff
+data/**/*.zip binary

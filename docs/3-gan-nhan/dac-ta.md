@@ -17,7 +17,7 @@ Nhãn người dùng vào ba việc:
 
 ## 2. Hai nguồn nhãn
 
-**Nhãn Gemini** (`label_source = "llm"`): Gemini gán theo hướng dẫn gán chính thức cho khoảng 400 nghìn bình luận. Đây là dữ liệu để huấn luyện mô hình. Khi huấn luyện chỉ dùng bình luận thuộc video train, và nhãn này không bao giờ được dùng làm đáp án.
+**Nhãn LLM** (`label_source = "llm"`, phần lớn do Gemini gán): LLM gán theo hướng dẫn gán chính thức cho toàn bộ bình luận; tới 03/12 đã gộp 184.040 dòng (khoảng 38,8% số bình luận có chữ). Đây là dữ liệu để huấn luyện mô hình. Khi huấn luyện chỉ dùng bình luận thuộc video train, và nhãn này không bao giờ được dùng làm đáp án.
 
 **Nhãn người** (`label_source = "human"`): cả nhóm gán tay khoảng 1.000 bình luận, lấy từ video test. Đây là đáp án để chấm. Mỗi bình luận do hai người gán độc lập, chỗ nào lệch thì người thứ ba quyết. Trước đó cả nhóm gán chung 50 bình luận của video train để thống nhất cách hiểu (đợt hiệu chỉnh).
 
@@ -33,7 +33,7 @@ Không để nhãn Gemini trong `data/labels/phieu/`, và không ghi mã ngườ
 
 **Kiểm trước khi dùng.** Đếm có bao nhiêu dòng đọc được, bao nhiêu dòng lỗi và lỗi loại gì, rồi ghi vào hồ sơ. Có một loại lỗi vẫn dùng được cho mô hình ABSA: dòng gọi tên hai máy nhưng không ghi nhận xét nào thuộc máy nào. Khía cạnh và khen chê vẫn đúng, chỉ phần máy bỏ trống.
 
-**Làm sạch** (`python -m src.labeling.clean_llm`, thêm 02/12). Lệnh đọc file nhãn LLM đã gộp (mặc định `data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`), không sửa file đó, và đi qua năm bước:
+**Làm sạch** (`python -m src.labeling.clean_llm`, thêm 02/12). Lệnh đọc file nhãn LLM đã gộp (mặc định `data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`; trong git file này ở dạng zip cùng tên, lệnh tự giải nén và báo lỗi khi `.csv` khác bản zip), không sửa file đó, và đi qua năm bước:
 
 1. **Bỏ dòng không dùng được:** bình luận không có chữ; dòng trùng `comment_id` (giữ dòng đầu).
 2. **Sửa chỗ chắc chắn, có ghi sổ:** bỏ dấu cách trong tên máy (`chuan_hoa_may`, xem đoạn trên); `tieng_viet = k` đổi thành `khong`; `ten_may` chỉ gồm tên hãng hay dòng (vd `iphone`, `xiaomi`) thì để trống `ten_may`, đổi `may_nhac` thành `h` và bỏ phần máy sau `@` ([đặc tả bộ nhãn mục 7 điểm 19](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511)). Không sửa gì khác.
@@ -69,7 +69,7 @@ Nhãn LLM chưa đo trên nhãn người, nên mọi tỉ lệ nhãn trong bản
 
 **Đổi hướng dẫn thì gán lại.** Nếu đợt hiệu chỉnh làm đổi hướng dẫn gán (lên bản `v1.0`), phần nhãn Gemini bị ảnh hưởng phải gán lại. Không thì mô hình học theo một bản luật mà lại bị chấm theo bản luật khác.
 
-**Điều đã biết về lần gán 400 nghìn.** Lần gán này làm trước khi sửa một chỗ lệch trong hướng dẫn gán (30/11). Trong hai phiếu thử do Gemini gán, bên hơn trong câu so sánh phần lớn được ghi bằng chữ tự do ở cột `ghi_chu`, và tên máy mỗi chỗ viết một kiểu, nhiều máy không có trong danh mục. Mô hình ABSA không dùng hai phần này. Trước khi dùng nhãn Gemini cho phần "máy nào" và cho Q3b thì phải chuẩn hóa tên máy và gán lại phần so sánh. Cần kiểm lại trên cả 400 nghìn nhãn.
+**Điều đã biết về các lần gán LLM đầu tiên.** Lần gán này làm trước khi sửa một chỗ lệch trong hướng dẫn gán (30/11). Trong hai phiếu thử do Gemini gán, bên hơn trong câu so sánh phần lớn được ghi bằng chữ tự do ở cột `ghi_chu`, và tên máy mỗi chỗ viết một kiểu, nhiều máy không có trong danh mục. Mô hình ABSA không dùng hai phần này. Trước khi dùng nhãn Gemini cho phần "máy nào" và cho Q3b thì phải chuẩn hóa tên máy và gán lại phần so sánh. Cần kiểm lại trên cả 400 nghìn nhãn.
 
 ## 4. Mẫu người gán gộp
 
@@ -80,7 +80,7 @@ Nhãn LLM chưa đo trên nhãn người, nên mọi tỉ lệ nhãn trong bản
 - Lấy khoảng 20% số câu của các video đó, chọn có cân. Cơ cấu đời máy của video test giống cả kho, vì phần đã gán thiếu máy ra mắt từ 2023 (29,5% số câu, trong khi kho có 42,6%). Mỗi nguồn gán lớn chiếm ít nhất khoảng 8% số câu, để đủ câu chấm riêng từng nguồn.
 - Video test chọn một lần rồi giữ nguyên. Nhãn LLM gán thêm về sau chỉ đi vào phần học.
 
-**Vì sao không lấy ngẫu nhiên.** Nhiều khía cạnh rất hiếm. Ví dụ `bao_hanh_sua_chua` chỉ chiếm 1,3% số bình luận về điện thoại ([báo cáo phân bố](../ho-so/kham-pha-nhan/bao-cao-phan-bo-nhan.md#2-nói-về-phần-nào-của-điện-thoại-nhiều-nhãn)). Muốn có 55 bình luận về bảo hành bằng cách bốc ngẫu nhiên thì phải bốc khoảng 4.200 bình luận về điện thoại. Vì vậy mẫu được chọn theo nhóm, gọi là **tầng**: chia bình luận thành nhiều tầng theo nhãn Gemini và theo cờ của luật lọc, rồi bốc ngẫu nhiên một số bình luận trong mỗi tầng. Tầng hiếm được bốc nhiều hơn tỷ lệ thật của nó. Mỗi bình luận mang một **trọng số** (tầng càng được bốc dày thì trọng số càng nhỏ), nên khi tính tỷ lệ cho cả dữ liệu, kết quả không bị lệch theo cách chọn.
+**Vì sao không lấy ngẫu nhiên.** Nhiều khía cạnh rất hiếm. Ví dụ `bao_hanh_sua_chua` chỉ chiếm 1,3% số bình luận về điện thoại (5 trên 395 bình luận của mẫu khám phá nhãn, [báo cáo thí nghiệm](../0-chung/bao-cao-thi-nghiem.md#2611-gán-mù-lô-k-kiểm-nhãn-ai-đo-phân-bố)). Muốn có 55 bình luận về bảo hành bằng cách bốc ngẫu nhiên thì phải bốc khoảng 4.200 bình luận về điện thoại. Vì vậy mẫu được chọn theo nhóm, gọi là **tầng**: chia bình luận thành nhiều tầng theo nhãn Gemini và theo cờ của luật lọc, rồi bốc ngẫu nhiên một số bình luận trong mỗi tầng. Tầng hiếm được bốc nhiều hơn tỷ lệ thật của nó. Mỗi bình luận mang một **trọng số** (tầng càng được bốc dày thì trọng số càng nhỏ), nên khi tính tỷ lệ cho cả dữ liệu, kết quả không bị lệch theo cách chọn.
 
 **Các tầng.** Mỗi bình luận rơi vào đúng một tầng: xét từ trên xuống, gặp điều kiện đúng đầu tiên thì dừng.
 
@@ -206,9 +206,12 @@ khoảng tin cậy 95%: p̂ ± 1,96 · √Var(p̂)
 
 | File | Nội dung | Có chưa |
 |---|---|---|
-| `data/labels/split.json` | Video test (trường `test_video_ids`), 5 phần học (`phan_hoc`), bảng chọn theo ô đời máy × nguồn gán; Công việc 7 | Có (03/12, `src/models/split.py`, bản `split-2.0`; có trong git). Bản `split-1.0` ngày 01/12 cất ở `data/labels/ban_cu/` |
+| `data/labels/split.json` | Video test (trường `test_video_ids`), 5 phần học (`phan_hoc`), bảng chọn theo ô đời máy × nguồn gán; Công việc 7 | Có (03/12, `src/models/split.py`, bản `split-2.0`; có trong git). Bản `split-1.0` ngày 01/12 đã bỏ |
 | `data/labels/phieu_toan_bo/` | Phiếu của toàn bộ dữ liệu chia cho 11 người (mục 10.1), kèm `chia_viec.json` | Có code (`full_sheets.py`) |
-| `data/labels/llm/<lần gán>/` | Nhãn Gemini: đầu ra thô, `nhan_llm.jsonl`, hồ sơ lần gán, kết quả kiểm | Nhãn có (ngoài git); hồ sơ và `nhan_llm.jsonl` chưa |
+| `data/labels/phieu_toan_bo_labelled/` | Nhãn LLM đã gộp (`toan_bo_merged_labelled_train.zip`) và hồ sơ các lần gộp (`gop.json`) | Có (03/12, trong git) |
+| `data/labels/llm/lam_sach/` | Nhãn LLM đã làm sạch (`nhan_sach.jsonl`, `nhan_sach.csv`, ngoài git), dòng bị bỏ, báo cáo làm sạch, bảng phân bố và độ phủ (trong git) | Có (02–03/12, `clean_llm.py`, `label_coverage.py`) |
+| `data/labels/train_valid/train_valid.zip` | Gói cho nhóm mô hình: nhãn sạch của phần học, cột `phan` 1–5, không có câu của video test | Có (03/12, `src/models/train_data.py`, trong git) |
+| `data/labels/llm/<lần gán>/` | Hồ sơ từng lần gán LLM: model, prompt, bản hướng dẫn, ngày, đầu ra thô | Chưa: một nửa số dòng thuộc các lô chỉ ghi mã người |
 | `data/labels/mau_gop.jsonl`, `hieu_chinh_50.jsonl` và `mau_gop.manifest.json` | Bình luận của mẫu gộp và đợt hiệu chỉnh: tầng, trọng số, ai gán, cờ của luật, nguồn nhãn LLM (nhãn LLM nối theo `comment_id` với file nhãn sạch có SHA-256 trong manifest); seed, SHA-256 các file nguồn, bảng tầng | Có (03/12, `human_sample.py`) |
 | `data/labels/phieu/` | Phiếu trống: `hieu_chinh_50`, `mau_gop_<người gán>`, `danh_sach_nhan.csv`, `danh_muc_may.csv` | Có (03/12, `human_sample.py`) |
 | `data/labels/so_phan_xu.csv` | Chỗ lệch, cột `px_*` cho người phân xử | Có code (`check_sheet.py gop`) |
@@ -222,7 +225,7 @@ khoảng tin cậy 95%: p̂ ± 1,96 · √Var(p̂)
 | `src/labeling/sheet.py` | Lấy mẫu A cũ và đợt hiệu chỉnh cũ; các hàm ghi phiếu (`dong_phieu`, `ghi_xlsx`) dùng chung | Phần lấy mẫu đã thay bằng `human_sample.py` |
 | `src/labeling/check_sheet.py` | `kiem`: bắt lỗi cú pháp, mã nhãn, `@mã máy`, các luật tự kiểm. `gop`: gộp phiếu (`mau_gop_*`, `hieu_chinh*`, cả `mau_a_*` cũ), sổ phân xử, đồng thuận | Dùng được |
 | `src/labeling/estimate.py`, `weighted_metrics.py` | Ước lượng và đo luật ở mục 9 | Công thức dùng được; phải đổi file đầu vào |
-| Script nhập nhãn Gemini | Đọc nhãn Gemini bằng bộ kiểm của `check_sheet.py`, ghi `nhan_llm.jsonl` và kết quả kiểm | Chưa có |
+| `src/labeling/clean_llm.py` | Đọc nhãn LLM đã gộp bằng bộ kiểm của `check_sheet.py`, làm sạch, ghi `nhan_sach.jsonl` và báo cáo (mục 3) | Có (02/12) |
 | Script ghi `gold_labels` | Từ `nhan_binh_luan.jsonl` | Chưa có |
 | `src/labeling/full_sheets.py` | Xuất phiếu của toàn bộ dữ liệu cho 11 người (mục 10.1) | Có (01/12) |
 
