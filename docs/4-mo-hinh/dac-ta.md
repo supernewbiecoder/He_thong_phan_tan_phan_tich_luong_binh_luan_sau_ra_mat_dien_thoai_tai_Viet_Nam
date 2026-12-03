@@ -1,6 +1,6 @@
 # Đặc tả mô hình
 
-> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-12-01.
+> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-12-03.
 
 Mô hình ABSA đọc một bình luận và cho biết bình luận nói về những khía cạnh nào của điện thoại (pin, camera, giá…), khen hay chê từng khía cạnh. Hiện chuỗi xử lý làm việc này bằng luật từ khóa tạm thời `rule-v1.1`. Luật đó chưa được đo, và bỏ sót nhiều cách nói không có từ khóa. Tài liệu này quy định cách làm một mô hình thay cho nó.
 
@@ -74,9 +74,9 @@ Toàn bộ quy định ở [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md). Nh
 ## 5. Chia tập và chấm điểm
 
 Khung chung cho mọi mô hình là Công việc 7:
-- **Chia theo video.** File `data/labels/split.json` chia video thành train và test. Không bình luận nào của một video nằm ở cả hai phía, vì bình luận cùng video giống nhau và sẽ làm điểm cao giả.
-- **Train và validation** lấy từ nhãn Gemini của video train. Validation cũng chia theo video. Bình luận giống hệt nhau (câu mẫu xin quà, câu đăng lại) chỉ nằm ở một phía.
-- **Test** là mẫu người gán. Chỉ dùng để chấm, không dùng để chọn tham số hay ngưỡng.
+- **Chia theo video.** File `data/labels/split.json` (bản `split-2.0`) ghi video test và chia các video còn lại có nhãn LLM thành 5 phần. Không bình luận nào của một video nằm ở cả hai phía, vì bình luận cùng video giống nhau và sẽ làm điểm cao giả: trên nhãn LLM, ICC (hệ số tương quan nội nhóm) theo video là 5–28 tùy nhãn, theo máy chỉ 0–10 ([notebook EDA nhãn, Phần 8](../../notebooks/3_eda_labeled_data.ipynb)).
+- **Phần học và 5 vòng.** Phần học là mọi câu có nhãn LLM không thuộc video test. Trong từng loại mô hình, chọn siêu tham số và ngưỡng bằng 5 vòng: mỗi vòng học trên 4 phần, chấm trên phần còn lại, báo trung bình và độ dao động của 5 điểm. Chọn xong thì học lại trên cả 5 phần. Bình luận giống hệt nhau (câu mẫu xin quà, câu đăng lại) chỉ nằm ở một phía của mỗi vòng. Mô hình nặng (BERT) chạy bao nhiêu vòng: chờ trưởng nhóm quyết, mặc định 5.
+- **Test** là mẫu người gán. Mỗi mô hình đã chốt chấm đúng một lần; không dùng để chọn tham số hay ngưỡng. Chọn giữa các loại mô hình (luật, TF-IDF, BERT) theo điểm trên tập test, bằng luật ở mục 6.
 - **Chấm gì:**
   - khía cạnh: precision, recall, F1 từng nhãn chiều 2, kèm micro-F1 và macro-F1;
   - khen chê: tính trên từng cặp (bình luận, nhãn chiều 2): macro-F1, F1 từng lớp, ma trận nhầm lẫn;
@@ -85,15 +85,24 @@ Khung chung cho mọi mô hình là Công việc 7:
 
 ### Cách chia video
 
-Code: `src/models/split.py` (lệnh `python -m src.models.split`), test ở `tests/test_models_split.py`, phiên bản luật là hằng `SPLIT_VERSION`.
+Code: `src/models/split.py` (lệnh `python -m src.models.split`), test ở `tests/test_models_split.py`, phiên bản luật là hằng `SPLIT_VERSION` (`split-2.0`, đổi 03/12, trưởng nhóm duyệt). Bản `split-1.0` ngày 01/12 chia 20% mọi video của kho, nên phần lớn video test chưa có nhãn LLM để xếp tầng khi lấy mẫu người gán; bản đó cất ở `data/labels/ban_cu/`.
 
-Mỗi video nằm trọn ở một phía. Việc chia làm riêng trong từng nhóm video cùng máy (trường `model` của video; video so sánh nhiều máy như `ip15prm|s24u` là một nhóm riêng), để dòng máy nào cũng có video ở phần test. Trong mỗi nhóm, xếp video từ nhiều bình luận tới ít, rồi cứ 5 video lấy 1 video vào test. Video đầu tiên được lấy là một trong 5 video đầu danh sách, chọn ngẫu nhiên bằng seed cố định. Lấy cách quãng trên danh sách đã xếp như vậy thì phần test có cả video lớn lẫn video nhỏ, nên tỷ lệ bình luận ở phần test cũng gần 20%, không bị lệch vì vài video tặng quà rất đông. Nhóm có ít hơn 5 video có thể không có video nào ở phần test.
+Đầu vào: nhãn LLM đã làm sạch (`data/labels/llm/lam_sach/nhan_sach.jsonl`, [đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)), file tiền xử lý (để đếm câu có chữ và lấy máy của từng video), danh mục máy (năm ra mắt). Ba bước:
 
-Thông số: seed `20261201`, tỷ lệ test 20%. Kế hoạch cho phép 20–25%; chọn 20% vì tập test chỉ cần khoảng 1.000 bình luận, còn lại để học. Đầu vào là file thô v4 (chỉ đọc `video_id` và `model`), nên cách chia không phụ thuộc phiên bản tiền xử lý.
+1. **Video làm test được:** nhãn LLM sạch phủ từ 95% số câu có chữ của video.
+2. **Chọn video test.** Chia các video đó thành ô theo (đời máy, nguồn gán chính của video). Đời máy theo năm ra mắt, cùng nhóm với bảng độ phủ: 2016 trở về trước, 2017–2019, 2020–2022, 2023 trở đi, ngoài danh mục. Mỗi ô có một tỉ lệ chọn riêng, tính bằng co giãn lặp (*raking*) cho khớp ba mục tiêu:
+   - câu của video test chiếm 20% câu của các video làm test được;
+   - cơ cấu đời máy giống cả kho, vì phần đã gán thiếu máy ra mắt từ 2023;
+   - mỗi nguồn gán lớn (từ 2.000 câu trong các video làm test được) chiếm ít nhất 8%, để chấm riêng được từng nguồn trên tập test.
 
-File ra `data/labels/split.json` ghi: phiên bản luật, seed, tỷ lệ, SHA-256 và số dòng của file vào, hai danh sách `train_video_ids`, `test_video_ids`, và bảng tổng kết số video, số bình luận mỗi phía theo từng máy. File không ghi giờ chạy, nên chạy lại trên cùng dữ liệu ra file giống hệt.
+   Trong mỗi ô, xếp video từ nhiều câu tới ít rồi lấy cách quãng với điểm đầu ngẫu nhiên (seed cố định). Như vậy mỗi video có đúng xác suất bằng tỉ lệ của ô, và phần chọn có cả video lớn lẫn video nhỏ. Vì phải lấy trọn video, tỉ lệ đạt được chỉ gần mục tiêu; số đạt thật ghi trong file ra.
+3. **Chia 5 phần** mọi video còn lại có nhãn LLM sạch, kể cả video gán dở. Video có nhãn hiếm (bảo hành, khác, quảng cáo, báo lỗi, không liên quan, minigame) xếp trước, vào phần đang có ít nhãn đó nhất; video còn lại xếp từ nhiều câu tới ít, vào phần đang ít câu nhất. Một video không tách được, nên nhãn dồn vào vài video (như minigame) vẫn lệch giữa các phần.
 
-**Không tự ghi đè.** Nếu `split.json` đã có mà kết quả mới khác, lệnh dừng và báo lỗi; chỉ ghi đè khi thêm `--ghi-de`. Một khi đã lấy mẫu người gán từ video test, đổi cách chia là làm hỏng tập test, nên đổi phải có chủ ý.
+Thông số: seed `20261203`, tỉ lệ test 20%, ngưỡng phủ 95%, nguồn lớn từ 2.000 câu, tối thiểu 8% mỗi nguồn lớn, 5 phần.
+
+File ra `data/labels/split.json` ghi: phiên bản luật, seed, thông số, SHA-256 của file nhãn và file tiền xử lý, `test_video_ids`, `phan_hoc` (mã video của từng phần), `train_video_ids` (mọi video phần học, để code cũ còn đọc được), bảng các ô chọn, và tổng kết: số video, số câu, cơ cấu đời máy và nguồn gán của kho, của các video làm test được và của video test, số câu và số nhãn hiếm từng phần. File chỉ có mã video và số đếm, không có chữ bình luận, không ghi giờ chạy: chạy lại trên cùng dữ liệu ra file giống hệt. File có trong git ([AGENTS.md mục 3](../../AGENTS.md#3-dữ-liệu-và-bí-mật)).
+
+**Chạy lại khi có thêm nhãn.** Video test giữ nguyên, video cũ giữ phần cũ; chỉ video mới có nhãn được xếp thêm vào 5 phần. Thay `split.json` bản khác (vd `split-1.0`) phải thêm `--ghi-de`. Chọn lại video test phải thêm `--chon-lai --ghi-de`: một khi đã lấy mẫu người gán từ video test, đổi video test là làm hỏng tập test. Bản bị thay luôn được cất vào `data/labels/ban_cu/`.
 
 Thư mục dữ liệu (ngoài git):
 
@@ -103,7 +112,8 @@ data/
 ├── aspect_mentions.jsonl               # kết quả bước suy luận
 ├── external/                           # dữ liệu ngoài đã chuẩn hóa (tùy chọn)
 └── labels/
-    ├── split.json                      # video train, video test (Công việc 7)
+    ├── split.json                      # video test, 5 phần học (Công việc 7; có trong git)
+    ├── mau_gop.jsonl                   # mẫu người gán: tầng, trọng số, ai gán (đặc tả gán nhãn mục 4)
     ├── llm/<lần gán>/nhan_llm.jsonl    # nhãn Gemini và hồ sơ lần gán
     └── gold_labels.jsonl               # nhãn người: tập test, hiệu chỉnh
 ```
@@ -118,7 +128,7 @@ data/
 - **Đầu ra nên có**, dùng chung phần đọc chữ: tiếng Việt hay không, chiều 1 (bình luận nói về điện thoại hay về thứ khác), mục đích, đã dùng máy. Chiều 1 dùng để bỏ những bình luận không nói về điện thoại trước khi đếm khen chê.
 - **Không nằm trong mô hình:** máy được nhắc và bên hơn trong câu so sánh. Phần này vẫn dùng luật tra danh mục máy, đo riêng sau ABSA (Công việc 10).
 - **Bản BERT:** thử PhoBERT (cần tách từ tiếng Việt trước khi đưa vào) và ViSoBERT (huấn luyện sẵn trên chữ mạng xã hội tiếng Việt, hợp với teencode). Chọn bằng điểm trên tập test, không mặc định bản nào.
-- **Ngưỡng** cho từng nhãn chọn trên validation hay trên 50 bình luận hiệu chỉnh, không chọn trên tập test.
+- **Ngưỡng** cho từng nhãn chọn bằng 5 vòng trên phần học (hay trên 50 bình luận hiệu chỉnh), không chọn trên tập test.
 
 **Mỗi mô hình lưu kèm:** phiên bản dữ liệu (số dòng, SHA-256), lần gán Gemini đã dùng để học (SHA-256), `guideline_version`, cách tiền xử lý và tách từ, danh sách nhãn, siêu tham số, điểm trên tập test, file mô hình kèm checksum, ngày huấn luyện, `model_version`. File mô hình để ở `artifacts/`, không vào git.
 
@@ -135,8 +145,8 @@ Vẫn cần trò vì: chạy hằng ngày trên toàn bộ dữ liệu mà khôn
 ## 9. Không để dữ liệu rò rỉ
 
 - Không để bình luận của cùng một video nằm ở cả train và test.
-- Gemini đã gán cả bình luận của video test: bỏ hết chúng khỏi train và validation.
-- Bình luận giống hệt nhau không nằm ở cả train và validation.
+- LLM đã gán cả bình luận của video test: bỏ hết chúng khỏi phần học.
+- Bình luận giống hệt nhau không nằm ở cả hai phía của một vòng.
 - Người gán tập test không được xem nhãn Gemini.
 - Không dùng tập test để chọn tham số hay ngưỡng.
 - Không coi nhãn luật hay nhãn Gemini là đáp án.
