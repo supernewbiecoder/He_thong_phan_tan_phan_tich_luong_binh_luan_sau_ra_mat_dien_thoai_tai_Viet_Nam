@@ -1,9 +1,9 @@
 # Mục tiêu và câu hỏi của đề tài
 
-> Mục đích: Nói rõ đề tài làm để làm gì, phải giao ra cái gì, và từng câu hỏi cần trả lời: đo bằng gì, cần dữ liệu gì, ra kết quả gì, khi nào được kết luận; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Nói rõ đề tài làm để làm gì, phải giao ra cái gì, và từng câu hỏi cần trả lời: đo bằng gì, cần dữ liệu gì, ra kết quả gì, khi nào được kết luận; cập nhật lần cuối: 2026-12-03.
 
 **Trạng thái:** bản đề xuất, nhóm chưa chốt đề tài. Tiến độ và các quyết định đang chờ: [kế hoạch](ke-hoach.md).
-- **Bộ 4 máy đã bỏ** (trưởng nhóm quyết 26/11). Phạm vi phân tích (bao nhiêu máy, cách đặt lại Q1–Q6) quyết sau khi xong mô hình ABSA ([kế hoạch, quyết định 5](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); đề xuất ở [kế hoạch tổng thể mục 5](../ho-so/ke-hoach-tong-the.md#5-q1q6-khi-không-có-bộ-4-máy-đề-xuất).
+- **Bộ 4 máy đã bỏ** (trưởng nhóm quyết 26/11). Phạm vi phân tích (bao nhiêu máy, cách đặt lại Q1–Q6) quyết sau khi xong mô hình ABSA ([kế hoạch, quyết định 5](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); đề xuất ở mục 7 dưới đây.
 - Mục 3–5 dưới đây còn viết theo bộ 4 máy (X, P, R1, R2): chỉ để tham khảo cho tới khi có quyết định đó. Code Q1–Q5 (Công việc 12) cũng vẫn chạy theo bộ 4 máy ở `config/analysis.yaml`.
 - Mục 6 (quy ước thống kê, luật chọn mô hình) vẫn dùng, cho mọi cách đặt câu hỏi.
 - Câu Q6 vẫn chờ nhóm chốt.
@@ -104,7 +104,7 @@ Kết quả phải giúp người làm sản phẩm và marketing của hãng tr
 | | |
 |---|---|
 | **Ý nghĩa** | Lỗi kỹ thuật do **người đã dùng X** báo, xếp ưu tiên cho đội kỹ thuật |
-| **Đo bằng** | Mỗi khía cạnh: số lời chê do người đã dùng X viết (`is_owner = true`, `tieu_cuc`), và tỷ lệ nửa đầu so với nửa sau cửa sổ. Bộ loại lỗi chưa chốt ([kế hoạch tổng thể](../ho-so/ke-hoach-tong-the.md) bước 2.6); có bộ đó thì Q5 đổi lại theo loại lỗi |
+| **Đo bằng** | Mỗi khía cạnh: số lời chê do người đã dùng X viết (`is_owner = true`, `tieu_cuc`), và tỷ lệ nửa đầu so với nửa sau cửa sổ. Bộ loại lỗi chưa chốt (việc 4.4 trong [kế hoạch](ke-hoach.md#gđ4-sau-absa)); có bộ đó thì Q5 đổi lại theo loại lỗi |
 | **Đầu ra** | Bảng: khía cạnh · số lần nhắc · tăng/giảm · mức ưu tiên · bình luận mẫu |
 | **Luật ưu tiên** | P1: từ 20 lần nhắc và tăng có ý nghĩa. P2: từ 20 lần nhắc, xu hướng không có ý nghĩa. P3: dưới 20 lần ("theo dõi, chưa đủ dữ liệu"). Ngưỡng 20 chốt lại sau khi biết số thật |
 | **Rủi ro** | Cửa sổ tính từ ngày công bố toàn cầu, nên trong 4 tuần đầu có thể rất ít người ở Việt Nam đã dùng máy |
@@ -140,4 +140,19 @@ Kết quả phải giúp người làm sản phẩm và marketing của hãng tr
   Kết luận đổi chiều ở phép nào thì ghi rõ trong báo cáo. Riêng Q6: thêm bình luận giả lập để biết cần bao nhiêu bình luận seeding thì kết luận đảo chiều.
 - **Chọn mô hình (thêm 20/11).** Chọn mô hình **đơn giản nhất** mà kết luận Q1–Q5 không khác kết luận của mô hình tốt nhất. F1 cao hơn mà kết luận không đổi thì không cần mô hình phức tạp hơn.
 
-Dữ liệu mỗi câu cần lấy từ bảng nào: [data-model.md mục 8](thiet-ke-du-lieu.md#8-câu-hỏi--dữ-liệu). Số liệu mô tả dữ liệu (số bình luận, độ dài, ngôn ngữ, thời gian…) không phải câu hỏi chính. Chúng nằm ở bước kiểm tra dữ liệu gốc (`notebooks/1_raw_audit.ipynb`) và đưa vào phụ lục báo cáo.
+Dữ liệu mỗi câu cần lấy từ bảng nào: [thiết kế dữ liệu mục 8](thiet-ke-du-lieu.md#8-câu-hỏi--dữ-liệu). Số liệu mô tả dữ liệu (số bình luận, độ dài, ngôn ngữ, thời gian…) không phải câu hỏi chính. Chúng nằm ở bước kiểm tra dữ liệu gốc (`notebooks/1_raw_audit.ipynb`) và đưa vào phụ lục báo cáo.
+
+## 7. Đề xuất đặt lại Q1–Q6 khi không có bộ 4 máy
+
+Ngày 26/11 trưởng nhóm quyết không chọn bộ 4 máy: dòng máy nào có đủ dữ liệu thì phân tích. Bảng dưới là **đề xuất** (viết ở kế hoạch tổng thể ngày 26/11), chờ quyết định 5 trong [kế hoạch](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm). Chưa ai được sửa code phân tích theo đề xuất này.
+
+| Câu | Cách đo đề xuất |
+|---|---|
+| Q1 | Với **mỗi máy đủ dữ liệu**: Net (tỉ lệ khen trừ tỉ lệ chê) theo tuần 1–4, gộp mọi khía cạnh |
+| Q2 | Với mỗi máy: % khen, % chê theo 11 khía cạnh |
+| Q3 | Với mỗi máy: so với các máy trong `rival_of` của nó theo từng khía cạnh; câu so sánh trực tiếp dùng thái độ `so_sanh` kèm bên hơn |
+| Q4 | Với mỗi máy có đời trước (`predecessor`, Công việc 2): % chê từng khía cạnh, đời trước → đời này |
+| Q5 | Loại lỗi do người đã dùng máy báo (chiều 5 là `co`, mục đích `bao_loi`), khi có bộ loại lỗi |
+| Q6 | Như mục 5: dấu hiệu phối hợp, và kết quả Q1–Q5 lệch bao nhiêu khi bỏ chúng |
+
+"Đủ dữ liệu" giữ quy ước ở mục 6: ô nào có khen cộng chê dưới 30 thì ghi "ít dữ liệu", không kết luận. Ở dữ liệu v4, 81 trên 127 máy có dưới 3.000 lượt bình luận, nên nhiều máy chỉ trả lời được Q1, chưa đủ cho Q2–Q4 theo từng khía cạnh. Báo cáo nên chọn vài máy nhiều dữ liệu nhất để trình bày sâu.

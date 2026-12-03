@@ -7,7 +7,7 @@ import pytest
 
 from src.labeling import check_sheet as CS
 from src.labeling import human_sample as HS
-from src.labeling.sample import _ghi_csv, doc_csv
+from src.io_utils import doc_csv, ghi_csv
 from src.labeling.sheet import COT_PHIEU
 from src.models.split import SPLIT_VERSION
 
@@ -180,7 +180,7 @@ def dien_phieu(p, ham):
     dong = doc_csv(p)
     for d in dong:
         d.update(ham(d))
-    _ghi_csv(p, COT_PHIEU, dong)
+    ghi_csv(p, COT_PHIEU, dong)
     p.with_suffix(".xlsx").unlink()                                            # chỉ còn CSV đã điền
 
 

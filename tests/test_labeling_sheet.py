@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm bộ nhãn chốt khớp contract v3, lấy mẫu A và xuất phiếu (src/labeling/sheet.py), kiểm và gộp phiếu (check_sheet.py), ước lượng mẫu A và đo luật (estimate.py), so luật với mô hình spam (src/models/spam/train.py); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Kiểm bộ nhãn chốt khớp contract v3, lấy mẫu A và xuất phiếu (src/labeling/sheet.py), kiểm và gộp phiếu (check_sheet.py), ước lượng mẫu A và đo luật (estimate.py), so luật với mô hình spam (src/models/spam/train.py); cập nhật lần cuối: 2026-12-03.
 
 Chỉ dùng câu và dữ liệu tự soạn. Chạy: python -m pytest tests/test_labeling_sheet.py -q
 """
@@ -12,7 +12,7 @@ from src.labeling import check_sheet as CS
 from src.labeling import estimate as UL
 from src.labeling import final_labels as FL
 from src.labeling import sheet as SH
-from src.labeling.sample import GOC, doc_csv
+from src.io_utils import GOC, doc_csv, ghi_csv
 
 MA_MAY = {"s24u", "ip15prm", "s23u"}
 
@@ -97,7 +97,7 @@ def test_sheets_are_not_overwritten_once_someone_has_filled_them(du_lieu, tmp_pa
     p = tmp_path / "labels" / "phieu" / "mau_a_an.csv"
     dong = doc_csv(p)
     dong[0]["lien_quan"] = "D"
-    SH._ghi_csv(p, SH.COT_PHIEU, dong)
+    ghi_csv(p, SH.COT_PHIEU, dong)
     with pytest.raises(SystemExit, match="đã có người điền"):
         SH.chay(du_lieu, tmp_path / "labels", nguoi=["an", "binh"])
 
@@ -190,7 +190,7 @@ def dien(p, theo_id):
     dong = doc_csv(p)
     for d in dong:
         d.update(theo_id(d))
-    SH._ghi_csv(p, SH.COT_PHIEU, dong)
+    ghi_csv(p, SH.COT_PHIEU, dong)
 
 
 def nhan_that(i_so):
@@ -226,7 +226,7 @@ def test_merge_agreements_disagreements_and_adjudication(du_lieu, tmp_path, monk
     so_px = doc_csv(ra / "so_phan_xu.csv")
     for d in so_px:                                              # người thứ ba quyết
         d.update({f"px_{k}": v for k, v in nhan_that(int(d["comment_id"][1:])).items()}, px_nguoi_phan_xu="dung")
-    SH._ghi_csv(ra / "so_phan_xu.csv", CS.COT_PX, so_px)
+    ghi_csv(ra / "so_phan_xu.csv", CS.COT_PX, so_px)
     kq = CS.gop(phieu_dir, ra, danh_muc)
     assert kq["so_ca_lech_chua_phan_xu"] == 0 and kq["so_nhan_chuan"] == 810
     assert kq["dong_thuan"]["lien_quan"]["dong_y_tho"] == 1.0

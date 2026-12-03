@@ -1,6 +1,6 @@
 # Hướng dẫn tầng 7: API và dashboard
 
-> Mục đích: Cách chạy API và dashboard 4 tab đọc từ MongoDB, mỗi tab lấy dữ liệu ở đâu, quy tắc hiển thị số liệu minh họa; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Cách chạy API và dashboard 4 tab đọc từ MongoDB, mỗi tab lấy dữ liệu ở đâu, quy tắc hiển thị số liệu minh họa; cập nhật lần cuối: 2026-12-03.
 
 Dashboard không nhúng số liệu tĩnh. Trang web gọi API; API đọc MongoDB theo [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) (contract aspect-mention v3). Dữ liệu vào DB bằng bước `nap_db` của chuỗi theo lô.
 
@@ -18,7 +18,7 @@ flowchart LR
 Cần Python 3.11, Docker (cho MongoDB) và dữ liệu thô v4 ở `src/ingest/data/raw/` ([cài đặt](../0-chung/cai-dat.md)). Chạy từ gốc repo.
 
 ```powershell
-python -m pip install -r src/analysis/requirements.txt -r src/serving/requirements.txt
+python -m pip install -r requirements.txt
 docker run -d --rm --name mongodb-dev -p 27017:27017 mongo:7.0
 
 python -m src.run --den nap_db                  # cả chuỗi rồi nạp DB; đã chạy chuỗi thì: --tu nap_db --den nap_db

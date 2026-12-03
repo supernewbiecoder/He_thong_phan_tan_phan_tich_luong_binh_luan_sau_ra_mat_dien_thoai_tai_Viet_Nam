@@ -23,11 +23,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .aspect import keywords as KC
-from src.labeling.label_set import HANG, MAY_CU_THE
 
 from .owner_defect import da_dung_may
 from .sentiment import rules as CX
-from .target_model import BoNhanMay, doc_danh_muc, so_ngay_tu_ra_mat, xac_dinh_may
+from .target_model import HANG, MAY_CU_THE, BoNhanMay, doc_danh_muc, so_ngay_tu_ra_mat, xac_dinh_may
 
 MODEL_VERSION = "rule-v1.1"
 SCHEMA_VERSION = 3

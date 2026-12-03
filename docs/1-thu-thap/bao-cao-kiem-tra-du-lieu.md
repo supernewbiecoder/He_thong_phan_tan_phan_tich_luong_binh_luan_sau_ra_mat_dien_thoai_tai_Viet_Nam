@@ -1,12 +1,12 @@
 # Báo cáo kiểm tra cấu trúc dữ liệu v4
 
-> Mục đích: Số liệu cấu trúc của dữ liệu v4 (bước B1 của kế hoạch nhánh): Level 0, theo máy, thời gian, kênh, video, reply, và điều rút ra cho bước khám phá nhãn; cập nhật lần cuối: 2026-11-22.
+> Mục đích: Số liệu cấu trúc của dữ liệu v4 (bước B1 của nhánh khám phá nhãn): Level 0, theo máy, thời gian, kênh, video, reply, điều rút ra cho bước khám phá nhãn, và cách chạy lại; cập nhật lần cuối: 2026-12-03.
 
 **Trạng thái:** B1 xong. Chạy `notebooks/1_raw_audit.ipynb` (bản 22/11 trên nhánh) ngày 22/11/2026, trên v4: 473.786 dòng, SHA-256 `722d0e1e…2b45`. Hết 24 ô code, không lỗi, khoảng 42 giây.
 
-Số Level 0 (mục 1) **trùng khớp từng con số** với lần chạy ngày 11/11 trên `main`, nên kết quả tái lập được. Cách chạy lại: [hướng dẫn](huong-dan-kiem-tra-du-lieu.md).
+Số Level 0 (mục 1) **trùng khớp từng con số** với lần chạy ngày 11/11 trên `main`, nên kết quả tái lập được. Cách chạy lại: mục 4.
 
-Dữ liệu là gì: [đặc tả dữ liệu](dac-ta-du-lieu-v4.md).
+Dữ liệu là gì: [đặc tả thu thập và dữ liệu v4](dac-ta.md). "Level 0" là bước chỉ đếm, không sửa gì: trùng, rỗng, độ dài, ngôn ngữ, thời gian.
 
 ## 1. Level 0
 
@@ -68,3 +68,11 @@ Tỷ lệ tính trên 473.786 bình luận.
 9. **2,84% là bình luận của chủ kênh**, phần lớn là reply cho khán giả. Đó là ý kiến của người làm video, không phải người dùng. Phiếu mã hóa đã có cột `chu_kenh` (đặc tả khám phá nhãn mục 3.5).
 10. **Bình luận dồn vào tuần đầu** (38,3% lượt ở tuần 1, 13,3% ở tuần 4). Phân bố nội dung có thể khác giữa các tuần; mẫu 400 bình luận đủ để tách theo tuần 1–2 và 3–4, không đủ cho từng tuần.
 11. **Bộ 4 máy cũ không cân:** xiaomi13u chỉ có 2.356 bình luận (32 video), s22u 3.962. Chốt bộ máy thì nên xem bảng mục 3.1 của notebook trước.
+
+## 4. Cách chạy lại
+
+1. Đặt dữ liệu v4 vào `src/ingest/data/` và kiểm số dòng, SHA-256 theo [đặc tả mục 7](dac-ta.md#7-phiên-bản-dữ-liệu). Cài thư viện theo [hướng dẫn cài đặt](../0-chung/cai-dat.md). Notebook nạp cả 473.786 bình luận vào bộ nhớ, cần vài GB RAM trống.
+2. Mở `notebooks/1_raw_audit.ipynb`, chọn kernel của `.venv`, bấm *Run All* (lần chạy 22/11 mất khoảng 42 giây). Notebook chỉ đọc và đếm, không ghi file nào.
+3. Tham số hay đổi: `AN_COT` (cột bị ẩn khi xem, mặc định ẩn `author_name`), `NGUONG_BINH_LUAN` (máy ít bình luận hơn mức này bị đánh dấu, mặc định 3.000), `MAY_XEM` (máy vẽ theo ngày), `QUA_RE` (từ khóa nhận video tặng quà; xem điểm 3 mục 3 trước khi dùng).
+4. Chép số từ bảng tổng hợp cuối mục 2 và mục 5 của notebook vào báo cáo này, ghi ngày chạy.
+5. **Trước khi commit notebook, chọn *Clear All Outputs* rồi lưu**: output có chữ bình luận thật, và `.gitignore` không chặn được output nằm trong notebook.

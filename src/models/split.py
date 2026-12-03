@@ -32,12 +32,11 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from src.io_utils import GOC, sha256
 from src.labeling.label_coverage import may_theo_ma, nhom_doi_may
-from src.labeling.sample import _sha256
 from src.labeling.sheet import VAO as KHO
 from src.labeling.sheet import danh_muc_may
 
-GOC = Path(__file__).resolve().parents[2]
 NHAN = GOC / "data" / "labels" / "llm" / "lam_sach" / "nhan_sach.jsonl"
 RA = GOC / "data" / "labels" / "split.json"
 SPLIT_VERSION = "split-2.0"
@@ -89,7 +88,7 @@ def doc_nhan(p: Path) -> tuple[dict[str, dict], dict]:
             v["so_cau"] += 1
             v["nguon"][x.get("nguon") or "?"] += 1
             v["hiem"].update(nhan_hiem_cua(x))
-    return video, {"file": _ten(p), "sha256": _sha256(p), "so_dong": so_dong}
+    return video, {"file": _ten(p), "sha256": sha256(p), "so_dong": so_dong}
 
 
 def doc_kho(p: Path) -> tuple[dict[str, int], dict[str, str], dict]:
@@ -108,7 +107,7 @@ def doc_kho(p: Path) -> tuple[dict[str, int], dict[str, str], dict]:
             so_cau[r["video_id"]] += 1
             may[r["video_id"]][r.get("model") or ""] += 1
     may_video = {v: min(c.items(), key=lambda x: (-x[1], x[0]))[0] for v, c in may.items()}
-    return dict(so_cau), may_video, {"file": _ten(p), "sha256": _sha256(p), "so_cau_co_chu": sum(so_cau.values())}
+    return dict(so_cau), may_video, {"file": _ten(p), "sha256": sha256(p), "so_cau_co_chu": sum(so_cau.values())}
 
 
 def doi_may_video(may_video: dict[str, str], danh_muc: list[dict]) -> dict[str, str]:

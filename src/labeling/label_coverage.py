@@ -30,8 +30,9 @@ from collections.abc import Iterable, Iterator
 from datetime import date
 from pathlib import Path
 
+from src.io_utils import GOC, sha256
+
 from . import final_labels as FL
-from .sample import GOC, _sha256
 from .sheet import VAO as KHO
 from .sheet import danh_muc_may
 from .stats import wilson
@@ -774,11 +775,11 @@ def chay(nhan_p: Path = NHAN, kho_p: Path = KHO, chia_p: Path | None = CHIA, ra:
     ln = lech_nguon(ds, nhan)
     dp = do_phu(doc_kho(kho_p), ds, doc_chia(chia_p), may)
     kq = {"phien_ban": PHIEN_BAN,
-          "vao": {"nhan": {"file": _ten_tep(nhan_p), "sha256": _sha256(nhan_p), "so_dong": len(ds),
+          "vao": {"nhan": {"file": _ten_tep(nhan_p), "sha256": sha256(nhan_p), "so_dong": len(ds),
                            "phien_ban_lam_sach": dict(Counter(x.get("phien_ban_lam_sach") or "" for x in ds))},
-                  "kho": {"file": _ten_tep(kho_p), "sha256": _sha256(kho_p)},
+                  "kho": {"file": _ten_tep(kho_p), "sha256": sha256(kho_p)},
                   "chia": None if chia_p is None or not chia_p.exists() else
-                  {"file": _ten_tep(chia_p), "sha256": _sha256(chia_p)}},
+                  {"file": _ten_tep(chia_p), "sha256": sha256(chia_p)}},
           "nguong": {"co_test": CO_TEST, "diem_gia_dinh": DIEM_GIA_DINH, "train": NGUONG_TRAIN,
                      "test": NGUONG_TEST, "lech": NGUONG_LECH, "dai_dien": DAI_DIEN, "lech_nguon": LECH_NGUON,
                      "nguon_toi_thieu": NGUON_TOI_THIEU, "so_cau_toi_thieu": SO_CAU_TOI_THIEU},

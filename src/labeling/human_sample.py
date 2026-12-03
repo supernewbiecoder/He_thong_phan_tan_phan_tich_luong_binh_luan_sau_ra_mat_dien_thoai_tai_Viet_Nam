@@ -25,12 +25,12 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from src.io_utils import GOC, ghi_csv, sha256
 from src.models.split import PHU_TOI_THIEU, SPLIT_VERSION
 from src.models.split import RA as SPLIT
 
 from . import final_labels as FL
 from .check_sheet import da_dien, doc_tep
-from .sample import GOC, _ghi_csv, _sha256
 from .sheet import COT_PHIEU, DANH_MUC, RA, VAO, danh_muc_may, danh_sach_nhan, dong_phieu, ghi_xlsx
 
 NHAN = RA / "llm" / "lam_sach" / "nhan_sach.jsonl"
@@ -78,7 +78,7 @@ def doc_split(p: Path) -> tuple[set[str], set[str], dict]:
     if d.get("split_version") != SPLIT_VERSION:
         raise LoiMau(f"{p} là bản {d.get('split_version')}, cần {SPLIT_VERSION}: chạy python -m src.models.split --ghi-de")
     hoc = {v for ds in d["phan_hoc"].values() for v in ds}
-    return set(d["test_video_ids"]), hoc, {"file": _ten(p), "sha256": _sha256(p), "split_version": SPLIT_VERSION}
+    return set(d["test_video_ids"]), hoc, {"file": _ten(p), "sha256": sha256(p), "split_version": SPLIT_VERSION}
 
 
 def doc_nhan(p: Path, video: set[str]) -> dict[str, dict]:
@@ -314,7 +314,7 @@ def chay(split: Path = SPLIT, nhan: Path = NHAN, kho: Path = VAO, ra: Path = RA,
     nhan_ds, may = danh_sach_nhan(), danh_muc_may(danh_muc)
     so_dong = {}
     dong_hc = [dong_phieu(r) for r in hc]
-    _ghi_csv(phieu / "hieu_chinh_50.csv", COT_PHIEU, dong_hc)
+    ghi_csv(phieu / "hieu_chinh_50.csv", COT_PHIEU, dong_hc)
     ghi_xlsx(phieu / "hieu_chinh_50.xlsx", dong_hc, nhan_ds, may)
     so_dong["hieu_chinh_50"] = len(dong_hc)
     for n in nguoi:
@@ -324,16 +324,16 @@ def chay(split: Path = SPLIT, nhan: Path = NHAN, kho: Path = VAO, ra: Path = RA,
                 d = dong_phieu(r)
                 d["nguoi_gan"] = n
                 dong.append(d)
-        _ghi_csv(phieu / f"mau_gop_{n}.csv", COT_PHIEU, dong)
+        ghi_csv(phieu / f"mau_gop_{n}.csv", COT_PHIEU, dong)
         ghi_xlsx(phieu / f"mau_gop_{n}.xlsx", dong, nhan_ds, may)
         so_dong[f"mau_gop_{n}"] = len(dong)
-    _ghi_csv(phieu / "danh_sach_nhan.csv", ("cot", "viet_tat", "nhan", "y_nghia"), nhan_ds)
-    _ghi_csv(phieu / "danh_muc_may.csv", ("ma_may", "ten", "ngay_ra_mat"), may)
+    ghi_csv(phieu / "danh_sach_nhan.csv", ("cot", "viet_tat", "nhan", "y_nghia"), nhan_ds)
+    ghi_csv(phieu / "danh_muc_may.csv", ("ma_may", "ten", "ngay_ra_mat"), may)
 
     manifest = {
         "mau_version": MAU_VERSION, "seed": seed, "cap_video": CAP_VIDEO, "cap_hieu_chinh": CAP_HIEU_CHINH,
-        "nguon": {"split": nguon_split, "nhan": {"file": _ten(nhan), "sha256": _sha256(nhan)},
-                  "kho": {"file": _ten(kho), "sha256": _sha256(kho)}},
+        "nguon": {"split": nguon_split, "nhan": {"file": _ten(nhan), "sha256": sha256(nhan)},
+                  "kho": {"file": _ten(kho), "sha256": sha256(kho)}},
         "mau_gop": {"so_cau": len(mau), "so_video": len({r["video_id"] for r in mau}), "so_video_test": len(test),
                     "so_cau_khung": len(khung), "tang": _bang_tang(tang, thu_tu, SO_LAY, mau),
                     "nguon_llm": dict(sorted(Counter(r["nguon_llm"] or "không có nhãn" for r in mau).items()))},

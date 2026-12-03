@@ -1,0 +1,338 @@
+# Báo cáo thí nghiệm: nhật ký dự án từ ngày đầu tới 03/12/2026
+
+> Mục đích: Kể lại theo ngày dự án đã làm gì, ra kết quả gì, kết quả đó nghĩa là gì, gặp vấn đề gì và xử lý ra sao, để người mới vào (và người chấm) hiểu vì sao dự án có hình dạng như hiện nay; cập nhật lần cuối: 2026-12-03.
+
+Dự án muốn biết người Việt Nam khen gì, chê gì ở một chiếc điện thoại vừa ra mắt, bằng cách đọc bình luận tiếng Việt dưới các video review trên YouTube. Đọc tay vài trăm nghìn bình luận thì không ai làm nổi, nên phải dạy máy đọc. Báo cáo này ghi lại con đường đi tới đó: lúc đầu nhóm nghĩ gì, đo được gì, chỗ nào sai, và vì sao kế hoạch đổi hai lần.
+
+Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng một mạch: **làm gì**, **kết quả**, **giải thích** kết quả đó, rồi **vấn đề** lộ ra và **hướng giải quyết**. Số nào cũng có nguồn ở cuối báo cáo (mục 8). Số tính từ nhãn do máy gán (luật từ khóa, LLM) là **số liệu minh họa**: nó cho biết máy đã gán gì, chưa cho biết máy gán đúng bao nhiêu.
+
+## 1. Từ ngữ dùng trong báo cáo
+
+| Từ | Nghĩa |
+|---|---|
+| ABSA | Phân tích cảm xúc theo khía cạnh (*aspect-based sentiment analysis*): với mỗi bình luận, tìm nó nói về phần nào của máy và khen hay chê phần đó |
+| Khía cạnh | Một phần hay một tính chất của điện thoại (pin, camera…), hay một việc khi mua và dùng (giá, bảo hành). Có 11 khía cạnh |
+| Nhãn, chiều | Nhãn là một câu trả lời có định nghĩa; chiều là một câu hỏi về bình luận ("nói về cái gì?", "viết để làm gì?"). Bộ nhãn có 6 chiều. Mọi khía cạnh là nhãn của chiều 2, nhưng không phải nhãn nào cũng là khía cạnh |
+| LLM | Mô hình ngôn ngữ lớn (Gemini, Claude…). Nhóm dùng LLM để gán nhãn hàng loạt |
+| Nhãn người, nhãn LLM | Nhãn do thành viên gán tay, và nhãn do LLM gán. Chỉ nhãn người được dùng làm "đáp án" để chấm |
+| Kappa (κ) | Mức hai người gán đồng ý với nhau, sau khi trừ phần trùng do may rủi. 1 là trùng hoàn toàn, 0 là trùng ngang may rủi; từ 0,6 coi là dùng được |
+| Khoảng tin cậy 95% | Khoảng mà tỉ lệ thật nhiều khả năng nằm trong. Mẫu càng lớn thì khoảng càng hẹp |
+| Bootstrap theo video | Cách tính khoảng tin cậy bằng cách bốc lại cả video nhiều lần. Cần vì bình luận cùng video giống nhau hơn bình luận ngẫu nhiên |
+| ICC | Hệ số tương quan nội nhóm: biết bình luận thuộc nhóm nào (video, máy…) thì đoán nhãn của nó dễ hơn bao nhiêu |
+| Tập test, train, validation | Test là bộ "đề thi" có đáp án người gán, chỉ dùng để chấm. Train là dữ liệu cho mô hình học. Validation là phần tách ra từ train để chọn tham số |
+| SHA-256 | Dấu vân tay của một file. Hai file cùng SHA-256 thì giống nhau từng byte |
+
+## 2. Tóm tắt một trang
+
+| Ngày | Việc | Kết quả chính | Vấn đề lộ ra |
+|---|---|---|---|
+| 21/10–01/11 | Viết crawler, cào bình luận YouTube | Bản v4: 473.786 bình luận, 127 máy, 44 kênh | Bộ nhãn 9 khía cạnh được đặt trước khi đọc dữ liệu |
+| 27/10–17/11 | Chia 15 công việc, mỗi người dựng một mảnh | DB, contract dữ liệu, mô hình đầu, phân tích Q1–Q5, dashboard | Các mảnh dùng định dạng và bộ nhãn khác nhau |
+| 11–22/11 | Kiểm cấu trúc dữ liệu | Dữ liệu sạch về kỹ thuật; 42,7% là reply; 5 kênh chiếm 62,7% | Video tặng quà kéo về rất nhiều bình luận "xin suất" |
+| 16–20/11 | Tiền xử lý thành module; chốt đơn vị là cả bình luận | 4 bước, 39 test | Chưa biết bình luận thật nói những gì |
+| 22–26/11 | Khám phá nhãn: đọc 600 bình luận, rút bộ nhãn | Bộ nhãn 6 chiều, 41 nhãn; κ lô kiểm mù 0,72–0,92 | Khoảng 1/3 bình luận không nói về điện thoại; nhãn do AI gán sai 17% |
+| 30/11 | Đổi hướng | Tự gán nhãn cho chính YouTube: LLM gán để train, người gán để chấm; làm ABSA trước | |
+| 01/12 | Tiền xử lý toàn bộ v4; chia video lần 1 | 848.133 mệnh đề; 940 video test | Video test phần lớn chưa có nhãn LLM, không chọn mẫu theo tầng được |
+| 02/12 | Làm sạch nhãn LLM, đo độ phủ | Nhãn sạch phủ 38,3% kho | Thiếu máy ra mắt từ 2023; 50,3% số dòng không rõ model nào gán |
+| 03/12 | Gộp thêm lô, EDA nhãn, chọn lại tập test, lấy mẫu người gán, xuất gói train/valid | 270 video test; 1.002 câu cho người gán; 154.690 câu train/valid chia 5 phần | Nhãn gắn chặt với video (ICC theo video gấp nhiều lần theo máy) |
+
+**Đang ở đâu (03/12).** Dữ liệu, chuỗi xử lý và hệ thống đã chạy được từ đầu tới cuối. Đã có dữ liệu train (nhãn LLM) và phiếu trống cho tập test. Việc chặn đường hiện giờ là **cả nhóm gán tay tập test**: chưa có nó thì chưa chấm được luật, LLM hay mô hình nào, nên mọi con số phân tích vẫn là số liệu minh họa.
+
+## 3. Giai đoạn 1: dựng nền (21/10–20/11)
+
+### 21/10–01/11. Viết crawler, cào bình luận
+
+**Làm gì.** Viết kịch bản dự án, một danh sách 9 khía cạnh (pin, màn hình, camera…) do nhóm nghĩ ra, và một crawler gọi YouTube Data API. Crawler quét danh sách video của các kênh công nghệ khai trong `config/pipeline.yaml`, giữ video có tiêu đề nhắc tên máy và đăng gần ngày ra mắt, rồi lấy mọi bình luận và reply trong 4 tuần đầu sau ngày ra mắt máy. Tên người viết được băm thành `author_hash`, không lưu tên thật vào dữ liệu chia sẻ.
+
+**Kết quả.** Bản đầu (v1.0) có 109.344 bình luận. Cào tiếp tới 01/11 thành bản **v4**: 473.786 bình luận, 127 dòng máy có bình luận (trên 139 máy trong danh mục), 44 kênh. Mỗi bản phát hành ghi số dòng và SHA-256 để ai cũng kiểm được mình dùng đúng bản.
+
+**Giải thích.** Crawler không dùng tính năng tìm kiếm của YouTube (100 đơn vị hạn mức mỗi lần gọi), mà đi qua danh sách video của từng kênh (1 đơn vị mỗi trang). Nhờ vậy hạn mức 10.000 đơn vị mỗi ngày đủ dùng.
+
+**Vấn đề.** Bộ 9 khía cạnh được đặt **trước khi đọc dữ liệu**. Chưa ai biết bình luận YouTube thật có những loại nội dung nào. Ngoài ra, để chạy nhanh hơn, nhóm dùng hai khóa API ở hai project; chính sách YouTube không cho mở nhiều project để tăng hạn mức.
+
+**Hướng giải quyết.** Bộ nhãn được làm lại từ dữ liệu ở giai đoạn 2. Chuyện hai khóa API thành quyết định 8 trong [kế hoạch](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm), chờ trưởng nhóm.
+
+### 27/10–17/11. Chia việc, mỗi người dựng một mảnh
+
+**Làm gì.** Ngày 28/10 nhóm viết lộ trình 15 công việc (CV1–CV15) và chốt: chạy theo lô mỗi ngày là bắt buộc, chạy liên tục theo luồng (streaming) để sau. Rồi mỗi người nhận một mảnh: định dạng dữ liệu chung (contract, CV4), cơ sở dữ liệu MongoDB (CV3, Việt), chuẩn hóa dữ liệu có nhãn bên ngoài UIT-ViSD4SA (CV5), mô hình khía cạnh (CV8) và cảm xúc (CV9), đếm và kiểm định để trả lời Q1–Q5 (CV12, Hải Minh), lọc spam và dashboard (CV11, CV13, Nguyễn Lê Quân). Ngày 16/11 trưởng nhóm gộp 6 nhánh vào `main`.
+
+**Kết quả.** Có đủ các khối của hệ thống. Dashboard 4 tab đọc MongoDB qua API (17/11) qua 61 test, và khớp số đếm với code phân tích ở 1.573/1.573 dòng tổng hợp. Mọi biểu đồ tự gắn chữ "số liệu minh họa" khi nhãn chưa được đo.
+
+**Vấn đề.** Các mảnh được viết song song nên lệch nhau: mô hình CV8, CV9 dùng bộ 9 khía cạnh cũ; code phân tích chỉ nhận đúng một bộ 4 máy (máy X, đời trước, hai đối thủ); dữ liệu v1.0 thiếu trường `author_is_creator` mà contract đòi.
+
+**Hướng giải quyết.** Ngày 26/11, khi có bộ nhãn chốt, contract lên v3 và DB, dashboard được sửa theo (mục 4). Mô hình CV8, CV9 theo bộ nhãn cũ bị gỡ khỏi `main`, sẽ làm lại.
+
+### 11/11–22/11. Kiểm cấu trúc dữ liệu v4
+
+**Làm gì.** Chạy notebook `1_raw_audit` trên v4: chưa đọc nội dung, chỉ đếm "hình dạng" của dữ liệu (trùng, rỗng, độ dài, ngôn ngữ, theo máy, theo kênh, reply…). Chạy hai lần (11/11 và 22/11) ra đúng cùng con số.
+
+**Kết quả.**
+
+| Thấy gì | Số |
+|---|---|
+| Trùng `comment_id` / bình luận rỗng | 0 / 47 |
+| Trùng nội dung với bình luận khác | 4,12% |
+| Reply (trả lời bình luận khác) | 42,7% |
+| 5 trên 44 kênh chiếm | 62,7% số bình luận (riêng một kênh 22,85%) |
+| Video tặng quà trong 5 video đông nhất | 4 trên 5, cộng lại 15.998 bình luận (3,38%) |
+| Bình luận của chủ kênh | 2,84% |
+| Tiếng Việt có dấu (đoán bằng luật) | 93,96% |
+| Lượt bình luận tuần 1 / tuần 4 sau ra mắt | 38,3% / 13,3% |
+
+**Giải thích.** Dữ liệu sạch về kỹ thuật, có thể lấy mẫu thẳng từ file gốc. Gần một nửa là reply, nên muốn hiểu một reply ("đúng rồi") thì phải đọc kèm bình luận cha. Dữ liệu dồn vào vài kênh, nên tỉ lệ nào cũng phải xem có bị một kênh kéo lệch không.
+
+**Vấn đề.** Video tặng quà là nguồn nhiễu lớn nhất: hàng nghìn bình luận "em xin một suất". Bộ từ khóa nhận video tặng quà sai cả hai chiều: bỏ sót hai video đông nhất (tiêu đề ghi "[GA]"), lại bắt nhầm "giá trừ quà", "quà đặt trước".
+
+**Hướng giải quyết.** Không sửa từ khóa. Đo bình luận dự minigame bằng nhãn (nhãn `minigame` ở chiều 3) thay vì đoán theo tiêu đề. Giữ hay loại các bình luận này khi phân tích là quyết định 3 ở [đặc tả tầng 2](../2-tien-xu-ly/dac-ta.md#7-quyết-định-đang-chờ-nhóm). Chi tiết: [báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md).
+
+### 16–20/11. Tiền xử lý thành module; chốt "đơn vị là cả bình luận"
+
+**Làm gì.** Chuyển code làm sạch từ notebook thành module (`src/processing/`), thêm chuẩn hóa (chữ thường, dấu thanh, từ điển 64 từ viết tắt…), tách mệnh đề, và gắn cờ spam, tiếng Việt bằng luật. Mỗi bước có đặc tả, test bằng câu tự soạn, và một notebook xem trước → sau.
+
+**Kết quả.** 4 bước, 39 test tầng 2, phiên bản `processing-2.0`. Chạy trên 3.000 bình luận giả cùng định dạng thì không lỗi; ước tính khoảng 2 phút cho cả v4.
+
+**Quyết định 20/11 (phương án A).** Đếm khen chê theo **cả bình luận**, không theo từng mệnh đề. Ví dụ "Pin tốt, pin trâu, sạc nhanh" là **một** lời khen pin, không phải ba: người viết nhiều dấu phẩy không được nhiều phiếu hơn. Mệnh đề chỉ còn dùng để chỉ chỗ làm bằng chứng. Đơn vị đếm là bộ (bình luận, máy, khía cạnh).
+
+**Vấn đề.** Code đã sẵn, nhưng vẫn chưa ai biết bình luận thật nói những gì để đặt nhãn cho đúng.
+
+## 4. Giai đoạn 2: khám phá nhãn, đọc dữ liệu trước khi đặt nhãn (22–26/11)
+
+Ý tưởng của giai đoạn này: thay vì đặt sẵn các "ngăn tủ" rồi nhét bình luận vào, hãy bốc ngẫu nhiên vài trăm bình luận ra đọc, xem có những loại gì, rồi mới đóng ngăn. Người đọc thứ nhất (A) là Claude; người kiểm và người quyết (B) là trưởng nhóm. Mọi nhãn A gán được coi là nhãn của AI cho tới khi B kiểm.
+
+### 22/11. Đọc bao nhiêu là đủ: lấy mẫu 600 bình luận
+
+**Làm gì.** Tính cỡ mẫu theo hai mục đích. Để **thấy** được một loại nội dung hiếm chiếm tỉ lệ `p`, xác suất gặp nó ít nhất một lần trong `n` bình luận là `1 − (1 − p)^n`. Để **đo** tỉ lệ với sai số ±4%, cần `n = 1,96² · 0,25 / 0,04² ≈ 600`. Bốc ngẫu nhiên 800 bình luận với seed cố định `20261122`, chia lô: 500 để đọc (lô 1–5), 100 giấu kín để kiểm sau (lô K), 200 dự trữ.
+
+**Kết quả.** Với 500 bình luận, loại nội dung từ 0,5% trở lên có 92% khả năng xuất hiện; từ 1% thì 99,3%. Mẫu 600 bình luận thuộc 507 video, nhiều nhất 5 bình luận một video.
+
+**Giải thích.** 500 + 100 = 600 vừa đủ để tìm nhãn và đo tỉ lệ với sai số ±4% ở trường hợp xấu nhất. Không cần đọc cả 473 nghìn.
+
+### 22–23/11. Mã hóa mở, và một người kiểm độc lập
+
+**Làm gì.** A đọc 600 bình luận và ghi **mã tự do** dạng `đối tượng: hành vi`, đối tượng ghi bằng chính chữ của bình luận ("pin trâu, cam đêm hơi nhòe" → `pin: khen; cam đêm: chê`). Không chọn từ danh sách có sẵn, để thấy cả những loại không ai ngờ tới. Sau đó B tự mã lại cả 600 bình luận mà không xem mã của A, và code so hai bên.
+
+**Kết quả.** 843 mã; riêng lô 1–5 có 412 đối tượng khác nhau, 346 đối tượng chỉ gặp một lần. Hai bên đồng ý tốt (κ ≥ 0,6) ở 21 trên 32 hành vi: hỏi 0,88, khen 0,77, chê 0,74. Lệch nhiều ở "nhắc" (0,18), "trêu" (0,22), "kể" (0,37).
+
+**Giải thích.** Ở hành vi "nhắc", hai bên giống nhau tới 97% số bình luận chỉ vì cả hai gần như không dùng nó; kappa trừ phần trùng do may rủi đi nên chỉ còn 0,18. Đọc các ca lệch thì phần lớn do **luật mơ hồ**, không phải ai sai.
+
+**Hướng giải quyết.** Sửa bảng hành vi ngay trong ngày ("kể" chỉ là kể; định mua là "mong muốn"; "báo lỗi" thành hành vi riêng). Bỏ ý định cho người chấm danh sách ứng viên khía cạnh do thuật toán HAC tìm trên cả bộ dữ liệu, vì danh sách đó nhiều mảnh từ và teencode.
+
+### 23–25/11. Gom mã thành bộ nhãn 6 chiều
+
+**Làm gì.** Gom 843 mã thành nhãn bằng code (luật từ khóa trên đối tượng), để số đếm chạy lại được và ai cũng đọc được luật mà cãi. Mỗi chiều là một câu hỏi về bình luận.
+
+**Kết quả.** Bộ nhãn nháp 6 chiều, 43 nhãn. Số nhãn **mới** xuất hiện ở lô 1, 2, 3, 4, 5 lần lượt là 37, 0, 2, 0, 0. Áp cùng luật gom lên 797 mã của B thì chỉ 36 mã chưa xếp được, phần lớn là từ đồng nghĩa ("tản nhiệt", "tần số quét").
+
+**Giải thích.** Đọc thêm không ra loại mới nữa (gọi là **bão hòa**), nên không cần đọc lô dự trữ. So với bộ 9 khía cạnh đặt sẵn, bộ mới có thêm hẳn một chiều "viết để làm gì", và các nhãn bộ cũ không có: mua bán, cả máy nói chung, hãng và người dùng.
+
+**Vấn đề → hướng giải quyết.** Hai chữ *nhãn* và *khía cạnh* bị dùng lẫn trong tài liệu; ngày 24/11 thống nhất bảng thuật ngữ (mục 1). Luật chốt "nhãn mới từ 3% thì thêm" không nói 3% của cái gì; ngày 25/11 ghi rõ mẫu số cho từng chiều.
+
+### 26/11. Gán mù lô K, kiểm nhãn AI, đo phân bố
+
+**Làm gì.** A và B gán theo bộ nhãn 100 bình luận lô K mà chưa ai đọc, không xem của nhau. Rồi B kiểm nhãn A đã gán cho 500 bình luận lô 1–5.
+
+**Kết quả gán mù lô K** (n = 100):
+
+| Chiều | Đồng ý thô | κ |
+|---|---|---|
+| 1. Nói về cái gì | 87,0% | 0,72 |
+| 2. Nói về phần nào | 70,8% trùng cả tập nhãn | 0,81 |
+| 3. Viết để làm gì | 76,0% trùng cả tập nhãn | 0,83 |
+| 4. Thái độ | 86,1% trùng cả tập nhãn | 0,77–0,86 |
+| 5. Đã dùng máy | 97,0% | 0,83 |
+| 6. Gọi tên máy | 95,0% | 0,92 |
+
+**Kết quả kiểm nhãn AI.** Trong 100 bình luận chọn ngẫu nhiên, B phải sửa 17 bình luận: 17,0%, khoảng tin cậy 95% là 10,9%–25,5%. Lỗi dồn vào chiều mục đích và chiều 1.
+
+**Phân bố trên 600 bình luận** (khoảng tin cậy bằng bootstrap theo video; riêng hai dòng khen và chỉ nhận xét dùng khoảng Wilson, trên 395 bình luận về điện thoại):
+
+| Nhãn | % | KTC 95% |
+|---|---|---|
+| Nói về điện thoại | 65,8 | 61,5–69,9 |
+| Nói về video, người review (ngữ cảnh) | 18,5 | 14,9–22,4 |
+| Nói về người bình luận khác | 8,0 | 5,9–10,3 |
+| Không gọi tên máy nào | 57,0 | 52,7–61,4 |
+| Có ít nhất một lời khen, trong bình luận về điện thoại | 19,5 | 15,9–23,7 |
+| Chỉ nhận xét, không khen không chê, trong bình luận về điện thoại | 46,8 | 42,0–51,8 |
+| Nói về bảo hành, sửa chữa (khía cạnh hiếm nhất), trong bình luận về điện thoại | 1,3 | 0,3–2,5 |
+| Báo lỗi máy mình đang dùng | 1,3 | 0,5–2,3 |
+| Quảng cáo, spam | 0,3 | 0,0–0,8 |
+
+**Giải thích.** Bộ nhãn rõ ràng với người mới: mọi chiều đạt κ ≥ 0,6. Nhưng nhãn do AI gán sai có quy luật, nên B kiểm **toàn bộ** 500 bình luận chứ không chỉ 100. Cứ 3 bình luận thì khoảng 1 không nói về điện thoại; nhiễu chính là chuyện ngoài lề và cãi nhau, không phải quảng cáo. Hơn một nửa không gọi tên máy nào. Gần một nửa bình luận về điện thoại không khen cũng không chê, nên chỉ có hai lớp "tích cực, tiêu cực" là không đủ.
+
+**Vấn đề.** Câu Q5 (lỗi do người đã dùng máy báo) gần như không có dữ liệu: chỉ 8 trên 600 bình luận báo lỗi. Mỗi khía cạnh có dưới 30 lượt khen cộng chê, nên mẫu này không đủ để nói khía cạnh nào bị chê nhiều hơn.
+
+**Hướng giải quyết.** Ba nhãn yếu ở lô K (`khong_xac_dinh` κ −0,03, `dua` 0,42, `mua_ban` 0,57) được sửa định nghĩa, rồi gán mù lại 50 bình luận lô D2: mọi chiều đạt κ 0,66–0,93, `khong_xac_dinh` lên 0,78. Câu Q5 sẽ cần một mẫu riêng các bình luận báo lỗi.
+
+### 26/11. Chốt bộ nhãn, bỏ bộ 4 máy, bàn giao về `main`
+
+**Làm gì.** So ba nguồn (bộ nhãn từ dữ liệu, ứng viên HAC, bộ 9 khía cạnh đặt sẵn) và áp luật chốt cho từng nhãn.
+
+**Kết quả.** Bộ nhãn chốt **6 chiều, 41 nhãn**: 22 nhãn giữ, 19 nhãn thêm, 3 nhãn gộp (nóng máy vào hiệu năng, âm thanh vào phần cứng khác, "không có nội dung" vào "không xác định"). Báo lỗi chỉ 1,3% nhưng vẫn giữ riêng vì Q5 cần. Trong 100 ứng viên HAC đầu không có khía cạnh nào bộ nhãn chưa có. Trong ngày, bộ nhãn được đưa vào code (`src/labeling/final_labels.py`), contract dữ liệu lên v3, luật từ khóa tạm thời lên `rule-v1.1`, DB và dashboard sửa theo; mô hình CV8, CV9 theo bộ nhãn cũ bị gỡ.
+
+**Quyết định cùng ngày.** **Bỏ bộ 4 máy.** Thay vì chỉ phân tích một máy X cùng đời trước và hai đối thủ, máy nào có đủ dữ liệu thì phân tích. Phân tích bao nhiêu máy, đặt lại Q1–Q6 thế nào thì quyết sau khi có mô hình (quyết định 5).
+
+**Giới hạn còn lại.** A là AI và chính A đã soạn bộ 9 khía cạnh cũ, nên có thể bị nó dẫn dắt. B gán theo hướng dẫn do A viết, nên kappa có thể cao hơn hai người độc lập thật. Các ngưỡng 3%, 1% và κ ≥ 0,6 là ngưỡng tự đặt. Định nghĩa từng nhãn: [đặc tả bộ nhãn](../3-gan-nhan/dac-ta-bo-nhan.md); cách gán: [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
+
+## 5. Giai đoạn 3: tự gán nhãn cho YouTube, làm mô hình ABSA trước (30/11–03/12)
+
+### 30/11. Vì sao đổi hướng
+
+**Vấn đề.** Kế hoạch cũ là mượn dữ liệu có nhãn sẵn (đánh giá trên sàn bán hàng) để huấn luyện. Nhưng giai đoạn 2 cho thấy bình luận YouTube khác hẳn: nhiều teencode, mỉa mai, so sánh, và khoảng một phần ba không nói về điện thoại. Mô hình học từ đánh giá trên sàn sẽ đoán sai nhiều trên YouTube.
+
+**Quyết định của trưởng nhóm.**
+- **Tự gán nhãn cho chính dữ liệu YouTube**, theo hai đường. LLM (phần lớn là Gemini) gán toàn bộ bình luận để làm dữ liệu huấn luyện. Cả nhóm gán tay khoảng 1.000 bình luận làm "đáp án" để chấm, vì không thể dùng LLM để chấm chính LLM.
+- **Làm mô hình ABSA trước**, phạm vi phân tích quyết sau.
+- **Mô hình chính là BERT tiếng Việt**, nhưng luôn đặt cạnh cách đơn giản hơn (luật từ khóa, TF-IDF + hồi quy logistic) và cạnh chính nhãn LLM. Mô hình học từ nhãn LLM khó giỏi hơn LLM; nó vẫn cần vì chạy nhanh, rẻ, chạy lại ra cùng kết quả và chạy được trong luồng streaming.
+- Hai mẫu người gán của kế hoạch cũ (mẫu A để đo luật lọc spam, mẫu B làm tập test) gộp làm một.
+
+### 01/12. Tiền xử lý toàn bộ v4, chạy thử luật mốc, chia video lần 1
+
+**Làm gì.** Chạy tầng 2 trên cả 473.786 bình luận, phát hành một file chung cho nhóm. Chạy tiếp bước suy luận bằng luật từ khóa `rule-v1.1`. Chia 20% số video vào phần test (`split-1.0`). Chia toàn bộ bình luận có chữ cho 11 người, mỗi người một phiếu Excel, để đưa cho LLM gán.
+
+**Kết quả.**
+
+| Đo gì | Số |
+|---|---|
+| File tiền xử lý | 473.786 dòng, 848.133 mệnh đề, SHA-256 `ecdb9cdb…3efe` |
+| Bình luận bước làm sạch phải sửa (lỗi lưu trữ: khoảng trắng, ký tự vô hình…) | 10,99% |
+| Luật gắn cờ spam | 10.471 bình luận (2,21%), trong đó 10.140 có lý do là chứa link |
+| Luật gắn cờ "không phải tiếng Việt" | 5.163 bình luận (1,09%) |
+| Luật mốc: số nhận xét (bình luận, máy, khía cạnh) | 307.557 |
+| Trong đó máy chỉ biết nhờ đoán theo máy của video | 238.401 (77,5%) |
+| `split-1.0` | 940 video test |
+
+**Giải thích.** Ba phần tư nhận xét không gọi tên máy, chỉ biết máy nhờ đoán theo video. Bỏ bước đoán này thì Q1–Q5 mất phần lớn dữ liệu; giữ thì phải đo xem đoán đúng bao nhiêu (quyết định 2). Luật spam có thể gắn nhầm bình luận dự minigame có dán link, vì theo bộ nhãn chốt minigame không phải spam.
+
+**Vấn đề.** `split-1.0` chọn video test trong **toàn bộ** kho, nên phần lớn video test chưa có nhãn LLM. Muốn chọn mẫu người gán theo tầng (để có đủ câu cho nhãn hiếm) thì phải biết trước nhãn LLM của từng câu.
+
+**Hướng giải quyết.** Ngày 02/12 nhóm bỏ `split-1.0`: sẽ gán LLM trước, rồi chọn tập test **bên trong** phần đã có nhãn (03/12).
+
+### 01–02/12. LLM gán nhãn, làm sạch nhãn
+
+**Làm gì.** Các thành viên cho LLM điền phiếu toàn bộ, mỗi lô một người phụ trách. Trưởng nhóm gộp các lô thành một file. Viết bước làm sạch (`src/labeling/clean_llm.py`): đọc mọi dòng bằng đúng bộ kiểm phiếu của người gán, sửa ba chỗ chắc chắn sai, bỏ dòng hỏng, gắn cờ nghi vấn. Ngày 02/12 thêm luật: tên máy viết liền, không dấu cách (`htc m8` → `htcm8`).
+
+**Kết quả** (bản gộp 03/12, 184.040 dòng):
+
+| Bước | Số dòng |
+|---|---|
+| Giữ | 181.290, trong đó 2.281 chỉ giữ phần khen chê vì phần "máy nào" sai |
+| Bỏ | 2.750: không đọc được ký hiệu 1.136; chiều 1 mâu thuẫn với phần khía cạnh 824; khía cạnh lạ 272; giá trị lạ 271; không có chữ 114; ô lỗi Excel 88; ghi so sánh sai 45 |
+| Sửa chắc chắn | bỏ dấu cách trong tên máy 2.507; ô tên máy chỉ có tên hãng 661; `k` thành `khong` 46 |
+| Có cờ nghi vấn (không đổi nhãn) | 35.446 |
+
+**Giải thích.** Bộ kiểm dừng ở lỗi đầu tiên của mỗi dòng, nên không đoán được loại lỗi từ thông báo đầu tiên. Vì vậy dòng sai được thử lại sau khi bỏ phần máy: còn đúng mọi luật khác thì vẫn giữ khía cạnh và khen chê, vì mô hình ABSA không cần phần máy.
+
+**Vấn đề.** 50,3% số dòng thuộc các lô chỉ ghi mã người phụ trách (`n01`, `n03`, `n05`, `n06`, `n08`), không ghi model, prompt hay bản hướng dẫn đã dùng. Nhãn LLM chỉ dùng được khi biết nó sinh ra thế nào.
+
+**Hướng giải quyết.** Người phụ trách từng lô ghi hồ sơ lần gán (việc 1.3 trong [kế hoạch](ke-hoach.md#gđ1-dữ-liệu-nền-và-nhãn-gemini)).
+
+### 02/12. Bảng phân bố và độ phủ
+
+**Làm gì.** Viết `src/labeling/label_coverage.py`: đếm mỗi nhãn có bao nhiêu câu, đủ để train chưa, nhãn lệch nhau tới đâu, và phần đã gán có đại diện cho cả kho không (theo lô, video, hãng, đời máy, thời điểm, reply, độ dài).
+
+**Kết quả** (số liệu minh họa, vì là nhãn LLM):
+- Nhãn sạch phủ **38,3%** trong 473.739 câu có chữ. 1.332 video đã gán gần đủ (từ 95% số câu), 412 video gán dở, 2.938 video chưa có câu nào. Lô `n04`, `n11` chưa gán.
+- **Máy ra mắt từ 2023 bị thiếu**: độ phủ 26,7%, hệ số đại diện 0,70 (dưới 0,8 là thiếu). Vivo (0,55) và Oppo (0,68) cũng thiếu.
+- Nhãn rất lệch: ở chiều 2, nhãn nhiều nhất gấp 130 lần nhãn ít nhất. "Khác" chỉ có 165 câu, bảo hành dưới 1.000 câu, quảng cáo 824 câu.
+
+**Giải thích.** Lấy tập test ngẫu nhiên từ phần đã gán thì máy đời mới bị thiếu (29,5% số câu so với 42,6% của cả kho), và nhãn hiếm sẽ có quá ít câu trong test để chấm riêng.
+
+### 03/12 sáng. Gộp thêm lô, EDA nhãn LLM
+
+**Làm gì.** Gộp thêm lô `n08` (43.067 dòng) và phần `Test_co_nhan` (4.500 dòng nhãn LLM), ghi hồ sơ lần gộp vào `gop.json`. Chạy notebook `3_eda_labeled_data`: kiểm nhãn bằng bộ kiểm, đo nhất quán, độ dài, phân bố, và nhãn gắn với nhóm nào.
+
+**Kết quả** (số liệu minh họa):
+- Lỗi dồn vào vài nguồn: `gemini-2.5-flash` sai luật 16,8% số dòng, `n06` 8,2%, `gemini-3.5-flash-lite` 5,3%, `n05` 2,9%; các nguồn khác dưới 1%. `gemini-4-hydrogen` tự đánh dấu "chưa chắc" ở 13,4% số dòng.
+- Trên các câu ngắn lặp lại nhiều lần, 15,8% số dòng có nhãn chiều 1 khác nhãn đa số; 20,4% ở mục đích; 8,6% ở khía cạnh và khen chê. Lệch nhiều ở câu khen ngắn ("đẹp", "hay", "ngon").
+- Cột tên máy có 2.593 mã khác nhau; chỉ 63,7% lượt nhắc dùng mã có trong danh mục.
+- **Nhãn gắn với video mạnh hơn nhiều so với máy.** ICC × 100 theo video: ngữ cảnh 28, điện thoại 17, khía cạnh 3–13. Theo máy: 10, 5 và 0–4.
+
+**Giải thích.** Bình luận cùng video giống nhau vì chủ đề riêng của video đó, không chỉ vì cùng máy. Nếu chia train và test theo từng câu, câu test sẽ có "anh em" cùng video nằm trong train, và điểm sẽ cao giả. Theo ước tính trong notebook, 1.000 câu lấy từ 187 video chỉ có giá trị bằng khoảng 740 câu độc lập.
+
+**Hướng giải quyết.** Chia mọi tập theo `video_id`; giới hạn mỗi video góp tối đa 15 câu vào tập test. Đưa luật câu ngắn vào prompt cho lần gán sau. Cân nhắc gán lại lô `gemini-2.5-flash`. Tên máy cần một bảng chuẩn hóa (CV2) trước khi trả lời các câu hỏi theo máy.
+
+### 03/12 chiều. Chọn tập test trong phần đã gán (`split-2.0`), lấy mẫu người gán
+
+**Làm gì.** Thử 200 lần trên nhãn LLM để so các cách lấy mẫu, rồi trưởng nhóm duyệt cách mới:
+- chỉ video có nhãn LLM phủ từ 95% số câu mới được làm video test;
+- lấy khoảng 20% số câu của các video đó, chọn có cân theo đời máy (để giống cả kho) và theo nguồn gán (mỗi nguồn lớn ít nhất 8%);
+- phần còn lại chia 5 phần theo video để chọn tham số;
+- mẫu người gán chọn **theo tầng** trong video test: 23 tầng, gồm thêm 4 tầng mới (báo lỗi, minigame, không liên quan, người bình luận), vì cách cũ chỉ cho khoảng 9 câu minigame, 12 câu báo lỗi, 15 câu "không liên quan" (dưới 30 câu thì không chấm riêng được).
+
+**Kết quả.**
+
+| Đo gì | Số |
+|---|---|
+| Video test | 270, gồm 26.756 câu có chữ (26.600 câu có nhãn LLM) |
+| Máy ra mắt từ 2023 trong video test | 45,8% số câu (cả kho 42,6%; phần gán đủ chỉ 29,5%) |
+| Nguồn gán trong video test | từ 6,3% (`n01`) tới 25,7% (`n08`); 5 trong 9 nguồn lớn dưới mức 8% |
+| Phần học | 1.474 video, 154.690 câu, chia 5 phần, mỗi phần 30.938 câu |
+| Mẫu người gán | 1.002 câu từ 185 video; mỗi câu do 2 người gán; mỗi người 182–183 câu |
+| Đợt hiệu chỉnh | 50 câu từ 48 video của phần học (không phải video test) |
+
+**Giải thích.** Cân theo đời máy làm tập test giống cả kho hơn phần đã gán. Mức tối thiểu 8% mỗi nguồn chỉ đạt gần đúng, vì phải lấy trọn từng video và cân cùng lúc theo đời máy; số đạt thật được ghi trong `split.json`. Mỗi câu trong mẫu mang một trọng số (tầng càng được bốc dày thì trọng số càng nhỏ), nên tỉ lệ tính cho cả dữ liệu không bị lệch theo cách chọn.
+
+**Vấn đề.** Với nhãn hiếm, những ca LLM bỏ sót nằm rải ở các tầng lớn và mang trọng số lớn, nên "LLM bắt được bao nhiêu phần trăm" (recall) của nhãn hiếm sẽ có khoảng tin cậy rộng. Video test chọn một lần rồi khóa: chọn lại là làm hỏng tập test đã giao cho người gán.
+
+**Hướng giải quyết.** Báo cáo khoảng tin cậy đúng như nó rộng. Code không cho chọn lại video test nếu không có hai cờ `--chon-lai --ghi-de`.
+
+### 03/12 tối. Gói train/valid, sắp xếp lại repo
+
+**Làm gì.** Viết `src/models/train_data.py`: bỏ trọn câu của video test, gắn số phần 1–5 cho từng câu, xuất gói `train_valid.zip` cho nhóm mô hình. Sau đó sắp xếp lại repo để đưa lên GitHub:
+- gom các hàm đọc, ghi file (SHA-256, CSV, zip) vào `src/io_utils.py`; trước đó riêng hàm băm SHA-256 đã bị chép ở 4 file;
+- gỡ code khám phá nhãn đã xong (lấy mẫu chia lô, HAC, mã hóa mở, lô K, B7, B8) cùng test và notebook của nó;
+- gộp 4 file thư viện thành một `requirements.txt`;
+- đưa file nhãn gộp (45,7 MB, nén còn 12,0 MB) và gói train/valid (20,9 MB) lên git dạng zip; code tự giải nén;
+- gộp tài liệu, viết báo cáo này.
+
+**Kết quả.** Gói train/valid có 154.690 câu; không còn câu nào của video test. Sau khi sắp xếp lại, chạy lại bước làm sạch nhãn, chia video, bảng phân bố và lấy mẫu người gán: mọi file ra **giống hệt từng byte** bản trước (so SHA-256). Gói train/valid tạo lại có dữ liệu giống hệt, chỉ đổi một câu trong README của gói (gói nay nằm trong git). 445 test qua.
+
+**Giải thích.** "Giống hệt từng byte" nghĩa là việc sắp xếp lại không đổi kết quả nào; số trong các báo cáo trước vẫn đúng với code hiện tại.
+
+## 6. Đang ở đâu, làm gì tiếp
+
+**Đã có:** dữ liệu v4 và file tiền xử lý chung; bộ nhãn chốt và hướng dẫn gán; 181.290 câu nhãn LLM đã làm sạch; tập test đã chọn (270 video) và phiếu trống cho 11 người; gói train/valid chia 5 phần; chuỗi chạy theo lô từ dữ liệu thô tới dashboard; 445 test.
+
+**Chưa có:** nhãn người cho tập test; code chấm điểm dùng chung (`evaluate.py`); mô hình ABSA theo bộ nhãn chốt trên `main`.
+
+**Việc tiếp theo, theo thứ tự:**
+1. **Đợt hiệu chỉnh 50 câu**: cả nhóm cùng gán, họp về chỗ lệch, sửa hướng dẫn thành bản `v1.0`. Đạt κ ≥ 0,6 thì gán tiếp.
+2. **Gán tập test** 1.002 câu, mỗi câu hai người, người thứ ba phân xử, rồi khóa bằng SHA-256.
+3. **Hồ sơ lần gán LLM** cho các lô chỉ ghi mã người; xem lại lô `gemini-2.5-flash`.
+4. **`evaluate.py`** viết ngay bằng dữ liệu giả, để khi có tập test là chấm được luật mốc, nhãn LLM và mô hình.
+5. **Review và gộp 4 nhánh đẩy lên ngày 02/12** (mô hình ABSA TF-IDF và BERT, đo luật spam, tab Q6 của dashboard). Các nhánh này chưa vào `main`; số trong đó chưa được kiểm nên báo cáo này không chép.
+6. **Quyết định đang chờ trưởng nhóm**: hạn nộp, có bắt buộc streaming không, ai nhận việc nào, phân tích bao nhiêu máy ([kế hoạch mục 3](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)).
+
+## 7. Bài học
+
+| Ngày | Sai | Vì sao | Sửa, bài học |
+|---|---|---|---|
+| 21/10 | Đặt bộ 9 khía cạnh trước khi đọc dữ liệu | Tưởng bình luận YouTube giống đánh giá trên sàn | Đọc một mẫu ngẫu nhiên trước, rút nhãn từ dữ liệu |
+| 22/11 | Chạy lại code lấy mẫu có thể xóa phiếu đã có người điền | Code ghi đè không hỏi | Phiếu đã có chữ thì giữ; muốn ghi đè phải nói rõ `--ghi-de` |
+| 22/11 | Câu ví dụ của HAC đổi mỗi lần chạy | Duyệt một tập hợp không có thứ tự | Sắp xếp trước; kiểm bằng hai lần chạy khác nhau |
+| 23/11 | Một ô phiếu thành `#NAME?` | Excel hiểu ô bắt đầu bằng `+` là công thức | Mở CSV bằng Data → From Text/CSV |
+| 23/11 | Kappa thấp ở vài hành vi | Luật mơ hồ | Sửa định nghĩa; đo đồng thuận bằng kappa, không bằng % giống nhau |
+| 26/11 | 17% nhãn AI phải sửa | Lỗi có quy luật | Kiểm toàn bộ, không chỉ 100 mẫu; tập test chỉ dùng nhãn người |
+| 01/12 | Chọn video test trước khi có nhãn LLM | Chưa tính tới việc chọn mẫu theo tầng | Gán LLM trước, chọn test trong phần đã gán |
+| 02/12 | Lỗi phần máy che mất lỗi khác của cùng dòng | Bộ kiểm dừng ở lỗi đầu tiên | Bỏ phần máy rồi kiểm lại mọi luật còn lại |
+| 03/12 | Nhiều lô nhãn không rõ model nào gán | Không có mẫu hồ sơ bắt buộc từ đầu | Mỗi lần gán LLM phải ghi model, prompt, bản hướng dẫn, ngày |
+
+## 8. Nguồn số liệu
+
+Mọi số trong báo cáo chạy lại được từ code trong repo; riêng số của giai đoạn khám phá nhãn (mục 4) chạy lại từ code ở commit `e6f8215`, vì code đó đã gỡ khỏi bản hiện tại. File dữ liệu thô và file tiền xử lý nằm ngoài git (có tên người viết); file nhãn dùng chung nằm trong git.
+
+| Mục | Nguồn | Phiên bản |
+|---|---|---|
+| Dữ liệu v4 | [đặc tả thu thập mục 7](../1-thu-thap/dac-ta.md#7-phiên-bản-dữ-liệu) | 473.786 dòng, SHA-256 `722d0e1e…2b45` |
+| Kiểm cấu trúc dữ liệu | notebook `1_raw_audit`, [báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md) | v4 |
+| Tiền xử lý | `data/processed/comments.manifest.json`, [báo cáo tầng 2](../2-tien-xu-ly/bao-cao.md) | `processing-2.0`, SHA-256 `ecdb9cdb…3efe` |
+| Luật mốc trên v4 | `data/aspect_mentions.manifest.json` | `rule-v1.1`, chạy 01/12 |
+| Khám phá nhãn (mục 4) | code và báo cáo gốc ở commit `e6f8215` (thư mục `docs/ho-so/kham-pha-nhan/`, `src/labeling/`) và nhánh `kham-pha-nhan` | mẫu 600 bình luận, seed `20261122` |
+| Làm sạch nhãn LLM | `data/labels/llm/lam_sach/bao_cao.json` | vào SHA-256 `acee93d2…1ad2`, ra `nhan_sach.jsonl` SHA-256 `725571ba…660f` |
+| Phân bố và độ phủ | `data/labels/llm/lam_sach/phan_bo_do_phu.md` | `coverage-1.0` |
+| EDA nhãn LLM | notebook `3_eda_labeled_data` (phần 3–9) | bản gộp 184.040 dòng |
+| Chọn tập test | `data/labels/split.json` (trường `tong_ket`) | `split-2.0`, seed `20261203` |
+| Mẫu người gán | `data/labels/mau_gop.manifest.json` (ngoài git, để người gán không thấy tầng) | `mau-gop-1.0` |
+| Gói train/valid | `manifest.json` trong `data/labels/train_valid/train_valid.zip` | |
+| Lịch sử làm việc | `git log` | |
