@@ -1,6 +1,6 @@
 # Cài đặt môi trường
 
-> Mục đích: Từng bước dựng môi trường để chạy crawler, cả chuỗi xử lý và bộ test trên máy mình, kèm các lỗi hay gặp; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Từng bước dựng môi trường để chạy crawler, cả chuỗi xử lý và bộ test trên máy mình, kèm các lỗi hay gặp; cập nhật lần cuối: 2026-12-03.
 
 Làm theo thứ tự. Lệnh viết cho **PowerShell trên Windows**, chạy từ gốc repo; dùng macOS/Linux thì xem ghi chú ở từng bước.
 
@@ -31,7 +31,9 @@ Dòng cuối cài thư viện cho tiền xử lý, gán nhãn, mô hình spam, p
 
 ## 3. Dữ liệu
 
-Dữ liệu không nằm trong git. Xin trưởng nhóm bộ crawl **v4** rồi đặt đúng chỗ crawler ghi ra (chi tiết: [docs/1-thu-thap/dac-ta.md mục 6](../1-thu-thap/dac-ta.md#6-nơi-lưu)):
+Dữ liệu thô không nằm trong git. Riêng một số file nhãn nhóm cần dùng chung có trong git từ 03/12: file nhãn LLM đã gộp, file chia việc, báo cáo làm sạch, bảng phân bố và độ phủ (danh sách ở [AGENTS.md mục 3](../../AGENTS.md#3-dữ-liệu-và-bí-mật)). File nhãn sạch để train tạo lại bằng `python -m src.labeling.clean_llm`.
+
+Muốn chạy lại từ đầu thì xin trưởng nhóm bộ crawl **v4** rồi đặt đúng chỗ crawler ghi ra (chi tiết: [docs/1-thu-thap/dac-ta.md mục 6](../1-thu-thap/dac-ta.md#6-nơi-lưu)):
 
 ```text
 src/ingest/data/raw/comments.jsonl    bình luận (bắt buộc)

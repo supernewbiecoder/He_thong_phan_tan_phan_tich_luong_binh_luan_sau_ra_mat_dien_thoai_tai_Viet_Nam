@@ -1,0 +1,6 @@
+# Mục đích: Cách git xử lý từng loại file; cập nhật lần cuối: 2026-12-03.
+
+# Dữ liệu giữ nguyên từng byte: không đổi kiểu xuống dòng (core.autocrlf trên Windows), để SHA-256 ghi trong
+# hồ sơ (gop.json, bao_cao.json) khớp trên mọi máy. File CSV lớn thì không hiện diff.
+data/** -text
+data/**/*.csv -diff
