@@ -44,7 +44,7 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 | 1.7 | "test pin kiểu này không thực tế" | Ngữ cảnh · Đánh giá | `N \| \| dg \| k \| k \|` | Bài test trong video: không gán khía cạnh | Có (ĐT 7 điểm 3, HD 3) |
 | 1.8 | "đáp án C, số may mắn 123" | Ngữ cảnh · Minigame | `N \| \| mg \| k \| k \|` | Dự thi minigame | Có (ĐT 1, ĐT 3) |
 | 1.9 | "Mình thích màn 120Hz, số may mắn 456" | Ngữ cảnh · Minigame | `N \| \| mg \| k \| k \|` | Câu mẫu dự thi; câu khen trong đó không phải ý kiến thật, không gán phần | Có (ĐT 7 điểm 8) |
-| 1.10 | "thử với chip X đi anh" | Ngữ cảnh · Đề nghị | `N \| \| dn \| k \| t \| (mã máy)` | Yêu cầu test mà chỉ nêu tên thứ cần test | Có (ĐT 7 điểm 9) |
+| 1.10 | "thử với chip X đi anh" | Ngữ cảnh · Đề nghị | `N \| \| dn \| k \| k \|` | Yêu cầu test mà chỉ nêu tên thứ cần test. Chip không phải tên máy nên nhắc máy là `k`; thách test một máy có tên ("anh test drop máy X đi") thì nhắc máy là `t`, ghi mã máy đó (HD 7) | Có (ĐT 7 điểm 9) |
 | 1.11 | "test xuất màn hình đi, con này cổng USB 3.0 xuất được HDMI" | Điện thoại · Phần cứng khác: không đánh giá · Đề nghị, Thông tin | `D \| pc0 \| dn, tt \| k \| k \|` | Yêu cầu test **kèm** một thông tin về máy thì là điện thoại | Có (ĐT 7 điểm 9); "thông tin" suy ra |
 | 1.12 | reply "đúng rồi bạn" | Người bình luận · Tranh luận | `B \| \| tl \| k \| k \|` | Chỉ đồng ý với người khác, không tự nói gì về máy | Có (ĐT 1) |
 | 1.13 | reply "suy nghĩ kiểu gì vậy" | Người bình luận · Công kích | `B \| \| ck \| k \| k \|` | Chê người bình luận khác | Có (ĐT 1, ĐT 3) |
@@ -146,7 +146,7 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 | 4.19 | "trêu anh review tí thôi" | Ngữ cảnh · Đùa | `N \| \| dua \| k \| k \|` | Trêu nhẹ, vô hại | Có (ĐT 3) |
 | 4.20 | "cho em xin một suất" | Ngữ cảnh · Minigame | `N \| \| mg \| k \| k \|` | Xin quà | Có (ĐT 3) |
 | 4.21 | "cảm ơn anh vì minigame" | Ngữ cảnh · Xã giao | `N \| \| xg \| k \| k \|` | Cảm ơn, không dự thi | Có (ĐT 3) |
-| 4.22 | "lên đời trợ giá 5 triệu, link ở đây" | Ngữ cảnh · Quảng cáo | `N \| \| qc \| k \| k \|` | Quảng cáo bán hàng | Có (ĐT 3); chiều 1 theo HD 7 |
+| 4.22 | "lên đời trợ giá 5 triệu, link ở đây" | Quảng cáo; **chiều 1 chưa chốt** | `? \| ? \| qc \| k \| k \|` | Quảng cáo bán hàng. Chiều 1 là `N` hay `D`: chờ chốt, xem 9.1 | Mục đích có (ĐT 3); chiều 1 **chưa có** (9.1) |
 | 4.23 | "ib zalo nhận máy free" | Ngữ cảnh · Quảng cáo | `N \| \| qc \| k \| k \|` | Lừa đảo gộp vào quảng cáo | Có (HD 7, ĐT 8) |
 | 4.24 | "mua ở cửa hàng X rẻ hơn đấy" | Điện thoại · Mua bán; Giá: không đánh giá · Thông tin | `D \| mua0, gia0 \| tt \| k \| k \|` | Người dùng chỉ chỗ mua, không phải quảng cáo | Có (ĐT 3); phần suy ra |
 | 4.25 | "cảm ơn, nhưng pin yếu quá" | Điện thoại · Pin: chê · Xã giao, Đánh giá | `D \| pin- \| xg, dg \| k \| k \|` | Hai mục đích | Có (ĐT 3) |
@@ -213,4 +213,8 @@ Mười tình huống dưới đây gặp nhiều trong nhãn LLM đợt 02/12 m
 
 ## 9. Tình huống mới, chưa có trong đặc tả
 
-Chưa có. Gặp tình huống nào bảng trên chưa có thì ghi vào đây: câu ví dụ (tự soạn hay đã sửa chữ), đề xuất nhãn, lý do, nhãn "Chưa có". Trưởng nhóm chốt xong thì đưa vào đặc tả bộ nhãn, hướng dẫn gán, và chuyển dòng lên mục phù hợp.
+| # | Tình huống | Câu ví dụ | Đề xuất | Trên phiếu | Vì sao còn phải chốt | Đặc tả |
+|---|---|---|---|---|---|---|
+| 9.1 | Quảng cáo, lừa đảo có nhắc chuyện mua bán, giá điện thoại | "lên đời trợ giá 5 triệu, link ở đây"; "thu cũ đổi mới giá cao, ib" | Ngữ cảnh · Quảng cáo, không gán phần nào: như câu mẫu dự minigame (ĐT 7 điểm 8), quảng cáo không phải ý kiến của người dùng | `N \| \| qc \| k \| k \|` | Theo thứ tự ở chiều 1 thì câu có ý về mua bán, giá là `D` (gán `mua`, `gia`), nên đề xuất này là một luật mới. Nhãn LLM đang chia ba ngả: 824 câu có mục đích quảng cáo thì 48% là `N`, 31% là `D`, 19% là `L` (số liệu minh họa, `nhan_sach.jsonl` ngày 03/12). Mẫu người gán có khoảng 100 câu ở các tầng spam | **Chưa có**, chờ trưởng nhóm chốt |
+
+Gặp tình huống nào bảng trên chưa có thì ghi vào đây: câu ví dụ (tự soạn hay đã sửa chữ), đề xuất nhãn, lý do, nhãn "Chưa có". Trưởng nhóm chốt xong thì đưa vào đặc tả bộ nhãn, hướng dẫn gán, và chuyển dòng lên mục phù hợp.

@@ -12,19 +12,20 @@ Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi v�
 
 Nhãn bạn gán là **đáp án** dùng để chấm Gemini và các mô hình, nên cần gán đúng chữ người ta viết, không đoán thêm. Định nghĩa đầy đủ của từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); nếu hai file nói khác nhau thì theo đặc tả và báo lại cho trưởng nhóm. Lấy mẫu nào, ai gán, phân xử thế nào nằm ở [đặc tả gán nhãn](dac-ta.md). Mọi ví dụ trong file này đều tự soạn, không chép bình luận thật.
 
-Lịch sử: trưởng nhóm duyệt bản này ngày 26/11. Ngày 30/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 30/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)). Ngày 01/12 thêm cách ghi `@?` cho phần không thuộc máy nào được gọi tên, trong bình luận gọi tên từ hai máy (mục 9). Những dòng gán trước đó mà gọi tên từ hai máy thì nên xem lại phần máy. Ngày 02/12: tên máy ngoài danh mục viết liền, không dấu cách (`htcm8`); mã máy không phân biệt hoa thường (mục 6). Cũng ngày 02/12 thêm 10 quyết định cho các ca gặp trong nhãn LLM ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 10–19), đã đưa vào các mục 3–9 dưới đây. Tra nhanh theo kiểu câu ở [bảng tình huống](huong-dan-tinh-huong.md).
+Lịch sử: trưởng nhóm duyệt bản này ngày 26/11. Ngày 30/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 30/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)). Ngày 01/12 thêm cách ghi `@?` cho phần không thuộc máy nào được gọi tên, trong bình luận gọi tên từ hai máy (mục 9). Những dòng gán trước đó mà gọi tên từ hai máy thì nên xem lại phần máy. Ngày 02/12: tên máy ngoài danh mục viết liền, không dấu cách (`htcm8`); mã máy không phân biệt hoa thường (mục 6). Cũng ngày 02/12 thêm 10 quyết định cho các ca gặp trong nhãn LLM ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 10–19), đã đưa vào các mục 3–9 dưới đây. Ngày 03/12 thêm bước cờ tiếng Việt vào thứ tự quyết (mục 1), dòng `tieng_viet` vào bảng tra (mục 2) và cách làm phiếu hiệu chỉnh (mục 10); không đổi luật nào. Tra nhanh theo kiểu câu ở [bảng tình huống](huong-dan-tinh-huong.md).
 
 ## 1. Gán một bình luận: thứ tự quyết
 
 Làm theo thứ tự này cho mỗi bình luận:
 
 1. **Đọc bình luận.** Nếu là trả lời của một bình luận khác (reply), đọc thêm bình luận cha, nhưng **chỉ để hiểu** "nó", "cái đó", "con số đó" là gì. Nhãn là của chính bình luận đang gán: lời khen, chê, so sánh nằm ở bình luận cha thì không tính cho bình luận con.
-2. **Chiều 1** (chọn một): bình luận nói về cái gì? Xét theo thứ tự ở mục 3, gặp cái đúng đầu tiên thì dừng.
-3. **Chiều 2 và 4** (chỉ khi chiều 1 là `D`): bình luận nói về phần nào của máy, và với từng phần thì khen, chê, so sánh hay không đánh giá.
-4. **Chiều 3** (chọn nhiều): người viết viết để làm gì.
-5. **Chiều 5:** người viết có nói rõ máy là của mình hay của người nhà không.
-6. **Chiều 6 và tên máy:** có gọi tên máy cụ thể không; có thì ghi tên máy.
-7. **Chưa chắc chiều nào** thì ghi số của chiều đó vào cột `chua_chac`, lý do vào `ghi_chu`. Đừng bỏ trống để "tính sau".
+2. **Cờ tiếng Việt** (cột `tieng_viet`): `co` hay `khong`. Không dấu, viết tắt, teencode vẫn là `co`. Không phải tiếng Việt mà vẫn hiểu được thì vẫn gán đủ các chiều dưới đây.
+3. **Chiều 1** (chọn một): bình luận nói về cái gì? Xét theo thứ tự ở mục 3, gặp cái đúng đầu tiên thì dừng.
+4. **Chiều 2 và 4** (chỉ khi chiều 1 là `D`): bình luận nói về phần nào của máy, và với từng phần thì khen, chê, so sánh hay không đánh giá.
+5. **Chiều 3** (chọn nhiều): người viết viết để làm gì.
+6. **Chiều 5:** người viết có nói rõ máy là của mình hay của người nhà không.
+7. **Chiều 6 và tên máy:** có gọi tên máy cụ thể không; có thì ghi tên máy.
+8. **Chưa chắc chiều nào** thì ghi số của chiều đó vào cột `chua_chac`, lý do vào `ghi_chu`. Đừng bỏ trống để "tính sau".
 
 Hai quy tắc dùng cho mọi chiều:
 - **Gán theo chữ viết, không đoán.** Không suy từ tên video, không suy từ chuyện hay xảy ra.
@@ -32,10 +33,11 @@ Hai quy tắc dùng cho mọi chiều:
 
 ## 2. Bảng tra nhanh
 
-Trên phiếu, gõ chữ viết tắt hay tên đầy đủ đều được, chữ hoa hay thường đều được.
+Trên phiếu, gõ chữ viết tắt hay tên đầy đủ đều được, chữ hoa hay thường đều được. Riêng cột `tieng_viet` chỉ nhận `co` hay `khong`, không viết tắt.
 
 | Cột | Chọn | Viết tắt |
 |---|---|---|
+| `tieng_viet` | một | `co` · `khong` (ghi đủ chữ; `c`, `k` bị lệnh kiểm phiếu báo lỗi) |
 | `lien_quan` (chiều 1) | một | `D` điện thoại · `N` video, kênh, minigame · `B` người bình luận khác · `L` không liên quan · `X` không xác định |
 | `noi_ve_thai_do` (chiều 2 và 4) | nhiều | Viết phần được nói tới, liền sau là thái độ: `+` khen · `-` chê · `=` so sánh · `0` không đánh giá. Ví dụ `cam+-, gia0` |
 | `muc_dich` (chiều 3) | nhiều | `dg` đánh giá · `hoi` hỏi · `tt` thông tin · `dn` đề nghị · `bt` bản thân · `bl` báo lỗi · `tl` tranh luận · `dua` đùa · `ck` công kích · `mg` minigame · `qc` quảng cáo, lừa đảo · `xg` xã giao · `x` không xác định |
@@ -53,7 +55,7 @@ Các phần của điện thoại (chiều 2):
 | `cam` | `camera` | chụp, quay, zoom, chống rung, màu ảnh, app camera |
 | `tk` | `thiet_ke` | ngoại hình, màu máy, chất liệu, trọng lượng, kích thước; **máy đẹp, xấu nói chung** |
 | `db` | `do_ben` | độ bền, rơi vỡ, chống nước, bung, nứt |
-| `pm` | `phan_mem` | hệ điều hành, giao diện, cập nhật, ứng dụng, AI, thông báo, bản đồ |
+| `pm` | `phan_mem` | hệ điều hành, giao diện, cập nhật, ứng dụng, AI, thông báo, bản đồ, ngôn ngữ trong máy, quảng cáo hiện trong máy |
 | `pc` | `phan_cung_khac` | bộ nhớ, SIM, 5G, wifi, vân tay, Face ID, bút, cổng, **loa, mic**, phụ kiện |
 | `gia` | `gia` | giá bán, giá về Việt Nam, giữ giá, rớt giá, khuyến mãi |
 | `mua` | `mua_ban` | mua ở đâu, khi nào, trả góp, xách tay, bán máy cũ, lên đời, **ý định mua** |
@@ -220,7 +222,7 @@ Loại lỗi kỹ thuật (cho câu Q5) chưa gán ở đợt này.
 
 ## 10. Phiếu và cách làm
 
-**Bạn điền các cột:** `nguoi_gan` (đã điền sẵn mã của bạn), `tieng_viet`, `lien_quan`, `noi_ve_thai_do`, `muc_dich`, `da_dung`, `may_nhac`, `ten_may`, và khi cần thì `chua_chac`, `ghi_chu`.
+**Bạn điền các cột:** `nguoi_gan` (phiếu mẫu gộp đã điền sẵn mã của bạn; phiếu hiệu chỉnh thì tự điền, xem cuối mục), `tieng_viet`, `lien_quan`, `noi_ve_thai_do`, `muc_dich`, `da_dung`, `may_nhac`, `ten_may`, và khi cần thì `chua_chac`, `ghi_chu`.
 
 **Mở phiếu.** Nên dùng file Excel (`.xlsx`): các cột `tieng_viet`, `lien_quan`, `da_dung`, `may_nhac` có sẵn danh sách thả xuống, cột `ten_may` có gợi ý mã máy, và có hai trang tra cứu: danh sách nhãn và danh mục máy. Nếu phải dùng file CSV thì đừng bấm đúp để mở, vì Excel sẽ làm hỏng chữ. Mở qua *Data → From Text/CSV*: *File Origin* chọn `65001: Unicode (UTF-8)`, *Data Type Detection* chọn *Do not detect data types*, bấm **Transform Data**; trong Power Query bấm *Home → Use First Row as Headers*, xóa bước *Changed Type* nếu có, rồi *Close & Load*. Sau đó *Table Design → Convert to Range* và lưu thành `.xlsx` để làm tiếp. Bình luận xuống dòng làm số dòng sai thì ở bước *Source* chọn *Line breaks: Ignore quoted line breaks*.
 
@@ -234,3 +236,5 @@ Loại lỗi kỹ thuật (cho câu Q5) chưa gán ở đợt này.
 Lệnh kiểm phiếu của nhóm (`check_sheet.py kiem`) cũng bắt các lỗi này.
 
 **Gán đôi.** Mỗi bình luận có hai người gán độc lập. Không bàn với nhau trước khi nộp. Chỗ nào hai người gán khác nhau thì một người thứ ba phân xử ([đặc tả gán nhãn mục 8](dac-ta.md#8-phân-xử-và-nhãn-chuẩn)).
+
+**Phiếu hiệu chỉnh** (`hieu_chinh_50`: 50 câu cả nhóm cùng gán, trước khi gán tập test). Cả nhóm nhận cùng một file, cột `nguoi_gan` để trống. Mỗi người lưu một bản riêng tên `hieu_chinh_50_<mã của bạn>.xlsx` (vd `hieu_chinh_50_n03.xlsx`), điền mã của mình vào cột `nguoi_gan` ở cả 50 dòng, rồi gán độc lập, không bàn với nhau trước buổi họp. Để trống `nguoi_gan` thì lệnh gộp không biết dòng nào của ai; từ hai người để trống trở lên là lệnh dừng, báo "một người gán hai lần".
