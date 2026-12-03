@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu A và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-12-02.
+"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu gộp (`mau_gop_<người>`, src/labeling/human_sample.py), mẫu A cũ và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-12-03.
 
 Chạy từ gốc repo:
     python -m src.labeling.check_sheet kiem data/labels/phieu/mau_a_n01.xlsx   # in lỗi từng dòng, không ghi gì
@@ -243,7 +243,7 @@ def gop(phieu: Path = PHIEU, ra: Path = RA, danh_muc: Path = DANH_MUC) -> dict:
     ma_may = set(doc_danh_muc(danh_muc))
     tep = {}
     for p in sorted(phieu.glob("*.csv")) + sorted(phieu.glob("*.xlsx")):
-        if p.stem.startswith(("mau_a_", "hieu_chinh")):
+        if p.stem.startswith(("mau_gop_", "mau_a_", "hieu_chinh")):
             tep[p.stem] = p if p.suffix == ".xlsx" or p.stem not in tep else tep[p.stem]
     nhan, loi = [], []
     for p in tep.values():

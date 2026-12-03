@@ -41,7 +41,8 @@ Mỗi tầng có đặc tả, ánh xạ thẳng tới code và test:
 ## 3. Dữ liệu và bí mật
 
 - **Không commit:** `data/`, `src/ingest/data/`, `src/ingest/.env`, `*.pkl`, `*.joblib`, `state.db`. Kiểm `git status` trước khi commit.
-  - Ngoại lệ (03/12, trưởng nhóm quyết): các file nhãn nhóm cần dùng chung, đã mở ở `.gitignore`: file nhãn LLM đã gộp và hồ sơ gộp (`data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`, `gop.json`), file chia việc (`data/labels/phieu_toan_bo/chia_viec.json`), báo cáo làm sạch, dòng bị bỏ, bảng phân bố và độ phủ (`data/labels/llm/lam_sach/bao_cao.json`, `bi_bo.csv`, `phan_bo_do_phu.md`, `phan_bo_do_phu.json`).
+  - Ngoại lệ (03/12, trưởng nhóm quyết): các file nhãn nhóm cần dùng chung, đã mở ở `.gitignore`: file nhãn LLM đã gộp và hồ sơ gộp (`data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`, `gop.json`), file chia việc (`data/labels/phieu_toan_bo/chia_viec.json`), báo cáo làm sạch, dòng bị bỏ, bảng phân bố và độ phủ (`data/labels/llm/lam_sach/bao_cao.json`, `bi_bo.csv`, `phan_bo_do_phu.md`, `phan_bo_do_phu.json`), file chia video `data/labels/split.json` (video test và 5 phần học, chỉ có mã video).
+  - Mẫu người gán (`data/labels/mau_gop.jsonl`, `hieu_chinh_50.jsonl`, manifest) và phiếu `data/labels/phieu/` không lên git: phiếu có chữ bình luận, còn tầng trong file mẫu để lộ nhãn LLM cho người gán.
   - `nhan_sach.csv`, `nhan_sach.jsonl` không lên git: tạo lại bằng `python -m src.labeling.clean_llm`, đối chiếu SHA-256 trong `bao_cao.json`.
   - Mở thêm file thì sửa `.gitignore` và mục này cùng lúc. Không mở file trên 100 MB, file có `author_name`, `author_hash` hay tên kênh, file thô `src/ingest/data/` và kho `data/processed/`.
 - **Không in, không chép ra ngoài:** nội dung `.env` (API key, `AUTHOR_SALT`), `author_name`, tên kênh thật của người bình luận trong `state.db`. Báo cáo, notebook, phiếu gán chỉ dùng `author_hash`, hoặc không dùng gì.
@@ -76,6 +77,7 @@ Mỗi tầng có đặc tả, ánh xạ thẳng tới code và test:
 - **Mô hình** chọn bằng số đo trên tập test chung. Chọn mô hình đơn giản nhất mà kết luận Q1–Q5 không khác mô hình tốt nhất. Không mặc định dùng PhoBERT.
 - **Làm mô hình ABSA trước** (30/11). Phạm vi phân tích (bao nhiêu máy, cách đặt lại Q1–Q6) quyết sau; trong lúc chờ, không sửa code CV12 hay `muc-tieu.md` theo một bộ máy tự chọn.
 - **Nhãn train, validation là nhãn LLM (Gemini)** theo bộ nhãn chốt; **tập test là một mẫu người gán gộp** khoảng 1.000 bình luận của video test, thay mẫu A và mẫu B (30/11, [đặc tả gán nhãn](docs/3-gan-nhan/dac-ta.md)). Mọi mô hình chấm kèm mốc `rule-v1.1`, TF-IDF + LR và chính nhãn LLM.
+- **Chia train/test** (03/12): video test chọn một lần, trong các video có nhãn LLM phủ từ 95% (khoảng 20% số câu, cân đời máy theo kho, mỗi nguồn gán lớn ít nhất 8%), ghi `data/labels/split.json` bản `split-2.0`. Phần còn lại chia 5 phần theo video để chọn tham số và ngưỡng; tập test người gán chấm mỗi mô hình đúng một lần ([đặc tả mô hình mục 5](docs/4-mo-hinh/dac-ta.md#5-chia-tập-và-chấm-điểm), [đặc tả gán nhãn mục 4](docs/3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)).
 
 ## 7. Code
 

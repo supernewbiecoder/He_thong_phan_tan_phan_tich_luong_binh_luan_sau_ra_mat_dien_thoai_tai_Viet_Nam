@@ -12,6 +12,7 @@ state.db
 *.tar.gz
 !data/labels/
 data/labels/*
+!data/labels/split.json
 !data/labels/phieu_toan_bo/
 data/labels/phieu_toan_bo/*
 !data/labels/phieu_toan_bo/chia_viec.json

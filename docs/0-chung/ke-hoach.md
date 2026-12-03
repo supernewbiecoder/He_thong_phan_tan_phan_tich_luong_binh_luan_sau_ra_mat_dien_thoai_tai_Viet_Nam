@@ -10,7 +10,7 @@
 
 Nhóm đã có dữ liệu bản v4: 473.786 bình luận YouTube, kèm SHA-256 để ai cũng kiểm được mình đang dùng đúng bản ([đặc tả thu thập mục 7](../1-thu-thap/dac-ta.md#7-phiên-bản-dữ-liệu)). Bộ nhãn đã chốt ngày 26/11, kèm [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
 
-Code đã chạy được cả chuỗi: tiền xử lý, gán nhãn bằng luật từ khóa tạm thời (`rule-v1.1`), trả lời Q1–Q5, nạp MongoDB, dashboard. Toàn bộ test qua. Ngày 01/12 đã chạy tiền xử lý trên v4, ra file chung cho cả nhóm ([đặc tả tầng 2 mục 6](../2-tien-xu-ly/dac-ta.md#6-phiên-bản)), và đã chia video thành phần train và phần test (`data/labels/split.json`). Ngoài git, nhóm đã cho Gemini gán nhãn khoảng 400 nghìn bình luận.
+Code đã chạy được cả chuỗi: tiền xử lý, gán nhãn bằng luật từ khóa tạm thời (`rule-v1.1`), trả lời Q1–Q5, nạp MongoDB, dashboard. Toàn bộ test qua. Ngày 01/12 đã chạy tiền xử lý trên v4, ra file chung cho cả nhóm ([đặc tả tầng 2 mục 6](../2-tien-xu-ly/dac-ta.md#6-phiên-bản)). Ngày 03/12 đã chọn video test trong phần đã có nhãn LLM, chia phần còn lại thành 5 phần (`data/labels/split.json` bản `split-2.0`), lấy mẫu người gán và xuất phiếu. Ngoài git, nhóm đã cho Gemini gán nhãn khoảng 400 nghìn bình luận.
 
 Những thứ còn thiếu: nhãn Gemini chưa có hồ sơ, chưa kiểm; chưa ai gán tay tập test; chưa có mô hình theo bộ nhãn mới. Vì luật từ khóa chưa được đo, mọi con số hiện có đều là **số liệu minh họa**.
 
@@ -30,7 +30,7 @@ Các việc nối nhau thành một chuỗi, chậm một việc là chậm cả
 2. Muốn lấy mẫu cho tập test thì phải chia video thành phần train và phần test trước, để không bình luận nào của video test lọt vào dữ liệu huấn luyện.
 3. Muốn chia video và lấy mẫu thì phải có file tiền xử lý chạy trên v4.
 
-Bước 3 và việc chia video đã xong ngày 01/12 (1.1, 1.2). Việc phải làm ngay bây giờ là kiểm nhãn Gemini (1.3) và viết code lấy mẫu người gán (2.2), để cả nhóm bắt đầu đợt hiệu chỉnh.
+Bước 3 xong ngày 01/12 (1.1). Chia video và lấy mẫu người gán xong ngày 03/12 (1.2, 2.2). Việc phải làm ngay bây giờ là đợt hiệu chỉnh (2.3), song song với hồ sơ lần gán LLM (1.3).
 
 ### Rủi ro
 
@@ -59,7 +59,7 @@ Chuẩn bị mọi thứ mà tập test và mô hình cần. Không cần nhãn 
 | # | Việc | Ai | Xong khi |
 |---|---|---|---|
 | 1.1 | Chạy tiền xử lý trên v4 (`python -m src.run --den suy_luan`), phát hành một file chung kèm SHA-256, điền số vào [báo cáo tầng 2](../2-tien-xu-ly/bao-cao.md) (CV6) | Trưởng nhóm (Claude chạy) | Xong 01/12. Còn: đưa file lên kho chung của nhóm; chạy notebook để điền nốt báo cáo |
-| 1.2 | Chia video thành train và test theo `video_id`, khoảng 20–25% số video vào test, ghi `data/labels/split.json` (CV7) | Trưởng nhóm (Claude viết code) | Xong 01/12: 940 video test, 20% số bình luận |
+| 1.2 | Chia video thành train và test theo `video_id`, khoảng 20–25% số video vào test, ghi `data/labels/split.json` (CV7) | Trưởng nhóm (Claude viết code) | Xong 01/12 (`split-1.0`, 940 video test). Thay 03/12 bằng `split-2.0`: 270 video test chọn trong phần đã có nhãn LLM, phần học chia 5 phần |
 | 1.3 | Lập hồ sơ lần gán Gemini (model, prompt, bản hướng dẫn đã dùng, ngày); đưa nhãn về định dạng chung; đếm dòng lỗi ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) (CV1) | ___ | Biết bao nhiêu nhãn dùng được, lỗi loại gì |
 
 ### GĐ2. Tập test người gán
@@ -69,7 +69,7 @@ Cả nhóm gán tay khoảng 1.000 bình luận của video test. Đây là đá
 | # | Việc | Ai | Xong khi |
 |---|---|---|---|
 | 2.1 | Sửa chỗ hướng dẫn gán lệch đặc tả về cách ghi câu so sánh | Trưởng nhóm | Xong 30/11 |
-| 2.2 | Viết code: lấy mẫu người gán, xuất phiếu hiệu chỉnh, nhập nhãn Gemini, ghi bảng `gold_labels` (CV1, CV11) | ___ | Chạy được trên dữ liệu giả, có test |
+| 2.2 | Viết code: lấy mẫu người gán, xuất phiếu hiệu chỉnh, nhập nhãn Gemini, ghi bảng `gold_labels` (CV1, CV11) | Trưởng nhóm (Claude viết code); `gold_labels`: ___ | Lấy mẫu người gán và phiếu: xong 03/12 (`src/labeling/human_sample.py`, có test). Nhập nhãn LLM: `clean_llm.py` (02/12). Còn: ghi bảng `gold_labels` |
 | 2.3 | Hiệu chỉnh: cả nhóm gán chung 50 bình luận, họp về chỗ lệch, sửa hướng dẫn thành bản `v1.0`. Hướng dẫn đổi thì cho Gemini gán lại phần bị ảnh hưởng | Cả nhóm | Hai người bất kỳ gán khá giống nhau (kappa ≥ 0,6) |
 | 2.4 | Gán khoảng 1.000 bình luận, mỗi bình luận hai người gán độc lập, người thứ ba phân xử chỗ lệch, rồi khóa lại | Cả nhóm | Có tập test kèm SHA-256 |
 
@@ -124,6 +124,7 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 - **20/11:** đơn vị phân tích là cả bình luận, đếm theo (bình luận, máy, khía cạnh); chạy theo lô mỗi ngày, streaming để sau.
 - **26/11:** chốt bộ nhãn; contract dữ liệu lên v3, giữ chiều mục đích; bỏ bộ 4 máy.
 - **30/11:** làm ABSA trước; nhãn Gemini dùng để huấn luyện, không bao giờ dùng làm tập test; tập test là một mẫu khoảng 1.000 bình luận do người gán, thay cho hai mẫu A và B của kế hoạch cũ ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)); mô hình chính là BERT, chấm cùng luật mốc `rule-v1.1`, TF-IDF + hồi quy logistic và nhãn Gemini (giải quyết quyết định 4); luật gán máy cho nhận xét về máy không gọi tên giữ nguyên, xem lại ở CV10; lộ trình gộp về file này.
+- **03/12:** tập test lấy trong phần đã có nhãn LLM: video test là khoảng 20% số câu của các video gán đủ, cân đời máy theo kho, mỗi nguồn gán lớn ít nhất 8% (`split-2.0`); mẫu người gán thêm 4 tầng (báo lỗi, minigame, không liên quan, người bình luận); phần học chia 5 phần theo video để chọn tham số, tập test chấm mỗi mô hình một lần ([đặc tả mô hình mục 5](../4-mo-hinh/dac-ta.md#5-chia-tập-và-chấm-điểm), [đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)).
 
 ## 4. Tiến độ
 
@@ -131,13 +132,13 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 
 | CV | Việc | | Đang có | Còn thiếu |
 |---|---|---|---|---|
-| 1 | Gán nhãn | ⚠️ | Bộ nhãn chốt, hướng dẫn gán (trưởng nhóm, 26/11). Code xuất phiếu, kiểm và gộp phiếu, đo đồng thuận (Nguyễn Lê Quân, 26/11). Nhãn Gemini khoảng 400 nghìn bình luận (ngoài git). Làm sạch nhãn LLM đã gộp: `src/labeling/clean_llm.py` + test (02/12); 03/12 gộp thêm lô `n08` (43.067 dòng) và `Test_co_nhan` (4.500 dòng nhãn LLM tách từ các video đã gán), hồ sơ lần gộp ở `data/labels/phieu_toan_bo_labelled/gop.json`: bản gộp 184.040 dòng (SHA-256 `acee93d2…1ad2`) giữ 181.290 dòng, trong đó 2.281 dòng chỉ giữ khen chê. Bảng phân bố, lệch nhãn, độ phủ: `src/labeling/label_coverage.py` + test (02/12); nhãn sạch phủ 38,3% kho, lô `n04`, `n11` chưa gán, máy ra mắt từ 2023 thiếu (hệ số 0,70), Vivo, Oppo thiếu | Hồ sơ lần gán cho các lô chỉ ghi mã người (`n01`, `n03`, `n05`, `n06`, `n08`). Lô `n02` ghi hai tên model (`gemini-4-hydrogen` trong bản gộp cũ, `gemini-flash` trong `Test_co_nhan`). Code lấy mẫu còn theo mẫu A cũ. Chưa hiệu chỉnh, chưa có tập test |
+| 1 | Gán nhãn | ⚠️ | Bộ nhãn chốt, hướng dẫn gán (trưởng nhóm, 26/11). Code xuất phiếu, kiểm và gộp phiếu, đo đồng thuận (Nguyễn Lê Quân, 26/11). Nhãn Gemini khoảng 400 nghìn bình luận (ngoài git). Làm sạch nhãn LLM đã gộp: `src/labeling/clean_llm.py` + test (02/12); 03/12 gộp thêm lô `n08` (43.067 dòng) và `Test_co_nhan` (4.500 dòng nhãn LLM tách từ các video đã gán), hồ sơ lần gộp ở `data/labels/phieu_toan_bo_labelled/gop.json`: bản gộp 184.040 dòng (SHA-256 `acee93d2…1ad2`) giữ 181.290 dòng, trong đó 2.281 dòng chỉ giữ khen chê. Bảng phân bố, lệch nhãn, độ phủ: `src/labeling/label_coverage.py` + test (02/12); nhãn sạch phủ 38,3% kho, lô `n04`, `n11` chưa gán, máy ra mắt từ 2023 thiếu (hệ số 0,70), Vivo, Oppo thiếu | Hồ sơ lần gán cho các lô chỉ ghi mã người (`n01`, `n03`, `n05`, `n06`, `n08`). Lô `n02` ghi hai tên model (`gemini-4-hydrogen` trong bản gộp cũ, `gemini-flash` trong `Test_co_nhan`). Chưa hiệu chỉnh, chưa có tập test: phiếu mẫu gộp (1.002 câu, 11 người, mỗi câu hai người) và phiếu hiệu chỉnh 50 câu đã xuất 03/12 (`src/labeling/human_sample.py` + test), chưa ai gán |
 | 2 | Danh mục máy | ⚠️ | `config/pipeline.yaml`: 139 máy, 50 kênh, mọi máy có ngày ra mắt | Chưa ghi nguồn ngày ra mắt, chưa có đời trước. Làm sau ABSA |
 | 3 | Cơ sở dữ liệu | ✅ ⚠️ | MongoDB 8 collection, script tạo, nạp, kiểm (Việt, 07/11; Nguyễn Lê Quân sửa 26/11) | Chưa nạp bảng `videos` |
 | 4 | Contract dữ liệu | ✅ | `aspect-mention` v3, `comment-event` v3 | `author_name` (quyết định 3) |
 | 5 | Dữ liệu ngoài | ⚠️ | Chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (phudatdam, 09/11; sửa 26/11) | Ưu tiên thấp, chỉ để thử nghiệm |
 | 6 | Tiền xử lý | ✅ ⚠️ | Đủ bước, có test, đặc tả, báo cáo (trưởng nhóm, 16–20/11). Đã chạy trên v4 ngày 01/12, file chung SHA-256 `ecdb9cdb…3efe` | File chưa đưa lên kho chung; báo cáo còn ô chờ notebook; 8 quyết định ở đặc tả tầng 2 mục 7 |
-| 7 | Khung đánh giá | ⚠️ | Chia video: `src/models/split.py` + test; `data/labels/split.json` trên v4 (01/12): 940 video, 94.753 bình luận ở phần test | Chưa có `evaluate.py` |
+| 7 | Khung đánh giá | ⚠️ | Chia video `split-2.0` (03/12): `src/models/split.py` + test; `data/labels/split.json` (có trong git; nhãn sạch SHA-256 `725571ba…660f`): 270 video test (26.756 câu có chữ), phần học 1.474 video (154.690 câu có nhãn) chia 5 phần; máy ra mắt từ 2023 chiếm 45,8% câu của video test (kho 42,6%). Bản `split-1.0` (01/12) cất ở `data/labels/ban_cu/` | Chưa có `evaluate.py` |
 | 8 | Mô hình khía cạnh | ❌ | Bản cũ đã gỡ khỏi `main`; nhánh `xhquan/cong-viec-8` theo bộ nhãn cũ, không merge | Làm lại, chung một mô hình ABSA với CV9 |
 | 9 | Mô hình cảm xúc | ❌ | Bản cũ đã gỡ; nhánh `kien/cong-viec-9` không merge | Như CV8 |
 | 10 | Máy được nhắc | ⚠️ | Luật mốc nhận tên máy (trưởng nhóm, 20/11) | Chưa đo, chưa nhận câu so sánh. Làm sau ABSA |
@@ -198,7 +199,7 @@ Code đã đủ (`processing-2.0`). Việc còn lại là chạy trên v4, ghi s
 ### Công việc 7: Khung đánh giá chung
 Phụ trách: ___ · Hạn: ___ · Ưu tiên: rất cao
 
-Hai thứ dùng chung cho mọi mô hình. Một là file chia video `split.json`: chia theo `video_id`, seed cố định, phải xong trước khi lấy mẫu người gán và trước khi huấn luyện. Hai là `evaluate.py`: tính precision, recall, F1 từng nhãn và cho thái độ, có trọng số của mẫu người gán, khoảng tin cậy theo video. Tập test không được dùng để chọn tham số.
+Hai thứ dùng chung cho mọi mô hình. Một là file chia video `split.json`: video test và 5 phần học, chia theo `video_id`, seed cố định, phải có trước khi lấy mẫu người gán và trước khi huấn luyện (bản `split-2.0` xong 03/12). Hai là `evaluate.py`: tính precision, recall, F1 từng nhãn và cho thái độ, có trọng số của mẫu người gán, khoảng tin cậy theo video. Tập test không được dùng để chọn tham số.
 
 ### Công việc 8 và 9: Mô hình ABSA (khía cạnh và thái độ)
 Phụ trách: B1 (khía cạnh), B2 (thái độ) · Hạn: ___ · Ưu tiên: rất cao
