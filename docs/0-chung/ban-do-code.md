@@ -156,7 +156,7 @@ Hướng dẫn: [docs/7-hien-thi/huong-dan.md](../7-hien-thi/huong-dan.md). Ch�
 | `1_raw_audit.ipynb` | Tầng 1: kiểm tra dữ liệu gốc (Level 0); theo máy, tuần sau ra mắt, bộ 4 máy; kênh, loại video, video tặng quà, reply, like. Đọc file raw |
 | `2_1_clean.ipynb`, `2_2_normalize.ipynb`, `2_3_clauses.ipynb` | Tầng 2: từng bước làm sạch, chuẩn hóa, tách mệnh đề, trước → sau. Đọc `data/processed/comments.jsonl` và tự kiểm file khớp code |
 | `3_label_distribution.ipynb` | Tầng 3: biểu đồ phân bố nhãn của mẫu khám phá nhãn; đọc `data/kham-pha/phieu_b7.csv` |
-| `3_eda_train.ipynb` | Tầng 3: EDA nhãn LLM cho train và validation: nguồn nhãn, kiểm nhãn bằng checker (sửa chỗ chắc chắn và cứu dòng giống `clean_llm.py`), nhất quán trên câu lặp, độ dài, phân bố nhãn, nhãn hiếm, nhãn đi cùng nhau. Đọc `data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`; trên Colab clone repo riêng tư bằng token `GITHUB_TOKEN` |
+| `3_eda_labeled_data.ipynb` | Tầng 3: EDA dữ liệu đã gán nhãn (nhãn LLM cho train và validation): nguồn nhãn, kiểm nhãn bằng checker (sửa chỗ chắc chắn và cứu dòng giống `clean_llm.py`), nhất quán trên câu lặp, độ dài, phân bố nhãn, nhãn hiếm, nhãn đi cùng nhau, nhãn gắn với video và các nhóm khác (ICC theo video, máy, hãng, đời máy, reply, độ dài, nguồn gán). Đọc `data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`; trên Colab clone repo riêng tư bằng token `GITHUB_TOKEN` |
 | `3_aspect_keywords.ipynb` | Khía cạnh theo từ khóa; bộ 4 máy × khía cạnh. Đọc file đã xử lý; bộ từ khóa lấy từ `src/models/aspect/keywords.py` |
 
 Notebook không ghi file nào. Cách chạy, thứ tự chạy: [hướng dẫn tầng 2 mục 2](../2-tien-xu-ly/huong-dan.md#2-notebook).

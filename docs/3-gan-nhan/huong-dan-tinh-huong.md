@@ -177,7 +177,7 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 
 ## 7. Câu ngắn hay gặp trong dữ liệu
 
-Các câu dưới đây lặp lại nhiều lần trong file nhãn LLM đợt 02/12 và hay bị gán mỗi lần một kiểu (xem notebook `notebooks/3_eda_train.ipynb` phần 4). Bảng ghi nhãn đúng khi câu **đứng một mình, không phải reply**.
+Các câu dưới đây lặp lại nhiều lần trong file nhãn LLM đợt 02/12 và hay bị gán mỗi lần một kiểu (xem notebook `notebooks/3_eda_labeled_data.ipynb` phần 4). Bảng ghi nhãn đúng khi câu **đứng một mình, không phải reply**.
 
 | # | Câu | Nhãn đúng | Trên phiếu | LLM hay gán | Đặc tả |
 |---|---|---|---|---|---|
