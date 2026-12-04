@@ -1,8 +1,9 @@
-"""Mục đích: Đọc nhãn LLM đã làm sạch, kiểm tra không rò rỉ video test, chia tập train/validation theo cụm video và loại trùng câu, mã hóa vector đích đa nhiệm (docs/4-mo-hinh/dac-ta.md mục 2, 5, 9); cập nhật lần cuối: 2026-12-02."""
+"""Mục đích: Đọc nhãn LLM đã làm sạch (JSONL hoặc train_valid.csv), kiểm tra không rò rỉ video test, chia tập train/validation theo cụm video hoặc cột `phan` và loại trùng câu, mã hóa vector đích đa nhiệm (docs/4-mo-hinh/dac-ta.md mục 2, 5, 9)."""
 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -24,6 +25,7 @@ from . import (
 
 GOC_REPO = Path(__file__).resolve().parents[3]
 NHAN_SACH_MAC_DINH = GOC_REPO / "data" / "labels" / "llm" / "lam_sach" / "nhan_sach.jsonl"
+TRAIN_VALID_MAC_DINH = GOC_REPO / "data" / "labels" / "train_valid" / "train_valid.csv"
 SPLIT_MAC_DINH = GOC_REPO / "data" / "labels" / "split.json"
 
 SEED_CHIA_VAL = 20261202
@@ -50,16 +52,56 @@ def khoa_noi_dung(r: dict) -> str:
     return chinh
 
 
+def _la_mot(gia_tri: str | None) -> bool:
+    return (gia_tri or "").strip().lower() in {"1", "true", "co", "yes"}
+
+
+def _chuyen_dong_csv(row: dict[str, str]) -> dict:
+    """Chuyển một dòng từ `train_valid.csv` sang đúng cấu trúc bản ghi chuẩn của pipeline ABSA."""
+    phan_str = (row.get("phan") or "").strip()
+    phan = int(phan_str) if phan_str.isdigit() else None
+
+    muc_dich = [m for m in PURPOSES if _la_mot(row.get(f"md__{m}"))]
+    theo_kc: dict[str, list[str]] = defaultdict(list)
+    for a, t in KC_PAIRS:
+        if _la_mot(row.get(f"kc__{a}__{t}")):
+            theo_kc[a].append(t)
+    noi_ve = [{"aspect": a, "thai_do": ds_td} for a, ds_td in theo_kc.items()]
+
+    nghi_van_raw = (row.get("nghi_van") or "").strip()
+    nghi_van = bool(nghi_van_raw) and nghi_van_raw.lower() not in {"0", "false"}
+
+    tv_raw = (row.get("tieng_viet") or "").strip()
+    tieng_viet = True if not tv_raw else _la_mot(tv_raw)
+
+    return {
+        "comment_id": (row.get("comment_id") or "").strip(),
+        "video_id": (row.get("video_id") or "").strip(),
+        "phan": phan,
+        "may_video": (row.get("may_video") or "").strip(),
+        "la_reply": _la_mot(row.get("la_reply")),
+        "binh_luan": row.get("binh_luan") or "",
+        "binh_luan_cha": row.get("binh_luan_cha") or "",
+        "nguon": (row.get("nguon") or "").strip(),
+        "tieng_viet": tieng_viet,
+        "lien_quan": (row.get("lien_quan") or "").strip() or "khong_xac_dinh",
+        "da_dung": (row.get("da_dung") or "").strip(),
+        "muc_dich": muc_dich,
+        "noi_ve": noi_ve,
+        "nghi_van": nghi_van,
+    }
+
+
 def doc_nhan_sach(
     duong_dan: Path = NHAN_SACH_MAC_DINH,
     split_path: Path | None = SPLIT_MAC_DINH,
     bo_ngoai_ngu: bool = False,
 ) -> tuple[list[dict], dict]:
-    """Đọc file `nhan_sach.jsonl` của `clean_llm` và lọc bỏ mọi bình luận thuộc video test (nếu có `split.json`)."""
+    """Đọc file `nhan_sach.jsonl` hoặc `train_valid.csv` và lọc bỏ mọi bình luận thuộc video test (nếu có `split.json`)."""
     duong_dan = Path(duong_dan)
     if not duong_dan.exists():
         raise FileNotFoundError(
-            f"Không thấy file nhãn sạch: {duong_dan}. Chạy trước: python -m src.labeling.clean_llm"
+            f"Không thấy file nhãn sạch: {duong_dan}. Kiểm tra lại đường dẫn --input."
         )
 
     video_test: set[str] = set()
@@ -75,25 +117,45 @@ def doc_nhan_sach(
 
     giu: list[dict] = []
     so_dong = bo_test = bo_rong = bo_nn = 0
-    with open(duong_dan, encoding="utf-8") as f:
-        for dong in f:
-            if not dong.strip():
-                continue
-            so_dong += 1
-            r = json.loads(dong)
-            if not (r.get("binh_luan") or "").strip():
-                bo_rong += 1
-                continue
-            if r.get("video_id") in video_test:
-                bo_test += 1
-                continue
-            if bo_ngoai_ngu and not r.get("tieng_viet", True):
-                bo_nn += 1
-                continue
-            giu.append(r)
+    la_csv = duong_dan.suffix.lower() == ".csv"
+
+    if la_csv:
+        with open(duong_dan, encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            for raw in reader:
+                so_dong += 1
+                r = _chuyen_dong_csv(raw)
+                if not (r.get("binh_luan") or "").strip():
+                    bo_rong += 1
+                    continue
+                if r.get("video_id") in video_test:
+                    bo_test += 1
+                    continue
+                if bo_ngoai_ngu and not r.get("tieng_viet", True):
+                    bo_nn += 1
+                    continue
+                giu.append(r)
+    else:
+        with open(duong_dan, encoding="utf-8") as f:
+            for dong in f:
+                if not dong.strip():
+                    continue
+                so_dong += 1
+                r = json.loads(dong)
+                if not (r.get("binh_luan") or "").strip():
+                    bo_rong += 1
+                    continue
+                if r.get("video_id") in video_test:
+                    bo_test += 1
+                    continue
+                if bo_ngoai_ngu and not r.get("tieng_viet", True):
+                    bo_nn += 1
+                    continue
+                giu.append(r)
 
     thong_ke = {
         "file": str(duong_dan),
+        "dinh_dang": "csv" if la_csv else "jsonl",
         "sha256": sha256_tep(duong_dan),
         "so_dong_vao": so_dong,
         "so_dong_giu": len(giu),
@@ -106,18 +168,58 @@ def doc_nhan_sach(
     return giu, thong_ke
 
 
+def chia_theo_phan(
+    dong: list[dict],
+    phan_val: int,
+    khu_trung: bool = True,
+) -> tuple[list[dict], list[dict], dict]:
+    """Chia tập train/validation theo cột `phan` (1..5) có sẵn trong `train_valid.csv`."""
+    if phan_val not in {1, 2, 3, 4, 5}:
+        raise ValueError("phan_val phải là số nguyên từ 1 đến 5")
+    if not dong:
+        raise ValueError("danh sách bình luận rỗng, không chia được theo phần")
+
+    val = [r for r in dong if r.get("phan") == phan_val]
+    if not val:
+        raise ValueError(f"Không có dòng nào có phan == {phan_val}. Kiểm tra cột `phan` trong file CSV.")
+
+    chu_val = {khoa_noi_dung(r) for r in val} if khu_trung else set()
+
+    train: list[dict] = []
+    bo_trung_chu = 0
+    bo_thieu_phan = 0
+    for r in dong:
+        p = r.get("phan")
+        if p is None:
+            bo_thieu_phan += 1
+            continue
+        if p == phan_val:
+            continue
+        if khu_trung and khoa_noi_dung(r) in chu_val:
+            bo_trung_chu += 1
+            continue
+        train.append(r)
+
+    thong_ke = {
+        "cach_chia": "theo_cot_phan",
+        "phan_val": phan_val,
+        "khu_trung": khu_trung,
+        "so_video_train": len({r["video_id"] for r in train}),
+        "so_video_val": len({r["video_id"] for r in val}),
+        "so_dong_train": len(train),
+        "so_dong_val": len(val),
+        "bo_trung_chu_voi_val": bo_trung_chu,
+        "bo_thieu_phan": bo_thieu_phan,
+    }
+    return train, val, thong_ke
+
+
 def chia_train_val(
     dong: list[dict],
     ty_le_val: float = TY_LE_VAL_MAC_DINH,
     seed: int = SEED_CHIA_VAL,
 ) -> tuple[list[dict], list[dict], dict]:
-    """Chia tập train và validation theo cụm `video_id` (phân tầng theo `may_video`) và khử trùng câu giữa hai bên.
-
-    Đảm bảo đồng thời hai bất biến chống rò rỉ (docs/4-mo-hinh/dac-ta.md mục 5, 9):
-    1. Không có `video_id` nào xuất hiện ở cả train và validation.
-    2. Không có câu bình luận trùng nội dung nào xuất hiện ở cả train và validation (loại khỏi train để giữ nguyên
-       phân bố tự nhiên của các video validation).
-    """
+    """Chia tập train và validation theo cụm `video_id` (phân tầng theo `may_video`) và khử trùng câu giữa hai bên."""
     if not 0 < ty_le_val < 0.5:
         raise ValueError("ty_le_val phải nằm trong khoảng (0, 0.5)")
     if not dong:
@@ -144,7 +246,6 @@ def chia_train_val(
         bat_dau = random.Random(f"{seed}|{m}").randrange(min(k, len(ds)))
         val_videos.update(v for i, v in enumerate(ds) if i % k == bat_dau)
 
-    # Nếu dữ liệu giả trong test quá ít video khiến val_videos rỗng thì lấy 1 video nhỏ nhất làm val
     if not val_videos and len(so_bl) >= 2:
         val_videos.add(min(so_bl, key=lambda v: (so_bl[v], v)))
 
@@ -162,6 +263,7 @@ def chia_train_val(
         train.append(r)
 
     thong_ke = {
+        "cach_chia": "tu_chia_video",
         "seed": seed,
         "ty_le_val_muc_tieu": ty_le_val,
         "so_video_train": len({r["video_id"] for r in train}),

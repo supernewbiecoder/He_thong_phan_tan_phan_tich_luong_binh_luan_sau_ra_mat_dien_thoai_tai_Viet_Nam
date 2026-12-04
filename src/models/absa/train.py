@@ -1,11 +1,7 @@
-"""Mục đích: Lệnh huấn luyện, lưu trữ hồ sơ mô hình và so sánh các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`) đặt cạnh luật mốc `rule-v1.1` trên tập validation chia theo cụm video (Công việc 8, 9; docs/4-mo-hinh/dac-ta.md mục 6); cập nhật lần cuối: 2026-12-02.
+"""Mục đích: Lệnh huấn luyện, lưu trữ hồ sơ mô hình và so sánh các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`) đặt cạnh luật mốc `rule-v1.1` theo cụm video hoặc theo từng vòng `--fold 1..5` của `train_valid.csv`.
 
 Chạy từ gốc repo:
-    python -m src.models.absa.train --model tfidf-lr
-    python -m src.models.absa.train --model visobert --epochs 3 --batch-size 32
-    python -m src.models.absa.train --model all --epochs 3 --batch-size 64 --resume
-    python -m src.models.absa.train --model phobert --epochs 3 --batch-size 32
-    python -m src.models.absa.train --model all --epochs 3 --batch-size 32
+    python -m src.models.absa.train --input data/labels/train_valid/train_valid.csv --fold 1 --model all --epochs 3 --batch-size 64 --resume
 """
 
 from __future__ import annotations
@@ -38,6 +34,7 @@ from .data import (
     SEED_CHIA_VAL,
     SPLIT_MAC_DINH,
     TY_LE_VAL_MAC_DINH,
+    chia_theo_phan,
     chia_train_val,
     doc_nhan_sach,
     sha256_tep,
@@ -236,7 +233,6 @@ def chay_bert(
     }
     _ghi_json_an_toan(thu_muc / "metadata.json", meta)
 
-    # Nạp lại đúng checkpoint tốt nhất từ đĩa để chấm điểm hoàn chỉnh trên validation
     bo = BoSuyLuanBertABSA(thu_muc, thiet_bi=thiet_bi, batch_size=batch_size * 2)
     pred_val = bo.predict(val_rows)
     eval_val = danh_gia_toan_dien(
@@ -261,6 +257,7 @@ def huan_luyen_va_so_sanh(
     split_path: Path | None = SPLIT_MAC_DINH,
     thu_muc_ra: Path = ARTIFACTS_MAC_DINH,
     ty_le_val: float = TY_LE_VAL_MAC_DINH,
+    phan_val: int | None = None,
     epochs: int = 3,
     batch_size: int = 32,
     grad_accum: int = 1,
@@ -283,15 +280,23 @@ def huan_luyen_va_so_sanh(
     if bao_cao_clean.exists():
         thong_tin_nguon["bao_cao_lam_sach_sha256"] = sha256_tep(bao_cao_clean)
 
-    train_rows, val_rows, thong_tin_chia = chia_train_val(dong, ty_le_val=ty_le_val, seed=seed)
+    thu_muc_ra = Path(thu_muc_ra)
+    if phan_val is not None:
+        train_rows, val_rows, thong_tin_chia = chia_theo_phan(dong, phan_val=phan_val)
+        ten_fold = f"fold_{phan_val}"
+        if thu_muc_ra.name != ten_fold:
+            thu_muc_ra = thu_muc_ra / ten_fold
+    else:
+        train_rows, val_rows, thong_tin_chia = chia_train_val(dong, ty_le_val=ty_le_val, seed=seed)
+
+    nhan_chia = f"Fold {phan_val}/5" if phan_val is not None else f"Val {ty_le_val:.0%}"
     print(
-        f"[Dữ liệu] Giữ {len(dong):,} bình luận ({thong_tin_nguon['so_video']:,} video; bỏ video test={thong_tin_nguon['bo_video_test']}) "
+        f"[Dữ liệu - {nhan_chia}] Giữ {len(dong):,} bình luận ({thong_tin_nguon['so_video']:,} video; bỏ video test={thong_tin_nguon['bo_video_test']}) "
         f"→ Train: {len(train_rows):,} ({thong_tin_chia['so_video_train']:,} video) | "
         f"Val: {len(val_rows):,} ({thong_tin_chia['so_video_val']:,} video; khử {thong_tin_chia['bo_trung_chu_voi_val']:,} câu trùng)",
         file=sys.stderr,
     )
 
-    thu_muc_ra = Path(thu_muc_ra)
     thu_muc_ra.mkdir(parents=True, exist_ok=True)
 
     bang_so_sanh: list[dict] = []
@@ -392,9 +397,10 @@ def main(argv: list[str] | None = None) -> int:
         default="visobert",
         help="mô hình cần huấn luyện: tfidf-lr | visobert | phobert | all, hoặc danh sách phẩy (vd tfidf-lr,visobert)",
     )
-    p.add_argument("--input", type=Path, default=NHAN_SACH_MAC_DINH, help="file nhan_sach.jsonl đầu ra của clean_llm")
+    p.add_argument("--input", type=Path, default=NHAN_SACH_MAC_DINH, help="file nhan_sach.jsonl hoặc train_valid.csv")
     p.add_argument("--split", type=Path, default=SPLIT_MAC_DINH, help="file split.json để kiểm tra loại bỏ video test")
     p.add_argument("--output-dir", type=Path, default=ARTIFACTS_MAC_DINH, help="thư mục lưu mô hình và kết quả")
+    p.add_argument("--fold", type=int, default=None, choices=[1, 2, 3, 4, 5], help="chọn phần validation (1..5) theo cột `phan` trong train_valid.csv")
     p.add_argument("--val-ratio", type=float, default=TY_LE_VAL_MAC_DINH)
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--batch-size", type=int, default=32)
@@ -416,6 +422,7 @@ def main(argv: list[str] | None = None) -> int:
         split_path=a.split,
         thu_muc_ra=a.output_dir,
         ty_le_val=a.val_ratio,
+        phan_val=a.fold,
         epochs=a.epochs,
         batch_size=a.batch_size,
         grad_accum=a.grad_accum,
