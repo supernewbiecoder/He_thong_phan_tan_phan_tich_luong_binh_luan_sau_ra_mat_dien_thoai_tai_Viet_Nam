@@ -1,4 +1,4 @@
-"""Mục đích: Mô hình BERT tiếng Việt nhiều đầu ra (ViSoBERT / PhoBERT) cho bài toán ABSA cấp bình luận, kèm vòng lặp huấn luyện mixed-precision, tối ưu ngưỡng trên validation và lưu/nạp checkpoint an toàn (Công việc 8, 9; docs/4-mo-hinh/dac-ta.md mục 6); cập nhật lần cuối: 2026-12-02."""
+"""Mục đích: Mô hình BERT tiếng Việt nhiều đầu ra (ViSoBERT / PhoBERT) cho bài toán ABSA cấp bình luận, kèm vòng lặp huấn luyện mixed-precision, tối ưu ngưỡng trên validation, hỗ trợ full-train và lưu/nạp checkpoint an toàn (Công việc 8, 9; docs/4-mo-hinh/dac-ta.md mục 6)."""
 
 from __future__ import annotations
 
@@ -115,7 +115,6 @@ class TapDuLieuABSA(Dataset):
         for start in range(0, len(dong), co_lo):
             sub_a = ds_chinh[start : start + co_lo]
             sub_b = ds_cha[start : start + co_lo]
-            # Chạy riêng dòng không có cha và dòng có cha để tránh truyền None hỗn hợp vào batch_encode_plus
             idx_ko_cha = [i for i, b in enumerate(sub_b) if b is None]
             idx_co_cha = [i for i, b in enumerate(sub_b) if b is not None]
             ket_qua_lo: list[dict[str, list[int]] | None] = [None] * len(sub_a)
@@ -290,10 +289,11 @@ def huan_luyen_bert(
     resume: bool = False,
     save_steps: int = 500,
     xoa_ckpt_khi_xong: bool = True,
+    nguong_co_dinh: dict | None = None,
     tokenizer_override: Any = None,
     config_override: PretrainedConfig | None = None,
 ) -> dict:
-    """Huấn luyện mô hình BERT đa đầu ra, lưu bản tốt nhất theo điểm validation và trả báo cáo quá trình."""
+    """Huấn luyện mô hình BERT đa đầu ra, lưu bản tốt nhất theo điểm validation (hoặc lưu cuối mỗi epoch khi full-train)."""
     torch.manual_seed(seed)
     np.random.seed(seed)
     if torch.cuda.is_available():
@@ -312,10 +312,11 @@ def huan_luyen_bert(
     tokenizer = tokenizer_override or AutoTokenizer.from_pretrained(ten_hf)
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
 
+    co_val = len(val_rows) > 0
     ds_train = TapDuLieuABSA(train_rows, tokenizer, max_length=max_length, tach_tu=tach_tu, co_nhan=True)
-    ds_val = TapDuLieuABSA(val_rows, tokenizer, max_length=max_length, tach_tu=tach_tu, co_nhan=True)
+    ds_val = TapDuLieuABSA(val_rows, tokenizer, max_length=max_length, tach_tu=tach_tu, co_nhan=True) if co_val else None
     print(
-        f"[BERT-ABSA] Đã mã hóa token train={len(ds_train):,}, val={len(ds_val):,} trong {time.time() - t_tok:.1f}s",
+        f"[BERT-ABSA] Đã mã hóa token train={len(ds_train):,}, val={len(ds_val) if ds_val else 0:,} trong {time.time() - t_tok:.1f}s",
         file=sys.stderr,
     )
 
@@ -327,15 +328,18 @@ def huan_luyen_bert(
         collate_fn=gom_lo,
         pin_memory=(device.type == "cuda"),
     )
-    do_dai_val = [len(x["input_ids"]) for x in ds_val.encodings]
-    thu_tu_val = sorted(range(len(ds_val)), key=lambda idx: do_dai_val[idx])
-    val_batches = [thu_tu_val[i : i + batch_size * 2] for i in range(0, len(thu_tu_val), batch_size * 2)]
-    val_loader_nhanh = DataLoader(
-        ds_val,
-        batch_sampler=val_batches,
-        collate_fn=gom_lo,
-        pin_memory=(device.type == "cuda"),
-    )
+    thu_tu_val: list[int] = []
+    val_loader_nhanh = None
+    if co_val and ds_val is not None:
+        do_dai_val = [len(x["input_ids"]) for x in ds_val.encodings]
+        thu_tu_val = sorted(range(len(ds_val)), key=lambda idx: do_dai_val[idx])
+        val_batches = [thu_tu_val[i : i + batch_size * 2] for i in range(0, len(thu_tu_val), batch_size * 2)]
+        val_loader_nhanh = DataLoader(
+            ds_val,
+            batch_sampler=val_batches,
+            collate_fn=gom_lo,
+            pin_memory=(device.type == "cuda"),
+        )
 
     if config_override is not None:
         model = MultiTaskBertABSA(config_override, dropout=dropout, tu_pretrained=False)
@@ -343,7 +347,10 @@ def huan_luyen_bert(
         model = MultiTaskBertABSA(ten_hf, dropout=dropout, tu_pretrained=True)
     model.to(device)
 
-    assert ds_train.dich is not None and ds_val.dich is not None
+    assert ds_train.dich is not None
+    if co_val:
+        assert ds_val is not None and ds_val.dich is not None
+
     pos_w = tinh_pos_weight(ds_train.dich["kc"]).to(device)
     bce_kc = nn.BCEWithLogitsLoss(pos_weight=pos_w, reduction="none")
     ce_lq = nn.CrossEntropyLoss(reduction="none")
@@ -383,7 +390,7 @@ def huan_luyen_bert(
 
     lich_su: list[dict] = []
     diem_tot_nhat = -1.0
-    nguong_tot_nhat: dict = {"nguong_kc": [0.5] * len(KC_PAIRS), "nguong_dien_thoai": 0.0}
+    nguong_tot_nhat: dict = nguong_co_dinh or {"nguong_kc": [0.5] * len(KC_PAIRS), "nguong_dien_thoai": 0.0}
     epoch_tot_nhat = 0
     ep_bat_dau = 1
     buoc_bo_qua_ep_dau = 0
@@ -418,7 +425,6 @@ def huan_luyen_bert(
         model.load_state_dict(state_cu)
         if (thu_muc_ra / "thresholds.json").exists():
             nguong_tot_nhat = json.loads((thu_muc_ra / "thresholds.json").read_text(encoding="utf-8"))
-        # Khớp lịch trình LR khi khôi phục từ bản lưu cuối Epoch 1 trước khi có checkpoint_last.pt
         so_buoc_1_ep = max(1, math.ceil(len(train_loader) / max(1, grad_accum)))
         for _ in range(so_buoc_1_ep):
             scheduler.step()
@@ -431,7 +437,6 @@ def huan_luyen_bert(
 
     for ep in range(1, epochs + 1):
         if ep < ep_bat_dau:
-            # Tiến bộ đếm của BatchSampler để thứ tự trộn ở epoch tiếp theo giữ nguyên tính tất định
             _ = list(iter(train_loader.batch_sampler))
             continue
 
@@ -457,7 +462,6 @@ def huan_luyen_bert(
 
             with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=dung_amp):
                 out = model(inp, att, tti)
-                # Nhân hệ số 8.0 cho trung bình 56 đầu ra nhị phân để mỗi cặp (khía cạnh, thái độ) có độ lớn gradient cân đối với chiều 1
                 l_kc = 8.0 * (bce_kc(out["kc"], y_kc).mean(dim=1) * sw).mean()
                 l_lq = (ce_lq(out["lq"], y_lq) * sw).mean()
                 l_md = (bce_md(out["md"], y_md).mean(dim=1) * sw).mean()
@@ -513,37 +517,52 @@ def huan_luyen_bert(
                     file=sys.stderr,
                 )
 
-        # Đánh giá trên validation và tối ưu ngưỡng (khôi phục đúng thứ tự ban đầu của val_rows)
-        prob_val_sx = suy_luan_xac_suat_bert(model, val_loader_nhanh, device, dung_amp=dung_amp)
-        nghich_dao = np.argsort(np.asarray(thu_tu_val, dtype=np.int64))
-        prob_val = {k: v[nghich_dao] for k, v in prob_val_sx.items()}
-        nguong_ep = toi_uu_nguong(ds_val.dich["kc"], prob_val["kc"], prob_val["lq"])
-        kc_val_bin = ap_nguong(prob_val["kc"], nguong_ep, prob_val["lq"])
-        c2_val = cham_chieu_2(ds_val.dich["aspect"], kc_sang_khia_canh(kc_val_bin))
-        td_val = cham_thai_do((ds_val.dich["kc"] > 0.5).astype(np.int32), kc_val_bin)
+        if co_val and val_loader_nhanh is not None and ds_val is not None and ds_val.dich is not None:
+            prob_val_sx = suy_luan_xac_suat_bert(model, val_loader_nhanh, device, dung_amp=dung_amp)
+            nghich_dao = np.argsort(np.asarray(thu_tu_val, dtype=np.int64))
+            prob_val = {k: v[nghich_dao] for k, v in prob_val_sx.items()}
+            nguong_ep = toi_uu_nguong(ds_val.dich["kc"], prob_val["kc"], prob_val["lq"])
+            kc_val_bin = ap_nguong(prob_val["kc"], nguong_ep, prob_val["lq"])
+            c2_val = cham_chieu_2(ds_val.dich["aspect"], kc_sang_khia_canh(kc_val_bin))
+            td_val = cham_thai_do((ds_val.dich["kc"] > 0.5).astype(np.int32), kc_val_bin)
 
-        # Chỉ số chọn checkpoint: trung bình điều hòa/cân bằng giữa Macro-F1 và Micro-F1 của 44 cặp (khía cạnh × thái độ)
-        j44 = td_val["joint_44_khia_canh_thai_do"]
-        diem_ep = 0.5 * float(j44["f1"]) + 0.5 * float(j44["macro_f1_co_mau"])
-        dong_ls = {
-            "epoch": ep,
-            "train_loss": round(tong_loss / max(1, so_mau), 5),
-            "thoi_gian_giay": round(time.time() - t_ep, 1),
-            "val_11_khia_canh_micro_f1": c2_val["micro_11_khia_canh"]["f1"],
-            "val_11_khia_canh_macro_f1": c2_val["macro_f1_11_co_mau"],
-            "val_joint_44_micro_f1": j44["f1"],
-            "val_joint_44_macro_f1": j44["macro_f1_co_mau"],
-            "val_chon_checkpoint": round(diem_ep, 4),
-        }
-        lich_su.append(dong_ls)
-        print(
-            f"== Kết thúc Epoch {ep}: loss={dong_ls['train_loss']:.4f} | "
-            f"Val KC(11) Micro={dong_ls['val_11_khia_canh_micro_f1']:.4f} Macro={dong_ls['val_11_khia_canh_macro_f1']:.4f} | "
-            f"Val Joint(44) Micro={dong_ls['val_joint_44_micro_f1']:.4f} Macro={dong_ls['val_joint_44_macro_f1']:.4f}",
-            file=sys.stderr,
-        )
+            j44 = td_val["joint_44_khia_canh_thai_do"]
+            diem_ep = 0.5 * float(j44["f1"]) + 0.5 * float(j44["macro_f1_co_mau"])
+            dong_ls = {
+                "epoch": ep,
+                "train_loss": round(tong_loss / max(1, so_mau), 5),
+                "thoi_gian_giay": round(time.time() - t_ep, 1),
+                "val_11_khia_canh_micro_f1": c2_val["micro_11_khia_canh"]["f1"],
+                "val_11_khia_canh_macro_f1": c2_val["macro_f1_11_co_mau"],
+                "val_joint_44_micro_f1": j44["f1"],
+                "val_joint_44_macro_f1": j44["macro_f1_co_mau"],
+                "val_chon_checkpoint": round(diem_ep, 4),
+            }
+            lich_su.append(dong_ls)
+            print(
+                f"== Kết thúc Epoch {ep}: loss={dong_ls['train_loss']:.4f} | "
+                f"Val KC(11) Micro={dong_ls['val_11_khia_canh_micro_f1']:.4f} Macro={dong_ls['val_11_khia_canh_macro_f1']:.4f} | "
+                f"Val Joint(44) Micro={dong_ls['val_joint_44_micro_f1']:.4f} Macro={dong_ls['val_joint_44_macro_f1']:.4f}",
+                file=sys.stderr,
+            )
+            luu_ban_nay = diem_ep >= diem_tot_nhat
+        else:
+            diem_ep = 0.0
+            nguong_ep = nguong_co_dinh or {"nguong_kc": [0.5] * len(KC_PAIRS), "nguong_dien_thoai": 0.0}
+            dong_ls = {
+                "epoch": ep,
+                "train_loss": round(tong_loss / max(1, so_mau), 5),
+                "thoi_gian_giay": round(time.time() - t_ep, 1),
+                "che_do": "full_train",
+            }
+            lich_su.append(dong_ls)
+            print(
+                f"== Kết thúc Epoch {ep}/{epochs} (full-train): loss={dong_ls['train_loss']:.4f} | {dong_ls['thoi_gian_giay']}s",
+                file=sys.stderr,
+            )
+            luu_ban_nay = True
 
-        if diem_ep >= diem_tot_nhat:
+        if luu_ban_nay:
             diem_tot_nhat = diem_ep
             nguong_tot_nhat = nguong_ep
             epoch_tot_nhat = ep

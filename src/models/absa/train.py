@@ -1,7 +1,8 @@
-"""Mục đích: Lệnh huấn luyện, lưu trữ hồ sơ mô hình và so sánh các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`) đặt cạnh luật mốc `rule-v1.1` theo cụm video hoặc theo từng vòng `--fold 1..5` của `train_valid.csv`.
+"""Mục đích: Lệnh huấn luyện, lưu trữ hồ sơ mô hình và so sánh các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`) đặt cạnh luật mốc `rule-v1.1` theo cụm video, theo từng vòng `--fold 1..5`, hoặc huấn luyện trọn bộ `--full-train` trên `train_valid.csv`.
 
 Chạy từ gốc repo:
     python -m src.models.absa.train --input data/labels/train_valid/train_valid.csv --fold 1 --model all --epochs 3 --batch-size 64 --resume
+    python -m src.models.absa.train --input data/labels/train_valid/train_valid.csv --full-train --model phobert --epochs 3 --batch-size 64 --resume
 """
 
 from __future__ import annotations
@@ -83,6 +84,25 @@ def _thong_tin_nhan() -> dict:
     }
 
 
+def _tinh_nguong_trung_binh_tu_folds(thu_muc_goc: Path, ten_thu_muc_mh: str) -> tuple[dict | None, list[int]]:
+    ds_kc = []
+    ds_dt = []
+    folds_tim_thay = []
+    for fold in range(1, 6):
+        tep = thu_muc_goc / f"fold_{fold}" / ten_thu_muc_mh / "thresholds.json"
+        if tep.exists():
+            ng = json.loads(tep.read_text(encoding="utf-8"))
+            ds_kc.append(np.asarray(ng["nguong_kc"], dtype=np.float64))
+            ds_dt.append(float(ng.get("nguong_dien_thoai", 0.0)))
+            folds_tim_thay.append(fold)
+    if not ds_kc:
+        return None, []
+    return {
+        "nguong_kc": [round(float(x), 4) for x in np.mean(ds_kc, axis=0)],
+        "nguong_dien_thoai": round(float(np.mean(ds_dt)), 4),
+    }, folds_tim_thay
+
+
 def chay_tfidf_lr(
     train_rows: list[dict],
     val_rows: list[dict],
@@ -161,6 +181,7 @@ def chay_bert(
     so_lan_bootstrap: int = 1000,
     resume: bool = False,
     save_steps: int = 500,
+    nguong_co_dinh: dict | None = None,
     tokenizer_override=None,
     config_override=None,
 ) -> dict:
@@ -170,11 +191,15 @@ def chay_bert(
     thu_muc = Path(thu_muc_ra) / ten_thu_muc
     model_version = f"absa-{ten_thu_muc}-v1.0"
 
-    if resume and (thu_muc / "metadata.json").exists() and (thu_muc / "val_eval.json").exists():
+    if resume and (thu_muc / "metadata.json").exists():
         meta_cu = json.loads((thu_muc / "metadata.json").read_text(encoding="utf-8"))
         if len(meta_cu.get("lich_su_epoch") or []) >= epochs:
-            print(f"== {model_version} đã hoàn tất đủ {epochs} epoch trước đó, dùng lại kết quả (--resume) ==", file=sys.stderr)
-            return json.loads((thu_muc / "val_eval.json").read_text(encoding="utf-8"))
+            if val_rows and (thu_muc / "val_eval.json").exists():
+                print(f"== {model_version} đã hoàn tất đủ {epochs} epoch trước đó, dùng lại kết quả (--resume) ==", file=sys.stderr)
+                return json.loads((thu_muc / "val_eval.json").read_text(encoding="utf-8"))
+            if not val_rows:
+                print(f"== {model_version} (full-train) đã hoàn tất đủ {epochs} epoch trước đó (--resume) ==", file=sys.stderr)
+                return {"ten_mo_hinh": model_version, "full_train": True, "thu_muc": str(thu_muc)}
 
     t0 = time.time()
     print(f"== Huấn luyện BERT đa đầu ra: {model_version} ==", file=sys.stderr)
@@ -195,6 +220,7 @@ def chay_bert(
         thiet_bi=thiet_bi,
         resume=resume,
         save_steps=save_steps,
+        nguong_co_dinh=nguong_co_dinh,
         tokenizer_override=tokenizer_override,
         config_override=config_override,
     )
@@ -233,6 +259,10 @@ def chay_bert(
     }
     _ghi_json_an_toan(thu_muc / "metadata.json", meta)
 
+    if not val_rows:
+        print(f"   Đã lưu {model_version} (full-train, {thoi_gian}s) → {thu_muc}", file=sys.stderr)
+        return {"ten_mo_hinh": model_version, "full_train": True, "thu_muc": str(thu_muc)}
+
     bo = BoSuyLuanBertABSA(thu_muc, thiet_bi=thiet_bi, batch_size=batch_size * 2)
     pred_val = bo.predict(val_rows)
     eval_val = danh_gia_toan_dien(
@@ -258,6 +288,7 @@ def huan_luyen_va_so_sanh(
     thu_muc_ra: Path = ARTIFACTS_MAC_DINH,
     ty_le_val: float = TY_LE_VAL_MAC_DINH,
     phan_val: int | None = None,
+    full_train: bool = False,
     epochs: int = 3,
     batch_size: int = 32,
     grad_accum: int = 1,
@@ -280,8 +311,22 @@ def huan_luyen_va_so_sanh(
     if bao_cao_clean.exists():
         thong_tin_nguon["bao_cao_lam_sach_sha256"] = sha256_tep(bao_cao_clean)
 
+    thu_muc_goc = Path(thu_muc_ra)
     thu_muc_ra = Path(thu_muc_ra)
-    if phan_val is not None:
+    if full_train:
+        train_rows = dong
+        val_rows = []
+        thong_tin_chia = {
+            "che_do": "full_train",
+            "so_binh_luan_train": len(dong),
+            "so_video_train": thong_tin_nguon["so_video"],
+            "so_binh_luan_val": 0,
+            "so_video_val": 0,
+            "bo_trung_chu_voi_val": 0,
+        }
+        if thu_muc_ra.name != "full_train":
+            thu_muc_ra = thu_muc_ra / "full_train"
+    elif phan_val is not None:
         train_rows, val_rows, thong_tin_chia = chia_theo_phan(dong, phan_val=phan_val)
         ten_fold = f"fold_{phan_val}"
         if thu_muc_ra.name != ten_fold:
@@ -289,7 +334,11 @@ def huan_luyen_va_so_sanh(
     else:
         train_rows, val_rows, thong_tin_chia = chia_train_val(dong, ty_le_val=ty_le_val, seed=seed)
 
-    nhan_chia = f"Fold {phan_val}/5" if phan_val is not None else f"Val {ty_le_val:.0%}"
+    nhan_chia = (
+        "Full-Train (100%)"
+        if full_train
+        else (f"Fold {phan_val}/5" if phan_val is not None else f"Val {ty_le_val:.0%}")
+    )
     print(
         f"[Dữ liệu - {nhan_chia}] Giữ {len(dong):,} bình luận ({thong_tin_nguon['so_video']:,} video; bỏ video test={thong_tin_nguon['bo_video_test']}) "
         f"→ Train: {len(train_rows):,} ({thong_tin_chia['so_video_train']:,} video) | "
@@ -300,17 +349,18 @@ def huan_luyen_va_so_sanh(
     thu_muc_ra.mkdir(parents=True, exist_ok=True)
 
     bang_so_sanh: list[dict] = []
-    tep_rule = thu_muc_ra / "rule_v1_1_val_eval.json"
-    if resume and tep_rule.exists():
-        print("== Dùng lại kết quả luật mốc rule-v1.1 đã lưu (--resume) ==", file=sys.stderr)
-        eval_rule = json.loads(tep_rule.read_text(encoding="utf-8"))
-    else:
-        print("== Chấm luật từ khóa mốc rule-v1.1 trên tập Validation ==", file=sys.stderr)
-        eval_rule = danh_gia_toan_dien(
-            val_rows, du_doan_luat_moc(val_rows), "rule-v1.1", so_lan_bootstrap=so_lan_bootstrap, seed=seed
-        )
-        _ghi_json_an_toan(tep_rule, eval_rule)
-    bang_so_sanh.append(eval_rule)
+    if not full_train:
+        tep_rule = thu_muc_ra / "rule_v1_1_val_eval.json"
+        if resume and tep_rule.exists():
+            print("== Dùng lại kết quả luật mốc rule-v1.1 đã lưu (--resume) ==", file=sys.stderr)
+            eval_rule = json.loads(tep_rule.read_text(encoding="utf-8"))
+        else:
+            print("== Chấm luật từ khóa mốc rule-v1.1 trên tập Validation ==", file=sys.stderr)
+            eval_rule = danh_gia_toan_dien(
+                val_rows, du_doan_luat_moc(val_rows), "rule-v1.1", so_lan_bootstrap=so_lan_bootstrap, seed=seed
+            )
+            _ghi_json_an_toan(tep_rule, eval_rule)
+        bang_so_sanh.append(eval_rule)
 
     cac_mo_hinh = (
         ["tfidf-lr", "visobert", "phobert"]
@@ -354,15 +404,26 @@ def huan_luyen_va_so_sanh(
                     )
                 )
         else:
+            nguong_co_dinh = None
+            if full_train:
+                nguong_co_dinh, folds_dung = _tinh_nguong_trung_binh_tu_folds(thu_muc_goc, mh_ten.replace("/", "_"))
+                print(f"[full-train] Dùng ngưỡng trung bình từ folds {folds_dung} cho {mh_ten}", file=sys.stderr)
             bang_so_sanh.append(
                 chay_bert(
                     mh_ten, train_rows, val_rows, thu_muc_ra, thong_tin_nguon, thong_tin_chia,
                     epochs=epochs, batch_size=batch_size, grad_accum=grad_accum,
                     lr_encoder=lr_encoder, lr_head=lr_head, max_length=max_length,
                     seed=seed, thiet_bi=thiet_bi, so_lan_bootstrap=so_lan_bootstrap,
-                    resume=resume, save_steps=save_steps,
+                    resume=resume, save_steps=save_steps, nguong_co_dinh=nguong_co_dinh,
                 )
             )
+
+    if full_train:
+        return {
+            "pipeline_version": ABSA_PIPELINE_VERSION,
+            "full_train": True,
+            "bang_diem_validation": bang_so_sanh,
+        }
 
     tom_tat = {
         "pipeline_version": ABSA_PIPELINE_VERSION,
@@ -401,6 +462,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--split", type=Path, default=SPLIT_MAC_DINH, help="file split.json để kiểm tra loại bỏ video test")
     p.add_argument("--output-dir", type=Path, default=ARTIFACTS_MAC_DINH, help="thư mục lưu mô hình và kết quả")
     p.add_argument("--fold", type=int, default=None, choices=[1, 2, 3, 4, 5], help="chọn phần validation (1..5) theo cột `phan` trong train_valid.csv")
+    p.add_argument("--full-train", action="store_true", help="huấn luyện trên 100% dữ liệu (không tách val) và dùng ngưỡng trung bình từ các fold")
     p.add_argument("--val-ratio", type=float, default=TY_LE_VAL_MAC_DINH)
     p.add_argument("--epochs", type=int, default=3)
     p.add_argument("--batch-size", type=int, default=32)
@@ -423,6 +485,7 @@ def main(argv: list[str] | None = None) -> int:
         thu_muc_ra=a.output_dir,
         ty_le_val=a.val_ratio,
         phan_val=a.fold,
+        full_train=a.full_train,
         epochs=a.epochs,
         batch_size=a.batch_size,
         grad_accum=a.grad_accum,
