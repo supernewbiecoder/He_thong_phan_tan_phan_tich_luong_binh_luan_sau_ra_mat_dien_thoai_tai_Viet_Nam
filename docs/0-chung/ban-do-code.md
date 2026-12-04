@@ -88,7 +88,7 @@ Chạy từ `src/ingest/` bằng `python -m crawler.main <lệnh>`. [Đặc tả
 | `check_sheet.py` | `kiem`: kiểm phiếu theo luật tự kiểm của hướng dẫn gán. `gop`: gộp phiếu thành nhãn chuẩn, ghi ca lệch vào sổ phân xử, tính đồng thuận |
 | `sheet.py` | Hàm xuất phiếu dùng chung (cột phiếu, che tên, Excel có danh sách thả xuống, danh sách nhãn, danh mục máy); còn giữ cách lấy mẫu A cũ cho tới khi Công việc 11 sửa `estimate.py` và mô hình spam |
 | `full_sheets.py` | Chia toàn bộ bình luận có chữ cho 11 người theo video, xuất mỗi người một phiếu Excel (để LLM gán), kèm `chia_viec.json` |
-| `estimate.py`, `weighted_metrics.py` | Ước lượng tỉ lệ spam, không phải tiếng Việt… kèm khoảng tin cậy; precision, recall có trọng số tầng, bootstrap theo video, McNemar. `estimate.py --gemini` so luật với nhãn Gemini (số liệu minh họa); phần nhãn người còn đọc mẫu A cũ |
+| `estimate.py`, `weighted_metrics.py` | Ước lượng tỉ lệ spam, không phải tiếng Việt… kèm khoảng tin cậy; precision, recall có trọng số tầng, bootstrap theo video, McNemar. `estimate.py --gemini` so luật với nhãn Gemini (số liệu minh họa); nhãn người ưu tiên mẫu gộp (`mau_gop.jsonl`), fallback mẫu A (`mau_a.jsonl`), chọn tường minh bằng `--mau` |
 | `gemini_labels.py` | Đọc file nhãn Gemini dạng phiếu, lấy nhãn spam (`quang_cao`) và không phải tiếng Việt, bỏ dòng lỗi (Công việc 11) |
 | `light_clean.py` | Làm sạch nhẹ chữ hiện trên phiếu; che tên `@…`, `+Tên Họ` |
 | `stats.py` | Công thức thống kê: khoảng Wilson, kappa, đồng ý dương, bootstrap theo cụm video, cỡ mẫu |
@@ -110,7 +110,7 @@ Code khám phá nhãn (22–26/11: lấy mẫu chia lô, HAC, mã hóa mở, lô
 | `sentiment/rules.py` | Luật mốc khen, chê, không đánh giá: cụm khen chê, phủ định, câu hỏi |
 | `target_model.py` | Nhận tên máy theo danh mục, xác định máy được nhắc cho từng nhận xét, tính `days_since_launch`; mẫu nhận tên hãng và tên máy có số đời (`HANG`, `MAY_CU_THE`) cho chiều 6 |
 | `owner_defect.py` | Luật mốc "đã dùng máy" (`is_owner`) cho Q5 |
-| `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam học trên nhãn Gemini của video train (`--gemini`), chọn bằng cross-validation chia nhóm theo video, chấm một lần trên nhãn người mẫu A thuộc video test; ghi `data/labels/spam_ml_eval.json`, model ở `artifacts/spam/`. Dừng nếu dưới 20 spam Gemini trong video train; dưới 20 spam người trong video test thì không so với luật. Khi có mẫu gộp thì đổi file nhãn người ([đặc tả](../4-mo-hinh/dac-ta-spam.md) mục 2) |
+| `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam học trên nhãn Gemini của video train (`--gemini`), chọn bằng cross-validation chia nhóm theo video, chấm một lần trên nhãn người (mẫu gộp hoặc mẫu A, `--mau`) thuộc video test; ghi `data/labels/spam_ml_eval.json`, model ở `artifacts/spam/`. Dừng nếu dưới 20 spam Gemini trong video train; dưới 20 spam người trong video test thì không so với luật ([đặc tả](../4-mo-hinh/dac-ta-spam.md) mục 2) |
 | `external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (thí nghiệm phụ) |
 
 Mô hình ABSA (Công việc 8, 9) chưa có trên `main`; hai nhánh `xhquan/absa-bert` và `kien/absa-tfidf` đẩy lên ngày 02/12 đang chờ review.
