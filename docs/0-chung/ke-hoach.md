@@ -1,6 +1,6 @@
 # Kế hoạch dự án
 
-> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Dự án đang ở đâu, làm gì tiếp, ai làm gì, quyết định nào đang chờ, tiến độ và yêu cầu của từng công việc; cập nhật lần cuối: 2026-12-04.
 
 Đây là chỗ duy nhất ghi tiến độ của dự án. Trưởng nhóm cập nhật mục 1–3 mỗi tuần. Ai mở PR thì sửa dòng công việc của mình ở mục 4 trong cùng PR đó. Luật chi tiết của từng phần không nằm ở đây, mà ở đặc tả của phần đó ([mục lục tài liệu](../README.md)).
 
@@ -139,13 +139,13 @@ Quyết định riêng của bước tiền xử lý (kiểu dấu thanh, từ �
 | 4 | Contract dữ liệu | ✅ | `aspect-mention` v3, `comment-event` v3 | `author_name` (quyết định 3) |
 | 5 | Dữ liệu ngoài | ⚠️ | Chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (phudatdam, 09/11; sửa 26/11) | Ưu tiên thấp, chỉ để thử nghiệm |
 | 6 | Tiền xử lý | ✅ ⚠️ | Đủ bước, có test, đặc tả, báo cáo (trưởng nhóm, 16–20/11). Đã chạy trên v4 ngày 01/12, file chung SHA-256 `ecdb9cdb…3efe` | File chưa đưa lên kho chung; báo cáo còn ô chờ notebook; 8 quyết định ở đặc tả tầng 2 mục 7 |
-| 7 | Khung đánh giá | ⚠️ | Chia video `split-2.0` (03/12): `src/models/split.py` + test; `data/labels/split.json` (có trong git; nhãn sạch SHA-256 `725571ba…660f`): 270 video test (26.756 câu có chữ), phần học 1.474 video (154.690 câu có nhãn) chia 5 phần; máy ra mắt từ 2023 chiếm 45,8% câu của video test (kho 42,6%). Bản `split-1.0` (01/12, 940 video test) đã bỏ. Ghép train và validation: `src/models/train_data.py` + test (03/12); gói `data/labels/train_valid/train_valid.zip` (154.690 câu, cột `phan` 1–5) có trong git | Chưa có `evaluate.py` |
+| 7 | Khung đánh giá | ⚠️ | Chia video `split-2.0` (03/12): `src/models/split.py` + test; `data/labels/split.json` (có trong git; nhãn sạch SHA-256 `725571ba…660f`): 270 video test (26.756 câu có chữ), phần học 1.474 video (154.690 câu có nhãn) chia 5 phần; máy ra mắt từ 2023 chiếm 45,8% câu của video test (kho 42,6%). Bản `split-1.0` (01/12, 940 video test) đã bỏ. Ghép train và validation: `src/models/train_data.py` + test (03/12); gói `data/labels/train_valid/train_valid.zip` (154.690 câu, cột `phan` 1–5) có trong git. Khung chấm `src/models/evaluate.py` (`eval-1.0`, 04/12) + test, chạy thử trên dữ liệu giả | Chưa chấm mô hình nào: chờ nhãn người của tập test |
 | 8 | Mô hình khía cạnh | ❌ | Bản cũ đã gỡ khỏi `main`; nhánh `xhquan/cong-viec-8` theo bộ nhãn cũ, không merge. Ngày 02/12 có hai nhánh mới theo bộ nhãn chốt, chưa gộp: `xhquan/absa-bert` (TF-IDF, ViSoBERT, PhoBERT, `evaluate.py`) và `kien/absa-tfidf` (TF-IDF + hồi quy logistic) | Review hai nhánh mới; chấm trên tập test khi có |
 | 9 | Mô hình cảm xúc | ❌ | Bản cũ đã gỡ; nhánh `kien/cong-viec-9` không merge. Làm chung một mô hình ABSA với CV8 | Như CV8 |
 | 10 | Máy được nhắc | ⚠️ | Luật mốc nhận tên máy (trưởng nhóm, 20/11) | Chưa đo, chưa nhận câu so sánh. Làm sau ABSA |
-| 11 | Spam | ⚠️ | Luật lọc, code đo luật và so với mô hình (Nguyễn Lê Quân, 26/11) | Code trên `main` còn đọc nhãn mẫu A cũ, phải sửa theo đặc tả 30/11. Nhánh `nlquan` (02/12) đã sửa theo hướng đó và có số đo luật: chờ review |
+| 11 | Spam | ✅ ⚠️ | Đo luật bằng 533 nhãn người mẫu A; mô hình học trên nhãn Gemini của video train (Nguyễn Lê Quân, 02/12; gộp vào `main` 04/12). **Quyết giữ luật** (precision 14%, gắn nhầm gần như toàn minigame không nói về điện thoại; [đặc tả spam mục 6](../4-mo-hinh/dac-ta-spam.md#6-kết-quả-0212)) | Chưa so được mô hình với luật trên nhãn người (5 spam trong video test, tính theo `split-1.0` cũ). Đề xuất cờ `is_minigame`. Đo lại theo `split-2.0` khi có mẫu gộp |
 | 12 | Phân tích Q1–Q5 | ✅ ⚠️ | Đếm, khoảng tin cậy, kiểm định, có test (Hải Minh, 09/11; sửa 26/11) | Chỉ nhận đúng bộ 4 máy. Chờ quyết định 5 |
-| 13 | Dashboard | ✅ ⚠️ | API và dashboard 4 tab đọc MongoDB (Nguyễn Lê Quân, 17/11, sửa 26/11) | Số trên dashboard là số liệu minh họa. Tab Q1–Q6 và API Q6 ở nhánh `nlquan`, `viet/mongodb-schema-q6-api` (02/12): chờ review |
+| 13 | Dashboard | ✅ ⚠️ | API và dashboard đọc MongoDB (Nguyễn Lê Quân, 17/11, sửa 26/11). Thêm tab trả lời câu hỏi Q1–Q6 với bảng khả thi (đề xuất, chờ Việt góp ý và trưởng nhóm duyệt); đã chạy trên v4 (02/12, [báo cáo mục 7](../7-hien-thi/bao-cao.md#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212)); gộp vào `main` 04/12 | Số trên dashboard là số liệu minh họa. Khối Q6 chờ API Q6 ở nhánh `viet/mongodb-schema-q6-api` (PR #2): chờ review |
 | 14 | Báo cáo | ⚠️ | Báo cáo tầng 2, báo cáo kiểm tra dữ liệu, báo cáo dashboard; [báo cáo thí nghiệm](bao-cao-thi-nghiem.md) kể lại cả dự án theo ngày (03/12) | Báo cáo tầng 2 còn thiếu số; chưa có báo cáo kết quả Q1–Q5 |
 | 15 | Nguồn ngoài YouTube | ❌ | | |
 | — | Chuỗi chạy theo lô | ✅ ⚠️ | `python -m src.run` (trưởng nhóm, 20/11). Đã chạy tới bước suy luận trên v4 (01/12) | Bước phân tích và nạp DB chưa chạy trên v4: bộ máy trong `config/analysis.yaml` còn là bộ cũ (quyết định 5) |

@@ -1,6 +1,6 @@
 # Đặc tả mô hình
 
-> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-12-04.
 
 Mô hình ABSA đọc một bình luận và cho biết bình luận nói về những khía cạnh nào của điện thoại (pin, camera, giá…), khen hay chê từng khía cạnh. Hiện chuỗi xử lý làm việc này bằng luật từ khóa tạm thời `rule-v1.1`. Luật đó chưa được đo, và bỏ sót nhiều cách nói không có từ khóa. Tài liệu này quy định cách làm một mô hình thay cho nó.
 
@@ -110,6 +110,7 @@ Thư mục dữ liệu (đánh dấu `[git]` là file có trong git, còn lại 
 data/
 ├── processed/comments.jsonl                          # tiền xử lý (Công việc 6)
 ├── aspect_mentions.jsonl                             # kết quả bước suy luận
+├── danh_gia/<model_version>/                         # kết quả chấm trên tập test (evaluate.py)
 ├── external/                                         # dữ liệu ngoài đã chuẩn hóa (tùy chọn)
 └── labels/
     ├── split.json                                    # [git] video test, 5 phần học (Công việc 7)
@@ -119,6 +120,32 @@ data/
     ├── mau_gop.jsonl                                 # mẫu người gán: tầng, trọng số, ai gán (đặc tả gán nhãn mục 4)
     └── gold_labels.jsonl                             # nhãn người: tập test, hiệu chỉnh (chưa có)
 ```
+
+### Cách chấm
+
+Code: `src/models/evaluate.py` (lệnh `python -m src.models.evaluate`), test ở `tests/test_models_evaluate.py`, phiên bản cách chấm là hằng `EVAL_VERSION` (`eval-1.0`, chốt 04/12). Mọi mô hình chấm bằng cùng file này, kể cả luật mốc `rule-v1.1` và chính nhãn LLM, để điểm so được với nhau.
+
+```bash
+python -m src.models.evaluate --gold data/labels/nhan_binh_luan.jsonl --pred data/aspect_mentions.jsonl \
+    --output data/danh_gia/rule-v1.1
+```
+
+File đưa vào:
+- **Đáp án:** nhãn người đã phân xử của tập test, là `nhan_binh_luan.jsonl` do `check_sheet gop` ghi hay `gold_labels.jsonl` ([thiết kế dữ liệu mục 7](../0-chung/thiet-ke-du-lieu.md#7-gold_labels)). Gặp một dòng không phải `label_source = "human"` thì dừng.
+- **Mẫu người gán** `mau_gop.jsonl` ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)): video, máy của video, tầng và N_h của từng bình luận.
+- **Dự đoán**, một trong ba dạng: `aspect_mentions` theo contract v3 (luật mốc và mô hình qua `src/models/run.py`), nhãn LLM sạch (`nhan_sach.jsonl` hay `nhan_sach.csv`), hay CSV có `comment_id` và các cột `kc__<nhãn chiều 2>__<thái độ>` 0/1.
+- **`split.json`** bản `split-2.0`.
+
+Luật chấm:
+1. Chỉ chấm bình luận thuộc mẫu gộp. Câu hiệu chỉnh và dòng có `split` khác `test` bị bỏ và được đếm. Có bình luận thuộc video ngoài `test_video_ids` thì dừng, không chấm.
+2. Bình luận của tập test không có dòng dự đoán nào thì tính là dự đoán rỗng, vì luật mốc bỏ qua spam và câu không phải tiếng Việt.
+3. **Nhãn chiều 2:** với mỗi bình luận và mỗi nhãn trong 14 nhãn, chỉ xét có nhắc hay không.
+4. **Thái độ:** chỉ chấm trên các cặp (bình luận, nhãn chiều 2) mà cả đáp án và dự đoán đều có. Một cặp có thể vừa khen vừa chê, nên mỗi thái độ chấm như một nhãn có hay không. Ma trận nhầm lẫn đếm theo tổ hợp thái độ của cặp (vd `tich_cuc+tieu_cuc`).
+5. F1 = 2·TP / (2·TP + FP + FN). Nhãn có đáp án dương mà dự đoán không bắt được ca nào thì F1 = 0. Nhãn không có dương ở cả đáp án lẫn dự đoán thì không tính và không vào macro-F1. Micro-F1 cộng TP, FP, FN của mọi nhãn.
+6. Mỗi chỉ số báo hai bản: có trọng số tầng N_h / n_h (quy về mọi câu của video test, n_h đếm trên các bình luận được chấm) và không trọng số. Khoảng tin cậy 95% tính bằng bootstrap 1.000 lần, rút video có hoàn lại trong từng tầng. Dưới 90% lần rút tính được chỉ số thì không báo khoảng.
+7. Ma trận nhầm lẫn theo (máy, nhãn chiều 2) dùng máy của video, không dùng máy được nhắc, để không phụ thuộc quyết định 2 đang chờ ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)). Bảng này dùng cho phép kiểm sai số mô hình ở Q2–Q4.
+
+File ra trong thư mục `--output` (ngoài git): `danh_gia.json` (chỉ số, khoảng tin cậy, ma trận nhầm lẫn, metadata có SHA-256 của bốn file vào), `tom_tat.md`, `tom_tat.csv` (chỉ số dạng dài), `nham_lan_may_khia_canh.csv`. Code chưa làm phần 20–30 ví dụ đoán sai chia theo nguyên nhân: phần này cần đọc chữ bình luận nên làm tay.
 
 ## 6. Huấn luyện và lưu mô hình
 

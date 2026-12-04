@@ -1,6 +1,6 @@
 # Bản đồ code: file nào để làm gì
 
-> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-12-04.
 
 Code chia theo các bước dữ liệu đi qua, mỗi bước một thư mục trong `src/`, đánh số giống thư mục tài liệu trong `docs/`. Đọc mục 1 để thấy bức tranh chung, mục 3 để tra một file cụ thể, mục 5 khi cần sửa một thứ mà không biết sửa ở đâu. Tài liệu có mục lục riêng ở [docs/README.md](../README.md).
 
@@ -13,10 +13,10 @@ Mọi lệnh chạy từ **gốc repo** bằng `python -m <module>`, trừ crawl
 | 1. Thu thập | Tìm video trên các kênh trong config, cào bình luận | `src/ingest/` | YouTube API, `config/pipeline.yaml` | `src/ingest/data/raw/` | Chạy được; dữ liệu v4 |
 | 2. Tiền xử lý | Làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam | `src/processing/` | file thô | `data/processed/comments.jsonl` | `processing-2.0`, đã chạy trên v4 (01/12) |
 | 3. Gán nhãn | Bộ nhãn chốt dạng code; làm sạch nhãn LLM; lấy mẫu và xuất phiếu người gán; kiểm, gộp phiếu, đo đồng thuận | `src/labeling/` | nhãn LLM gộp, file tầng 2, phiếu | `data/labels/` | Nhãn LLM đã làm sạch; phiếu tập test đã xuất, chưa ai gán |
-| 4. Mô hình, suy luận | Chia video train/test; ghép train/valid; suy luận theo cả bình luận → `aspect_mentions` | `src/models/` | file tầng 2, nhãn sạch | `data/labels/split.json`, `train_valid.zip`, `data/aspect_mentions.jsonl` | Suy luận mới bằng luật mốc `rule-v1.1`, chưa đo; mô hình ABSA đang làm |
+| 4. Mô hình, suy luận | Chia video train/test; ghép train/valid; chấm trên tập test người gán; suy luận theo cả bình luận → `aspect_mentions` | `src/models/` | file tầng 2, nhãn sạch, nhãn người | `data/labels/split.json`, `train_valid.zip`, `data/danh_gia/`, `data/aspect_mentions.jsonl` | Suy luận mới bằng luật mốc `rule-v1.1`, chưa đo; mô hình ABSA đang làm |
 | 5. Phân tích | Đếm khen chê, khoảng tin cậy, kiểm định Q1–Q5 | `src/analysis/` | `aspect_mentions` | `data/aggregates/` | Chạy được; chỉ nhận bộ 4 máy cũ (chờ quyết định 5) |
 | 6. Lưu trữ | MongoDB 8 collection, nạp đầu ra chuỗi | `src/storage/` | đầu ra tầng 2, 4, 5 | MongoDB | Theo contract v3 |
-| 7. Hiển thị | API chỉ đọc và dashboard 4 tab | `src/serving/` | MongoDB | trang web | Chạy được; mọi số là số liệu minh họa |
+| 7. Hiển thị | API chỉ đọc và dashboard 5 tab (tab đầu trả lời câu hỏi Q1–Q6) | `src/serving/` | MongoDB | trang web | Chạy được; mọi số là số liệu minh họa |
 
 Cả chuỗi tầng 2 → 4 → 5 (và tầng 6 khi gọi rõ) chạy bằng `python -m src.run` ([luồng xử lý](luong-xu-ly.md#2-giai-đoạn-1-theo-lô)).
 
@@ -88,7 +88,8 @@ Chạy từ `src/ingest/` bằng `python -m crawler.main <lệnh>`. [Đặc tả
 | `check_sheet.py` | `kiem`: kiểm phiếu theo luật tự kiểm của hướng dẫn gán. `gop`: gộp phiếu thành nhãn chuẩn, ghi ca lệch vào sổ phân xử, tính đồng thuận |
 | `sheet.py` | Hàm xuất phiếu dùng chung (cột phiếu, che tên, Excel có danh sách thả xuống, danh sách nhãn, danh mục máy); còn giữ cách lấy mẫu A cũ cho tới khi Công việc 11 sửa `estimate.py` và mô hình spam |
 | `full_sheets.py` | Chia toàn bộ bình luận có chữ cho 11 người theo video, xuất mỗi người một phiếu Excel (để LLM gán), kèm `chia_viec.json` |
-| `estimate.py`, `weighted_metrics.py` | Ước lượng tỉ lệ spam, không phải tiếng Việt… kèm khoảng tin cậy; precision, recall có trọng số tầng, bootstrap theo video, McNemar. Còn đọc mẫu A cũ, chờ Công việc 11 |
+| `estimate.py`, `weighted_metrics.py` | Ước lượng tỉ lệ spam, không phải tiếng Việt… kèm khoảng tin cậy; precision, recall có trọng số tầng, bootstrap theo video, McNemar. `estimate.py --gemini` so luật với nhãn Gemini (số liệu minh họa); phần nhãn người còn đọc mẫu A cũ |
+| `gemini_labels.py` | Đọc file nhãn Gemini dạng phiếu, lấy nhãn spam (`quang_cao`) và không phải tiếng Việt, bỏ dòng lỗi (Công việc 11) |
 | `light_clean.py` | Làm sạch nhẹ chữ hiện trên phiếu; che tên `@…`, `+Tên Họ` |
 | `stats.py` | Công thức thống kê: khoảng Wilson, kappa, đồng ý dương, bootstrap theo cụm video, cỡ mẫu |
 | `sample.py` | Tên cũ, chỉ để các nhánh mở trước 03/12 còn import được; code mới dùng `src/io_utils.py` |
@@ -103,12 +104,13 @@ Code khám phá nhãn (22–26/11: lấy mẫu chia lô, HAC, mã hóa mở, lô
 |---|---|
 | `split.py` | Công việc 7 (`split-2.0`): chọn video test trong các video có nhãn LLM phủ từ 95%, cân đời máy theo kho và nguồn gán; chia phần còn lại thành 5 phần, cân nhãn hiếm; ghi `data/labels/split.json`. Chạy lại thì giữ video test và phần cũ, chỉ xếp video mới |
 | `train_data.py` | Ghép train và validation: bỏ trọn video test, gắn số phần 1–5 (`doc_phan_hoc`, `chia_vong`); `--xuat` ghi `data/labels/train_valid/train_valid.zip` cho nhóm mô hình |
+| `evaluate.py` | Khung chấm chung (Công việc 7, `eval-1.0`): chấm một file dự đoán (luật mốc, nhãn LLM, TF-IDF, BERT) trên nhãn người của tập test; dừng khi có bình luận ngoài video test của `split.json`; precision, recall, F1 từng nhãn chiều 2 và từng thái độ, macro, micro, có và không có trọng số tầng, khoảng tin cậy rút lại theo video, ma trận nhầm lẫn theo máy × nhãn; ghi `data/danh_gia/<phiên bản>/` |
 | `run.py` | Bước suy luận theo cả bình luận: đọc file tầng 2, ghi `data/aspect_mentions.jsonl` (contract v3), file bình luận cho phân tích và manifest; giữ `MODEL_VERSION` (hiện `rule-v1.1`) |
 | `aspect/keywords.py` | Từ khóa 11 khía cạnh cho luật mốc; dùng chung với notebook `3_aspect_keywords` |
 | `sentiment/rules.py` | Luật mốc khen, chê, không đánh giá: cụm khen chê, phủ định, câu hỏi |
 | `target_model.py` | Nhận tên máy theo danh mục, xác định máy được nhắc cho từng nhận xét, tính `days_since_launch`; mẫu nhận tên hãng và tên máy có số đời (`HANG`, `MAY_CU_THE`) cho chiều 6 |
 | `owner_defect.py` | Luật mốc "đã dùng máy" (`is_owner`) cho Q5 |
-| `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam so với luật `flags.py`. Còn đọc nhãn mẫu A cũ, chờ sửa theo đặc tả 30/11 |
+| `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam học trên nhãn Gemini của video train (`--gemini`), chọn bằng cross-validation chia nhóm theo video, chấm một lần trên nhãn người mẫu A thuộc video test; ghi `data/labels/spam_ml_eval.json`, model ở `artifacts/spam/`. Dừng nếu dưới 20 spam Gemini trong video train; dưới 20 spam người trong video test thì không so với luật. Khi có mẫu gộp thì đổi file nhãn người ([đặc tả](../4-mo-hinh/dac-ta-spam.md) mục 2) |
 | `external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (thí nghiệm phụ) |
 | `absa/dataset.py` | Ghép 5 phần học dùng chung (`split-2.0`) qua `train_data.doc_phan_hoc`, gắn `text_clean`/`text_norm`/`parent_text` tầng 2 và cờ `la_minigame`, `la_quang_cao`; cung cấp `loc_trung_vong` khử trùng từng vòng (không lưu PII) |
 | `absa/tfidf.py` | Mô hình mốc ABSA TF-IDF + 56 bộ hồi quy logistic (+ chiều 1 `dien_thoai` & `quang_cao`), chạy 5 vòng CV trên `phan_hoc`, chọn `C`, xử lý nhãn hiếm/minigame, tối ưu 56 ngưỡng, xuất `confidence ∈ [0, 1]`, train bản chốt trên cả 5 phần (`ABSA_TFIDF_VERSION` ở `absa/__init__.py`) |
@@ -143,8 +145,9 @@ Mô hình ABSA (Công việc 8, 9) chưa có trên `main`; hai nhánh `xhquan/ab
 
 | File | Để làm gì |
 |---|---|
-| `api/app.py` | Ứng dụng FastAPI: endpoint của 4 tab, đo độ trễ, phục vụ trang dashboard |
+| `api/app.py` | Ứng dụng FastAPI: endpoint của 5 tab, đo độ trễ, phục vụ trang dashboard |
 | `api/store.py` | Đọc MongoDB, dựng dữ liệu từng tab, đối chiếu với kết quả phân tích |
+| `api/questions.py` | Mô tả cố định Q1–Q6 cho tab trả lời câu hỏi: đo bằng gì, nguồn, điều kiện, đánh giá khả thi (đề xuất) |
 | `api/metrics.py`, `api/settings.py` | Công thức duy nhất cho % khen, % chê, Net; biến môi trường, tên khía cạnh, ngưỡng "ít dữ liệu" |
 | `dashboard/` | `index.html`, `app.js`, `styles.css`; không dùng thư viện ngoài |
 
@@ -162,7 +165,7 @@ Notebook không ghi file nào. Trước khi commit, xóa output (*Clear All Outp
 
 ### `tests/`
 
-Chạy hết: `python -m pytest tests -q` (445 test, khoảng 1 phút). Mọi test dùng câu tự soạn, không dùng dữ liệu thật.
+Chạy hết: `python -m pytest tests -q` (467 test, khoảng 2 phút). Mọi test dùng câu tự soạn, không dùng dữ liệu thật.
 
 | File | Kiểm tra gì |
 |---|---|
@@ -176,6 +179,7 @@ Chạy hết: `python -m pytest tests -q` (445 test, khoảng 1 phút). Mọi te
 | `test_labeling_full_sheets.py` | Phiếu toàn bộ dữ liệu: mỗi video một phiếu, chia đều, che tên, không ghi đè |
 | `test_models_split.py` | `split-2.0`: chỉ chọn video gán đủ, test và 5 phần tách rời, cân đời máy, chạy lại ra file giống hệt, không tự thay bản cũ |
 | `test_models_train_data.py` | Ghép train và validation: bỏ video test, mỗi vòng valid là một phần, báo lỗi khi lệch SHA-256, gói zip đúng, đọc được file gộp dạng zip |
+| `test_models_evaluate.py` | Khung chấm: F1 khớp tính tay (có và không trọng số), thái độ chỉ trên cặp cả hai bên có, ba dạng file dự đoán ra cùng điểm, chặn rò rỉ video, nhãn không phải người, `split.json` khác phiên bản |
 | `test_models_absa_dataset.py`, `test_models_absa_tfidf.py`, `test_models_absa_eval.py` | Mô hình mốc ABSA TF-IDF + LR (`split-2.0`): ghép 5 phần & khử trùng từng vòng, giới hạn minigame, `rare_balanced` + `quang_cao`, dự đoán `confidence ∈ [0, 1]`, lưu/nạp `model.joblib`, đánh giá OOF & bootstrap CI (dữ liệu tự soạn) |
 | `test_models_run.py`, `test_models_external_absa.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates; chuẩn hóa UIT-ViSD4SA |
 | `test_analysis_*.py` + `fixtures/` | Tầng 5: kiểm đầu vào, đếm aggregates, khoảng tin cậy, Holm. `fixtures/` cũng là dữ liệu cho `--demo` |
@@ -193,6 +197,7 @@ Chạy hết: `python -m pytest tests -q` (445 test, khoảng 1 phút). Mọi te
 | `src/ingest/data/` | Dữ liệu thô v4, `state.db` (có tên thật người bình luận), `models.json` | **Không**: bản dữ liệu duy nhất trên máy |
 | `src/ingest/.env` | Khóa API và `AUTHOR_SALT` | **Không**, và không gửi cho ai ngoài nhóm |
 | `data/processed/` | Đầu ra tầng 2 và manifest | Được, chạy lại lệnh (nhưng bản phát hành chung thì giữ) |
+| `data/danh_gia/` | Kết quả chấm từng mô hình trên tập test | Được, chạy lại `python -m src.models.evaluate` |
 | `data/aspect_mentions*.jsonl`, `data/aggregates/` | Đầu ra suy luận và phân tích | Được, chạy lại `python -m src.run --tu suy_luan` |
 | `data/labels/llm/lam_sach/nhan_sach.*` | Nhãn sạch | Được, chạy lại `python -m src.labeling.clean_llm` |
 | `data/labels/phieu_toan_bo_labelled/*.csv`, `nguon/` | File gộp đã giải nén; các file nguồn của lần gộp 03/12 | `.csv` được (giải nén lại từ zip); `nguon/` giữ làm chứng |
@@ -214,5 +219,6 @@ Chạy hết: `python -m pytest tests -q` (445 test, khoảng 1 phút). Mọi te
 | Thêm, bỏ, đổi tên một nhãn chốt | `src/labeling/final_labels.py` + `contracts/aspect-mention.schema.json` (tăng `schema_version`) + [thiết kế dữ liệu](thiet-ke-du-lieu.md) + test | `tests/test_labeling_sheet.py` báo nếu contract lệch; báo cả nhóm |
 | Đổi định nghĩa nhãn hay cách gán | [Đặc tả bộ nhãn](../3-gan-nhan/dac-ta-bo-nhan.md) trước, rồi [hướng dẫn gán](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md) | Nhãn đã gán bằng bản cũ phải xem lại; nhãn LLM bị ảnh hưởng phải gán lại |
 | Gộp thêm nhãn LLM | File gộp `.csv` + `gop.json`, rồi `python -m src.io_utils nen …` | Chạy lại `clean_llm`, `split`, `train_data --xuat`, `label_coverage` ([cài đặt mục 3](cai-dat.md#3-dữ-liệu)) |
+| Chấm một mô hình trên tập test | `python -m src.models.evaluate --gold … --pred … --output data/danh_gia/<phiên bản>` | Mỗi mô hình đã chốt chấm đúng một lần; đổi cách chấm thì sửa [đặc tả mô hình mục 5](../4-mo-hinh/dac-ta.md#cách-chấm) và tăng `EVAL_VERSION` |
 | Đổi bộ máy cho phân tích | `config/analysis.yaml` (chờ quyết định 5) | Chạy lại `python -m src.run --tu phan_tich` |
 | Nạp DB, xem dashboard | `python -m src.run --den nap_db`, rồi `python -m src.serving.api.app` | [Hướng dẫn dashboard](../7-hien-thi/huong-dan.md) |

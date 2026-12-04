@@ -1,6 +1,6 @@
 # Luồng xử lý dữ liệu
 
-> Mục đích: Dữ liệu đi qua những bước nào từ YouTube tới dashboard, chạy cả chuỗi theo lô mỗi ngày bằng một lệnh thế nào, và phần chạy liên tục theo luồng (streaming) sẽ dựng ra sao khi tới lượt; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Dữ liệu đi qua những bước nào từ YouTube tới dashboard, chạy cả chuỗi theo lô mỗi ngày bằng một lệnh thế nào, và phần chạy liên tục theo luồng (streaming) sẽ dựng ra sao khi tới lượt; cập nhật lần cuối: 2026-12-04.
 
 Dự án chạy theo hai giai đoạn. Giai đoạn 1 chạy **theo lô**: mỗi ngày chạy lại cả chuỗi trên toàn bộ dữ liệu đã cào để có số mới; phần này đang dùng (chốt 20/11). Giai đoạn 2 chạy **theo luồng** bằng Kafka và Spark, xử lý từng bình luận gần như ngay khi nó tới; phần này để sau, khi giai đoạn 1 đã trả lời được Q1–Q5 trên nhãn thật. Hai giai đoạn dùng chung định dạng dữ liệu ([thiết kế dữ liệu](thiet-ke-du-lieu.md)) và chung code xử lý từng bình luận; giai đoạn 2 chỉ đổi cách dữ liệu chảy qua các bước.
 
@@ -35,7 +35,7 @@ flowchart LR
 | 3. Suy luận | Mỗi bình luận không spam, là tiếng Việt: tìm khía cạnh, khen chê, máy được nhắc, đã dùng máy | `data/aspect_mentions.jsonl` (contract v3) | Mới có luật từ khóa tạm thời `rule-v1.1`; mô hình ABSA đang làm |
 | 4. Tổng hợp, phân tích | Đếm theo máy × khía cạnh × tuần × video; trả lời Q1–Q5 bằng khoảng tin cậy bootstrap theo video và hiệu chỉnh Holm | `data/aggregates/` | Chạy được, nhưng chỉ nhận bộ 4 máy cũ (chờ quyết định 5) |
 | 5. Nạp DB | Danh mục máy, bình luận (bỏ `author_name`), nhận xét, số đếm, kết quả Q1–Q5 | MongoDB | Chạy được; chưa nạp bảng `videos` |
-| 6. Hiển thị | API chỉ đọc và dashboard 4 tab | Trang web | Chạy được; mọi số là số liệu minh họa |
+| 6. Hiển thị | API chỉ đọc và dashboard 5 tab (tab đầu trả lời câu hỏi Q1–Q6) | Trang web | Chạy được; mọi số là số liệu minh họa |
 
 Bước 2–5 chạy bằng **một lệnh**, từ gốc repo:
 
