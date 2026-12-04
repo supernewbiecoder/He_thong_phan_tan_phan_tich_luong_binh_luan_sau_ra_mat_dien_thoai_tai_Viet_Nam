@@ -98,10 +98,17 @@ SCHEMA_VALIDATORS: Dict[str, Dict[str, Any]] = {
                 "video_id": {"bsonType": "string"},
                 "model": {"bsonType": "string"},
                 "text": {"bsonType": "string"},
+                "text_clean": {"bsonType": "string"},
                 "text_norm": {"bsonType": "string"},
+                "text_hash": {"bsonType": ["string", "null"]},
+                "author_hash": {"bsonType": ["string", "null"]},
+                "author_channel_created_at": {"bsonType": ["string", "null"]},
                 "like_count": {"bsonType": "int"},
                 "is_spam": {"bsonType": "bool"},
+                "is_minigame": {"bsonType": "bool"},
                 "is_vietnamese": {"bsonType": "bool"},
+                "q6_flags": {"bsonType": ["array", "null"], "items": {"bsonType": "string"}},
+                "is_suspected_coordinated": {"bsonType": "bool"},
                 "published_at": {"bsonType": "string"},
             },
         }
@@ -134,6 +141,9 @@ SCHEMA_VALIDATORS: Dict[str, Dict[str, Any]] = {
                 "video_id": {"bsonType": "string"},
                 "video_model": {"bsonType": "string"},
                 "target_model": {"bsonType": ["string", "null"]},
+                "author_hash": {"bsonType": ["string", "null"]},
+                "author_is_creator": {"bsonType": "bool"},
+                "parent_id": {"bsonType": ["string", "null"]},
                 "aspect": {"bsonType": "string", "enum": CANONICAL_ASPECTS},
                 "sentiment": {"bsonType": "string", "enum": SENTIMENTS},
                 "confidence": {"bsonType": ["double", "null"]},
@@ -302,51 +312,83 @@ def create_indexes(db):
         name="idx_videos_model_pub",
     )
 
-    # 3. comments
+    # 3. comments (bao gồm index phục vụ Q6: trùng text, burst 5 phút, cross-video, lọc minigame)
     db.comments.create_index([("comment_id", pymongo.ASCENDING)], unique=True, name="idx_comments_pk")
     db.comments.create_index(
         [("model", pymongo.ASCENDING), ("published_at", pymongo.ASCENDING)],
         name="idx_comments_model_pub",
     )
     db.comments.create_index([("video_id", pymongo.ASCENDING)], name="idx_comments_video")
+    db.comments.create_index(
+        [("video_id", pymongo.ASCENDING), ("published_at", pymongo.ASCENDING)],
+        name="idx_comments_video_pub",
+    )
+    db.comments.create_index(
+        [("text_hash", pymongo.ASCENDING), ("author_hash", pymongo.ASCENDING)],
+        name="idx_comments_q6_text_author",
+    )
+    db.comments.create_index(
+        [("author_hash", pymongo.ASCENDING), ("published_at", pymongo.ASCENDING)],
+        name="idx_comments_q6_author_pub",
+    )
+    db.comments.create_index(
+        [("is_minigame", pymongo.ASCENDING), ("is_spam", pymongo.ASCENDING)],
+        name="idx_comments_minigame_spam",
+    )
 
-    # 4. aspect_mentions (Key for Q1 - Q5)
+    # 4. aspect_mentions (Key for Q1 - Q6; ưu tiên model_version đứng đầu theo ESR rule)
     db.aspect_mentions.create_index(
         [("mention_id", pymongo.ASCENDING)], unique=True, name="idx_aspect_mentions_pk"
     )
     db.aspect_mentions.create_index(
         [
+            ("model_version", pymongo.ASCENDING),
             ("target_model", pymongo.ASCENDING),
             ("aspect", pymongo.ASCENDING),
             ("days_since_launch", pymongo.ASCENDING),
         ],
-        name="idx_mentions_model_aspect_days",
+        name="idx_mentions_ver_model_aspect_days",
     )
     db.aspect_mentions.create_index(
         [
+            ("model_version", pymongo.ASCENDING),
             ("target_model", pymongo.ASCENDING),
             ("is_owner", pymongo.ASCENDING),
-            ("defect_type", pymongo.ASCENDING),
+            ("sentiment", pymongo.ASCENDING),
+            ("days_since_launch", pymongo.ASCENDING),
         ],
-        name="idx_mentions_owner_defect",
+        name="idx_mentions_q5_owner_sentiment",
     )
     db.aspect_mentions.create_index(
-        [("compare_with", pymongo.ASCENDING)],
-        name="idx_mentions_compare_with",
+        [
+            ("model_version", pymongo.ASCENDING),
+            ("compare_with", pymongo.ASCENDING),
+            ("target_model", pymongo.ASCENDING),
+        ],
+        name="idx_mentions_q3b_compare",
+    )
+    db.aspect_mentions.create_index(
+        [
+            ("model_version", pymongo.ASCENDING),
+            ("author_hash", pymongo.ASCENDING),
+            ("published_at", pymongo.ASCENDING),
+        ],
+        name="idx_mentions_q6_author",
     )
     db.aspect_mentions.create_index([("comment_id", pymongo.ASCENDING)], name="idx_mentions_comment")
 
-    # 5. aggregates (Counts only: n_pos, n_neg, n_neu; NO % field)
+    # 5. aggregates (Counts only: n_pos, n_neg, n_neu, n_cmp; NO % field)
     db.aggregates.create_index(
         [("agg_id", pymongo.ASCENDING)], unique=True, name="idx_aggregates_pk"
     )
     db.aggregates.create_index(
         [
+            ("model_version", pymongo.ASCENDING),
             ("target_model", pymongo.ASCENDING),
-            ("aspect", pymongo.ASCENDING),
             ("week_since_launch", pymongo.ASCENDING),
+            ("aspect", pymongo.ASCENDING),
         ],
-        name="idx_aggregates_rollup",
+        name="idx_aggregates_ver_rollup",
     )
 
     # 6. alerts

@@ -185,6 +185,7 @@ def check_aggregate(row: dict, where: str) -> dict:
         raise ValueError(f"{where}: aggregates không được chứa trường tỷ lệ")
     row.setdefault("agg_id", aggregate_id(row))
     row["n_total"] = sum(row[key] for key in COUNT_FIELDS)
+    row["n_opinionated"] = row["n_pos"] + row["n_neg"]
     row.setdefault("updated_at", datetime.now(timezone.utc).isoformat())
     return row
 
@@ -194,15 +195,28 @@ def load_models(db, path: Path) -> str:
     return f"models: {upsert(db.models, catalog, 'model_id')} máy từ {path.name}"
 
 
+def _text_hash(record: dict) -> Optional[str]:
+    """SHA-256 của văn bản chuẩn hóa để phục vụ phát hiện trùng lặp câu (Q6)."""
+    raw = record.get("text_norm") or record.get("text_clean") or record.get("text") or ""
+    normalized = " ".join(str(raw).strip().lower().split())
+    if not normalized:
+        return None
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
 def load_comments(db, path: Path) -> str:
-    """Bình luận đã qua tầng 2: giữ nguyên `pipeline_version`, `processed_at` của tầng 2, bỏ tên người viết."""
+    """Bình luận đã qua tầng 2: giữ nguyên `pipeline_version`, `processed_at` của tầng 2, bỏ tên người viết.
+    Tự bổ sung `text_hash` và mặc định `is_minigame=False` nếu chưa có để phục vụ truy vấn Q6."""
     def documents():
         for record in read_jsonl(path):
             if not record.get("comment_id"):
                 raise ValueError(f"{path}: có bình luận thiếu comment_id")
             if not record.get("pipeline_version"):
                 raise ValueError(f"{path}: bình luận {record['comment_id']} chưa qua tầng 2 (thiếu pipeline_version)")
-            yield {k: v for k, v in record.items() if k not in COMMENT_FIELDS_DROPPED}
+            doc = {k: v for k, v in record.items() if k not in COMMENT_FIELDS_DROPPED}
+            doc.setdefault("text_hash", _text_hash(doc))
+            doc.setdefault("is_minigame", False)
+            yield doc
 
     return f"comments: {upsert(db.comments, documents(), 'comment_id'):,} bình luận từ {path.name}"
 
@@ -282,8 +296,13 @@ def ensure_indexes(db) -> None:
                             ("aspect_mentions", "mention_id"), ("aggregates", "agg_id"),
                             ("analysis_results", "analysis_id")):
         ensure(collection, [(key, 1)], unique=True)
-    ensure("aggregates", [("model_version", 1), ("target_model", 1)])
-    ensure("aspect_mentions", [("model_version", 1), ("target_model", 1), ("aspect", 1)])
+    ensure("aggregates", [("model_version", 1), ("target_model", 1), ("week_since_launch", 1), ("aspect", 1)])
+    ensure("aspect_mentions", [("model_version", 1), ("target_model", 1), ("aspect", 1), ("days_since_launch", 1)])
+    ensure("aspect_mentions", [("model_version", 1), ("target_model", 1), ("is_owner", 1), ("sentiment", 1), ("days_since_launch", 1)])
+    ensure("aspect_mentions", [("model_version", 1), ("compare_with", 1), ("target_model", 1)])
+    ensure("comments", [("text_hash", 1), ("author_hash", 1)])
+    ensure("comments", [("video_id", 1), ("published_at", 1)])
+    ensure("comments", [("author_hash", 1), ("published_at", 1)])
 
 
 def load_all(db, *, models: Optional[Path] = None, comments: Optional[Path] = None, mentions: Optional[Path] = None,
