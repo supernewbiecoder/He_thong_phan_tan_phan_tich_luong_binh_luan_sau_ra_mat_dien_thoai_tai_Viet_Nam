@@ -73,7 +73,7 @@
     },
     "author_name": {
       "type": ["string", "null"],
-      "description": "v3. Tên hiển thị người bình luận lúc lấy (thường là @handle); null nếu không lấy được. Dữ liệu cá nhân: README chỉ cho phép author_hash, bỏ hay giữ trường này đang chờ quyết định (docs/ke-hoach/so-tay.md mục 5, quyết định 3)"
+      "description": "v3. Tên hiển thị người bình luận lúc lấy (thường là @handle); null nếu không lấy được. Dữ liệu cá nhân: README chỉ cho phép author_hash, bỏ hay giữ trường này đang chờ quyết định (docs/0-chung/ke-hoach.md mục 3, quyết định 3)"
     },
     "author_channel_created_at": {
       "type": ["string", "null"],

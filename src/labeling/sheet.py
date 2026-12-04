@@ -1,4 +1,8 @@
-"""Mục đích: Lấy mẫu A (chất lượng dữ liệu, đo luật gắn cờ spam và tiếng Việt) và đợt hiệu chỉnh 50 bình luận, rồi xuất phiếu gán nhãn theo bộ nhãn chốt cho từng người (CSV và Excel có danh sách thả xuống), kèm danh sách nhãn và danh mục máy (docs/3-gan-nhan/dac-ta.md mục 3, 5, 6; huong-dan-gan-nhan-chinh-thuc.md mục 10); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Hàm xuất phiếu gán nhãn dùng chung (cột phiếu, dòng phiếu đã che tên, Excel có danh sách thả xuống, danh sách nhãn, danh mục máy, nhận phiếu đã có người điền), và cách lấy mẫu A cũ (20/11) (docs/3-gan-nhan/dac-ta.md mục 5; huong-dan-gan-nhan-chinh-thuc.md mục 10); cập nhật lần cuối: 2026-12-03.
+
+Từ 03/12 mẫu người gán lấy bằng src/labeling/human_sample.py. Phần lấy mẫu A ở file này chỉ còn vì estimate.py và
+src/models/spam/train.py vẫn đọc mau_a.jsonl; Công việc 11 sửa hai file đó theo đặc tả 30/11 thì bỏ phần này.
+Không chạy lệnh dưới trên data/labels/ thật: nó ghi phiếu hiệu chỉnh cũ vào đúng chỗ phiếu của human_sample.py.
 
 Chạy từ gốc repo, sau tầng 2 (data/processed/comments.jsonl):
     python -m src.labeling.sheet                     # 11 người, mã n01…n11
@@ -26,11 +30,11 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.io_utils import GOC, doc_csv, ghi_csv, sha256
 from src.models.target_model import doc_danh_muc
 
 from . import final_labels as FL
 from .light_clean import an_nhac_ten
-from .sample import GOC, _ghi_csv, _sha256, da_co_nguoi_dien, doc_csv
 
 VAO = GOC / "data" / "processed" / "comments.jsonl"
 DANH_MUC = GOC / "config" / "pipeline.yaml"
@@ -247,6 +251,11 @@ def ghi_xlsx(p: Path, dong: list[dict], nhan: list[dict], may: list[dict]) -> No
     os.replace(tam, p)
 
 
+def da_co_nguoi_dien(dong: list[dict], cot_code: set[str]) -> bool:
+    """Có ô nào ngoài các cột do code sinh (cột người điền, hay cột thêm sau như ghi_chu_kiem) đã có chữ."""
+    return any(k not in cot_code and isinstance(v, str) and v.strip() for d in dong for k, v in d.items())
+
+
 def _phieu_da_dien(p: Path) -> bool:
     return p.exists() and da_co_nguoi_dien(doc_csv(p), set(COT_CODE))
 
@@ -268,7 +277,7 @@ def chay(vao: Path = VAO, ra: Path = RA, nguoi: list[str] | None = None, ghi_de:
     for i, r in enumerate(mau, start=1):
         r["stt"] = i
     chia_viec(mau, nguoi)
-    sha = _sha256(vao)
+    sha = sha256(vao)
     nhan, may = danh_sach_nhan(), danh_muc_may(danh_muc)
 
     ra.mkdir(parents=True, exist_ok=True)
@@ -283,7 +292,7 @@ def chay(vao: Path = VAO, ra: Path = RA, nguoi: list[str] | None = None, ghi_de:
     tep = {}
     hc = [dong_phieu(r) for r in mau if r["hieu_chinh"]]
     random.Random(SEED + 2).shuffle(hc)
-    _ghi_csv(phieu / "hieu_chinh_50.csv", COT_PHIEU, hc)
+    ghi_csv(phieu / "hieu_chinh_50.csv", COT_PHIEU, hc)
     ghi_xlsx(phieu / "hieu_chinh_50.xlsx", hc, nhan, may)
     tep["hieu_chinh_50"] = len(hc)
     for n in nguoi:
@@ -291,11 +300,11 @@ def chay(vao: Path = VAO, ra: Path = RA, nguoi: list[str] | None = None, ghi_de:
         random.Random(f"{SEED}-{n}").shuffle(dong)   # trộn để tầng không lộ theo thứ tự
         for d in dong:
             d["nguoi_gan"] = n
-        _ghi_csv(phieu / f"mau_a_{n}.csv", COT_PHIEU, dong)
+        ghi_csv(phieu / f"mau_a_{n}.csv", COT_PHIEU, dong)
         ghi_xlsx(phieu / f"mau_a_{n}.xlsx", dong, nhan, may)
         tep[f"mau_a_{n}"] = len(dong)
-    _ghi_csv(phieu / "danh_sach_nhan.csv", ("cot", "viet_tat", "nhan", "y_nghia"), nhan)
-    _ghi_csv(phieu / "danh_muc_may.csv", ("ma_may", "ten", "ngay_ra_mat"), may)
+    ghi_csv(phieu / "danh_sach_nhan.csv", ("cot", "viet_tat", "nhan", "y_nghia"), nhan)
+    ghi_csv(phieu / "danh_muc_may.csv", ("ma_may", "ten", "ngay_ra_mat"), may)
 
     theo_tang = {t: {"N_h": next((r["N_h"] for r in mau if r["tang"] == t), 0),
                      "n_h": sum(r["tang"] == t for r in mau)} for t in CO_TANG}

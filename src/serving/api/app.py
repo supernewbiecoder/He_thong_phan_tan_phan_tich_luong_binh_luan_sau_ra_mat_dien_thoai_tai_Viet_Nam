@@ -86,6 +86,10 @@ def create_app(db=None, settings: Optional[Settings] = None) -> FastAPI:
            model_version: Optional[str] = Query(None, description="phiên bản nhãn, vd phobert-v1")):
         return store.seeding_q6(model, model_version)
 
+    @app.get("/api/questions")
+    def questions(model: Optional[str] = Query(None), model_version: Optional[str] = Query(None)):
+        return store.questions(model, model_version)
+
     @app.get("/api/system")
     def system():
         return store.system({

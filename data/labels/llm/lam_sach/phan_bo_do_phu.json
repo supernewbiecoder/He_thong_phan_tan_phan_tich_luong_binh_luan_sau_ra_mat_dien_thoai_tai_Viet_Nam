@@ -1,0 +1,4756 @@
+{
+ "phien_ban": "coverage-1.0",
+ "vao": {
+  "nhan": {
+   "file": "data/labels/llm/lam_sach/nhan_sach.jsonl",
+   "sha256": "725571ba1427a151d0a439e149104a44d90369b35bcb8327d20e05b2f896660f",
+   "so_dong": 181290,
+   "phien_ban_lam_sach": {
+    "clean-1.0": 181290
+   }
+  },
+  "kho": {
+   "file": "data/processed/comments.jsonl",
+   "sha256": "ecdb9cdb6e63cd3f77cc7bfd01d0dd2706a46cee3b37fa4df75982436a633efe"
+  },
+  "chia": {
+   "file": "data/labels/phieu_toan_bo/chia_viec.json",
+   "sha256": "51e50304eeaeee7311a13e4938124ff010df358ec27757ca549bcd9d47a99a18"
+  }
+ },
+ "nguong": {
+  "co_test": 1000,
+  "diem_gia_dinh": 0.8,
+  "train": [
+   [
+    1000,
+    "đủ"
+   ],
+   [
+    300,
+    "ít"
+   ],
+   [
+    100,
+    "rất ít"
+   ],
+   [
+    0,
+    "quá ít"
+   ]
+  ],
+  "test": [
+   [
+    100,
+    "chấm tốt"
+   ],
+   [
+    30,
+    "chấm được, sai số lớn"
+   ],
+   [
+    0,
+    "không chấm riêng được"
+   ]
+  ],
+  "lech": [
+   [
+    10,
+    "lệch nặng"
+   ],
+   [
+    3,
+    "lệch vừa"
+   ],
+   [
+    0,
+    "khá cân bằng"
+   ]
+  ],
+  "dai_dien": [
+   0.8,
+   1.25
+  ],
+  "lech_nguon": [
+   1.5,
+   2.0
+  ],
+  "nguon_toi_thieu": 500,
+  "so_cau_toi_thieu": 20
+ },
+ "tong_ket": [
+  {
+   "mat": "Lượng nhãn",
+   "so_lieu": "181.290 câu có nhãn sạch, phủ 38,3% của 473.739 câu có chữ",
+   "danh_gia": "lô gán gần đủ: n08, n10; gán một phần: n01 (39,0%), n02 (29,1%), n03 (16,2%), n05 (42,9%), n06 (15,1%), n07 (21,9%), n09 (60,1%); chưa gán: n04, n11"
+  },
+  {
+   "mat": "Chiều 1. Liên quan tới gì",
+   "so_lieu": "nhiều nhất: Điện thoại (D) 60,4%; ít nhất: Không liên quan (L) 1,8% (3.228 câu)",
+   "danh_gia": "lệch nặng (gấp 34 lần); nhãn ít nhất đủ để train, dự kiến 18 câu trong test (không chấm riêng được)"
+  },
+  {
+   "mat": "Chiều 2. Nói về phần nào",
+   "so_lieu": "nhiều nhất: Cả máy (mc) 19,5%; ít nhất: Khác (khac) 0,15% (165 câu)",
+   "danh_gia": "lệch nặng (gấp 130 lần); 2/14 nhãn dưới 1.000 câu (Khác (khac), Bảo hành & sửa chữa (bh)); 3/14 nhãn dự kiến dưới 30 câu trong test (Khác (khac), Bảo hành & sửa chữa (bh), Độ bền (db))"
+  },
+  {
+   "mat": "Chiều 2 × 4. Phần và thái độ (lõi của ABSA)",
+   "so_lieu": "56 cặp: 40 đủ, 6 ít, 6 rất ít, 4 quá ít",
+   "danh_gia": "48/56 cặp dự kiến dưới 30 câu trong test, nên không chấm riêng từng cặp được; ít nhất: Khác · So sánh (2), Khác · Khen (2), Khác · Chê (13), Bảo hành & sửa chữa · So sánh (17), Độ bền · So sánh (130), Khác · Không đánh giá (149)"
+  },
+  {
+   "mat": "Chiều 3. Mục đích",
+   "so_lieu": "nhiều nhất: Đánh giá (dg) 47,6%; ít nhất: Quảng cáo (qc) 0,45% (824 câu)",
+   "danh_gia": "lệch nặng (gấp 105 lần); 1/13 nhãn dưới 1.000 câu (Quảng cáo (qc)); 2/13 nhãn dự kiến dưới 30 câu trong test (Quảng cáo (qc), Báo lỗi (bl))"
+  },
+  {
+   "mat": "Chiều 4. Thái độ (gộp mọi phần)",
+   "so_lieu": "nhiều nhất: Khen (+) 40,0%; ít nhất: So sánh (=) 9,1% (9.939 câu)",
+   "danh_gia": "lệch vừa (gấp 4 lần); nhãn ít nhất đủ để train, dự kiến 55 câu trong test (chấm được, sai số lớn)"
+  },
+  {
+   "mat": "Chiều 5. Đã dùng máy",
+   "so_lieu": "nhiều nhất: Không rõ (k) 91,8%; ít nhất: Có (c) 8,2% (14.869 câu)",
+   "danh_gia": "lệch nặng (gấp 11 lần); nhãn ít nhất đủ để train, dự kiến 82 câu trong test (chấm được, sai số lớn)"
+  },
+  {
+   "mat": "Chiều 6. Nhắc máy",
+   "so_lieu": "nhiều nhất: Không nhắc (k) 54,6%; ít nhất: Chỉ hãng (h) 22,2% (39.827 câu)",
+   "danh_gia": "khá cân bằng (gấp 2 lần); nhãn ít nhất đủ để train, dự kiến 222 câu trong test (chấm tốt)"
+  },
+  {
+   "mat": "Cờ tiếng Việt",
+   "so_lieu": "nhiều nhất: Có (co) 98,4%; ít nhất: Không (khong) 1,6% (2.910 câu)",
+   "danh_gia": "lệch nặng (gấp 61 lần); nhãn ít nhất đủ để train, dự kiến 16 câu trong test (không chấm riêng được)"
+  },
+  {
+   "mat": "Lệch nhãn theo nguồn gán",
+   "so_lieu": "62 ô khác mức chung từ 1,5 lần, trong đó 24 ô từ 2 lần",
+   "danh_gia": "lệch nhất: n03: Mục đích: tranh luận (tl) 2,7% so với 16,5% chung; n05: Liên quan: không xác định (X) 27,8% so với 6,2% chung; n05: Câu D chỉ nói cả máy (mc) 3,2% so với 13,8% chung; n05: Liên quan: người bình luận (B) 3,0% so với 11,3% chung; n05: Liên quan: ngữ cảnh (N) 5,5% so với 20,3% chung"
+  },
+  {
+   "mat": "Cờ chất lượng theo nguồn gán",
+   "so_lieu": "20 ô khác mức chung từ 1,5 lần, trong đó 16 ô từ 2 lần",
+   "danh_gia": "lệch nhất: n01: Sai phần máy, đã bỏ phần máy 0,0% so với 1,3% chung; n03: LLM tự ghi chưa chắc 0,0% so với 1,8% chung; n03: Sai phần máy, đã bỏ phần máy 0,0% so với 1,3% chung; n08: Sai phần máy, đã bỏ phần máy 0,00% so với 1,3% chung; gemini-4-hydrogen: Sai phần máy, đã bỏ phần máy 0,03% so với 1,3% chung"
+  },
+  {
+   "mat": "Độ phủ theo video",
+   "so_lieu": "4.682 video: 1.332 gán gần đủ (từ 95%), 412 một phần, 2.938 chưa có câu nào",
+   "danh_gia": "video gán dở có 70.506 câu trong kho, mới gán 40.639: mỗi video nằm trọn trong một lô, nên gán dở là do lô gán chưa hết video đó hay bước làm sạch bỏ dòng"
+  },
+  {
+   "mat": "Độ phủ theo máy",
+   "so_lieu": "148 máy: 22 chưa có câu nào, 17 phủ dưới 10%, 46 phủ từ 50%",
+   "danh_gia": "câu D đã gán: 32 máy từ 1.000 câu, 34 máy 300–999, 32 máy 100–299, 50 máy dưới 100"
+  },
+  {
+   "mat": "Đại diện theo hãng",
+   "so_lieu": "độ phủ thấp nhất: Vivo 21,2%; cao nhất: ngoài danh mục 49,6%",
+   "danh_gia": "thiếu: Vivo (0,55), Oppo (0,68); thừa: ngoài danh mục (1,30)"
+  },
+  {
+   "mat": "Đại diện theo đời máy (năm ra mắt)",
+   "so_lieu": "độ phủ thấp nhất: 2023 trở đi 26,7%; cao nhất: ngoài danh mục 49,6%",
+   "danh_gia": "thiếu: 2023 trở đi (0,70); thừa: 2016 trở về trước (1,26), 2020–2022 (1,27), ngoài danh mục (1,30)"
+  },
+  {
+   "mat": "Đại diện theo thời điểm bình luận so với ngày ra mắt máy của video",
+   "so_lieu": "độ phủ thấp nhất: 7–29 ngày 36,4%; cao nhất: không rõ ngày 49,6%",
+   "danh_gia": "thừa: không rõ ngày (1,30)"
+  },
+  {
+   "mat": "Đại diện theo reply hay bình luận gốc",
+   "so_lieu": "độ phủ thấp nhất: reply 36,6%; cao nhất: bình luận gốc 39,5%",
+   "danh_gia": "mọi nhóm đúng tỉ lệ"
+  },
+  {
+   "mat": "Đại diện theo độ dài câu (số từ sau làm sạch)",
+   "so_lieu": "độ phủ thấp nhất: trên 40 từ 36,5%; cao nhất: 1–2 từ 38,9%",
+   "danh_gia": "mọi nhóm đúng tỉ lệ"
+  }
+ ],
+ "nhan": {
+  "so_cau": 181290,
+  "so_cau_D": 109503,
+  "so_cau_may_hong": 2281,
+  "ti_le_nhieu_muc_dich": 0.315919,
+  "nhan_ngoai_bo": {},
+  "chieu": {
+   "lien_quan": {
+    "ten": "Chiều 1. Liên quan tới gì",
+    "nen": "tat_ca",
+    "so_cau_nen": 181290,
+    "nhan": {
+     "dien_thoai": {
+      "so_cau": 109503,
+      "ti_le": 0.604021,
+      "train": "đủ",
+      "du_kien_test": 604.0,
+      "sai_so_test": 0.032,
+      "test": "chấm tốt"
+     },
+     "ngu_canh": {
+      "so_cau": 36786,
+      "ti_le": 0.202912,
+      "train": "đủ",
+      "du_kien_test": 202.9,
+      "sai_so_test": 0.055,
+      "test": "chấm tốt"
+     },
+     "nguoi_binh_luan": {
+      "so_cau": 20576,
+      "ti_le": 0.113498,
+      "train": "đủ",
+      "du_kien_test": 113.5,
+      "sai_so_test": 0.074,
+      "test": "chấm tốt"
+     },
+     "khong_lien_quan": {
+      "so_cau": 3228,
+      "ti_le": 0.017806,
+      "train": "đủ",
+      "du_kien_test": 17.8,
+      "sai_so_test": 0.181,
+      "test": "không chấm riêng được"
+     },
+     "khong_xac_dinh": {
+      "so_cau": 11197,
+      "ti_le": 0.061763,
+      "train": "đủ",
+      "du_kien_test": 61.8,
+      "sai_so_test": 0.097,
+      "test": "chấm được, sai số lớn"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "dien_thoai",
+     "it_nhat": "khong_lien_quan",
+     "gap": 33.9,
+     "do_deu": 0.695,
+     "muc": "lệch nặng"
+    }
+   },
+   "phan": {
+    "ten": "Chiều 2. Nói về phần nào",
+    "nen": "D",
+    "so_cau_nen": 109503,
+    "nhan": {
+     "pin_sac": {
+      "so_cau": 8237,
+      "ti_le": 0.075222,
+      "train": "đủ",
+      "du_kien_test": 45.4,
+      "sai_so_test": 0.115,
+      "test": "chấm được, sai số lớn"
+     },
+     "man_hinh": {
+      "so_cau": 9576,
+      "ti_le": 0.08745,
+      "train": "đủ",
+      "du_kien_test": 52.8,
+      "sai_so_test": 0.107,
+      "test": "chấm được, sai số lớn"
+     },
+     "hieu_nang": {
+      "so_cau": 16664,
+      "ti_le": 0.152178,
+      "train": "đủ",
+      "du_kien_test": 91.9,
+      "sai_so_test": 0.08,
+      "test": "chấm được, sai số lớn"
+     },
+     "camera": {
+      "so_cau": 13465,
+      "ti_le": 0.122965,
+      "train": "đủ",
+      "du_kien_test": 74.3,
+      "sai_so_test": 0.091,
+      "test": "chấm được, sai số lớn"
+     },
+     "thiet_ke": {
+      "so_cau": 15598,
+      "ti_le": 0.142444,
+      "train": "đủ",
+      "du_kien_test": 86.0,
+      "sai_so_test": 0.083,
+      "test": "chấm được, sai số lớn"
+     },
+     "do_ben": {
+      "so_cau": 3547,
+      "ti_le": 0.032392,
+      "train": "đủ",
+      "du_kien_test": 19.6,
+      "sai_so_test": 0.168,
+      "test": "không chấm riêng được"
+     },
+     "phan_mem": {
+      "so_cau": 10050,
+      "ti_le": 0.091778,
+      "train": "đủ",
+      "du_kien_test": 55.4,
+      "sai_so_test": 0.104,
+      "test": "chấm được, sai số lớn"
+     },
+     "phan_cung_khac": {
+      "so_cau": 11137,
+      "ti_le": 0.101705,
+      "train": "đủ",
+      "du_kien_test": 61.4,
+      "sai_so_test": 0.098,
+      "test": "chấm được, sai số lớn"
+     },
+     "gia": {
+      "so_cau": 15466,
+      "ti_le": 0.141238,
+      "train": "đủ",
+      "du_kien_test": 85.3,
+      "sai_so_test": 0.084,
+      "test": "chấm được, sai số lớn"
+     },
+     "mua_ban": {
+      "so_cau": 13783,
+      "ti_le": 0.125869,
+      "train": "đủ",
+      "du_kien_test": 76.0,
+      "sai_so_test": 0.089,
+      "test": "chấm được, sai số lớn"
+     },
+     "bao_hanh_sua_chua": {
+      "so_cau": 954,
+      "ti_le": 0.008712,
+      "train": "ít",
+      "du_kien_test": 5.3,
+      "sai_so_test": 0.294,
+      "test": "không chấm riêng được"
+     },
+     "may_chung": {
+      "so_cau": 21395,
+      "ti_le": 0.195383,
+      "train": "đủ",
+      "du_kien_test": 118.0,
+      "sai_so_test": 0.072,
+      "test": "chấm tốt"
+     },
+     "hang_nguoi_dung": {
+      "so_cau": 9758,
+      "ti_le": 0.089112,
+      "train": "đủ",
+      "du_kien_test": 53.8,
+      "sai_so_test": 0.106,
+      "test": "chấm được, sai số lớn"
+     },
+     "khac": {
+      "so_cau": 165,
+      "ti_le": 0.001507,
+      "train": "rất ít",
+      "du_kien_test": 0.9,
+      "sai_so_test": 0.397,
+      "test": "không chấm riêng được"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "may_chung",
+     "it_nhat": "khac",
+     "gap": 129.7,
+     "do_deu": 0.926,
+     "muc": "lệch nặng"
+    }
+   },
+   "cap": {
+    "ten": "Chiều 2 × 4. Phần và thái độ (lõi của ABSA)",
+    "nen": "D",
+    "so_cau_nen": 109503,
+    "nhan": {
+     "pin_sac|tich_cuc": {
+      "so_cau": 3146,
+      "ti_le": 0.02873,
+      "train": "đủ",
+      "du_kien_test": 17.4,
+      "sai_so_test": 0.174,
+      "test": "không chấm riêng được"
+     },
+     "pin_sac|tieu_cuc": {
+      "so_cau": 2843,
+      "ti_le": 0.025963,
+      "train": "đủ",
+      "du_kien_test": 15.7,
+      "sai_so_test": 0.182,
+      "test": "không chấm riêng được"
+     },
+     "pin_sac|so_sanh": {
+      "so_cau": 742,
+      "ti_le": 0.006776,
+      "train": "ít",
+      "du_kien_test": 4.1,
+      "sai_so_test": 0.327,
+      "test": "không chấm riêng được"
+     },
+     "pin_sac|khong_danh_gia": {
+      "so_cau": 1804,
+      "ti_le": 0.016474,
+      "train": "đủ",
+      "du_kien_test": 10.0,
+      "sai_so_test": 0.227,
+      "test": "không chấm riêng được"
+     },
+     "man_hinh|tich_cuc": {
+      "so_cau": 3152,
+      "ti_le": 0.028785,
+      "train": "đủ",
+      "du_kien_test": 17.4,
+      "sai_so_test": 0.174,
+      "test": "không chấm riêng được"
+     },
+     "man_hinh|tieu_cuc": {
+      "so_cau": 3967,
+      "ti_le": 0.036227,
+      "train": "đủ",
+      "du_kien_test": 21.9,
+      "sai_so_test": 0.156,
+      "test": "không chấm riêng được"
+     },
+     "man_hinh|so_sanh": {
+      "so_cau": 817,
+      "ti_le": 0.007461,
+      "train": "ít",
+      "du_kien_test": 4.5,
+      "sai_so_test": 0.294,
+      "test": "không chấm riêng được"
+     },
+     "man_hinh|khong_danh_gia": {
+      "so_cau": 2014,
+      "ti_le": 0.018392,
+      "train": "đủ",
+      "du_kien_test": 11.1,
+      "sai_so_test": 0.213,
+      "test": "không chấm riêng được"
+     },
+     "hieu_nang|tich_cuc": {
+      "so_cau": 6082,
+      "ti_le": 0.055542,
+      "train": "đủ",
+      "du_kien_test": 33.5,
+      "sai_so_test": 0.132,
+      "test": "chấm được, sai số lớn"
+     },
+     "hieu_nang|tieu_cuc": {
+      "so_cau": 5187,
+      "ti_le": 0.047369,
+      "train": "đủ",
+      "du_kien_test": 28.6,
+      "sai_so_test": 0.143,
+      "test": "không chấm riêng được"
+     },
+     "hieu_nang|so_sanh": {
+      "so_cau": 2202,
+      "ti_le": 0.020109,
+      "train": "đủ",
+      "du_kien_test": 12.1,
+      "sai_so_test": 0.201,
+      "test": "không chấm riêng được"
+     },
+     "hieu_nang|khong_danh_gia": {
+      "so_cau": 3767,
+      "ti_le": 0.034401,
+      "train": "đủ",
+      "du_kien_test": 20.8,
+      "sai_so_test": 0.162,
+      "test": "không chấm riêng được"
+     },
+     "camera|tich_cuc": {
+      "so_cau": 5614,
+      "ti_le": 0.051268,
+      "train": "đủ",
+      "du_kien_test": 31.0,
+      "sai_so_test": 0.135,
+      "test": "chấm được, sai số lớn"
+     },
+     "camera|tieu_cuc": {
+      "so_cau": 4316,
+      "ti_le": 0.039414,
+      "train": "đủ",
+      "du_kien_test": 23.8,
+      "sai_so_test": 0.156,
+      "test": "không chấm riêng được"
+     },
+     "camera|so_sanh": {
+      "so_cau": 1465,
+      "ti_le": 0.013379,
+      "train": "đủ",
+      "du_kien_test": 8.1,
+      "sai_so_test": 0.26,
+      "test": "không chấm riêng được"
+     },
+     "camera|khong_danh_gia": {
+      "so_cau": 2853,
+      "ti_le": 0.026054,
+      "train": "đủ",
+      "du_kien_test": 15.7,
+      "sai_so_test": 0.182,
+      "test": "không chấm riêng được"
+     },
+     "thiet_ke|tich_cuc": {
+      "so_cau": 6549,
+      "ti_le": 0.059807,
+      "train": "đủ",
+      "du_kien_test": 36.1,
+      "sai_so_test": 0.126,
+      "test": "chấm được, sai số lớn"
+     },
+     "thiet_ke|tieu_cuc": {
+      "so_cau": 5885,
+      "ti_le": 0.053743,
+      "train": "đủ",
+      "du_kien_test": 32.5,
+      "sai_so_test": 0.132,
+      "test": "chấm được, sai số lớn"
+     },
+     "thiet_ke|so_sanh": {
+      "so_cau": 1328,
+      "ti_le": 0.012128,
+      "train": "đủ",
+      "du_kien_test": 7.3,
+      "sai_so_test": 0.244,
+      "test": "không chấm riêng được"
+     },
+     "thiet_ke|khong_danh_gia": {
+      "so_cau": 2647,
+      "ti_le": 0.024173,
+      "train": "đủ",
+      "du_kien_test": 14.6,
+      "sai_so_test": 0.191,
+      "test": "không chấm riêng được"
+     },
+     "do_ben|tich_cuc": {
+      "so_cau": 1151,
+      "ti_le": 0.010511,
+      "train": "đủ",
+      "du_kien_test": 6.3,
+      "sai_so_test": 0.267,
+      "test": "không chấm riêng được"
+     },
+     "do_ben|tieu_cuc": {
+      "so_cau": 1461,
+      "ti_le": 0.013342,
+      "train": "đủ",
+      "du_kien_test": 8.1,
+      "sai_so_test": 0.26,
+      "test": "không chấm riêng được"
+     },
+     "do_ben|so_sanh": {
+      "so_cau": 130,
+      "ti_le": 0.001187,
+      "train": "rất ít",
+      "du_kien_test": 0.7,
+      "sai_so_test": 0.397,
+      "test": "không chấm riêng được"
+     },
+     "do_ben|khong_danh_gia": {
+      "so_cau": 879,
+      "ti_le": 0.008027,
+      "train": "ít",
+      "du_kien_test": 4.8,
+      "sai_so_test": 0.294,
+      "test": "không chấm riêng được"
+     },
+     "phan_mem|tich_cuc": {
+      "so_cau": 3398,
+      "ti_le": 0.031031,
+      "train": "đủ",
+      "du_kien_test": 18.7,
+      "sai_so_test": 0.174,
+      "test": "không chấm riêng được"
+     },
+     "phan_mem|tieu_cuc": {
+      "so_cau": 3317,
+      "ti_le": 0.030291,
+      "train": "đủ",
+      "du_kien_test": 18.3,
+      "sai_so_test": 0.181,
+      "test": "không chấm riêng được"
+     },
+     "phan_mem|so_sanh": {
+      "so_cau": 544,
+      "ti_le": 0.004968,
+      "train": "ít",
+      "du_kien_test": 3.0,
+      "sai_so_test": 0.365,
+      "test": "không chấm riêng được"
+     },
+     "phan_mem|khong_danh_gia": {
+      "so_cau": 3073,
+      "ti_le": 0.028063,
+      "train": "đủ",
+      "du_kien_test": 17.0,
+      "sai_so_test": 0.174,
+      "test": "không chấm riêng được"
+     },
+     "phan_cung_khac|tich_cuc": {
+      "so_cau": 3582,
+      "ti_le": 0.032711,
+      "train": "đủ",
+      "du_kien_test": 19.8,
+      "sai_so_test": 0.168,
+      "test": "không chấm riêng được"
+     },
+     "phan_cung_khac|tieu_cuc": {
+      "so_cau": 3394,
+      "ti_le": 0.030995,
+      "train": "đủ",
+      "du_kien_test": 18.7,
+      "sai_so_test": 0.174,
+      "test": "không chấm riêng được"
+     },
+     "phan_cung_khac|so_sanh": {
+      "so_cau": 630,
+      "ti_le": 0.005753,
+      "train": "ít",
+      "du_kien_test": 3.5,
+      "sai_so_test": 0.365,
+      "test": "không chấm riêng được"
+     },
+     "phan_cung_khac|khong_danh_gia": {
+      "so_cau": 3749,
+      "ti_le": 0.034237,
+      "train": "đủ",
+      "du_kien_test": 20.7,
+      "sai_so_test": 0.162,
+      "test": "không chấm riêng được"
+     },
+     "gia|tich_cuc": {
+      "so_cau": 2662,
+      "ti_le": 0.02431,
+      "train": "đủ",
+      "du_kien_test": 14.7,
+      "sai_so_test": 0.191,
+      "test": "không chấm riêng được"
+     },
+     "gia|tieu_cuc": {
+      "so_cau": 5532,
+      "ti_le": 0.050519,
+      "train": "đủ",
+      "du_kien_test": 30.5,
+      "sai_so_test": 0.135,
+      "test": "chấm được, sai số lớn"
+     },
+     "gia|so_sanh": {
+      "so_cau": 1038,
+      "ti_le": 0.009479,
+      "train": "đủ",
+      "du_kien_test": 5.7,
+      "sai_so_test": 0.267,
+      "test": "không chấm riêng được"
+     },
+     "gia|khong_danh_gia": {
+      "so_cau": 6475,
+      "ti_le": 0.059131,
+      "train": "đủ",
+      "du_kien_test": 35.7,
+      "sai_so_test": 0.126,
+      "test": "chấm được, sai số lớn"
+     },
+     "mua_ban|tich_cuc": {
+      "so_cau": 3442,
+      "ti_le": 0.031433,
+      "train": "đủ",
+      "du_kien_test": 19.0,
+      "sai_so_test": 0.174,
+      "test": "không chấm riêng được"
+     },
+     "mua_ban|tieu_cuc": {
+      "so_cau": 1416,
+      "ti_le": 0.012931,
+      "train": "đủ",
+      "du_kien_test": 7.8,
+      "sai_so_test": 0.26,
+      "test": "không chấm riêng được"
+     },
+     "mua_ban|so_sanh": {
+      "so_cau": 209,
+      "ti_le": 0.001909,
+      "train": "rất ít",
+      "du_kien_test": 1.2,
+      "sai_so_test": 0.397,
+      "test": "không chấm riêng được"
+     },
+     "mua_ban|khong_danh_gia": {
+      "so_cau": 8913,
+      "ti_le": 0.081395,
+      "train": "đủ",
+      "du_kien_test": 49.2,
+      "sai_so_test": 0.111,
+      "test": "chấm được, sai số lớn"
+     },
+     "bao_hanh_sua_chua|tich_cuc": {
+      "so_cau": 289,
+      "ti_le": 0.002639,
+      "train": "rất ít",
+      "du_kien_test": 1.6,
+      "sai_so_test": 0.329,
+      "test": "không chấm riêng được"
+     },
+     "bao_hanh_sua_chua|tieu_cuc": {
+      "so_cau": 367,
+      "ti_le": 0.003352,
+      "train": "ít",
+      "du_kien_test": 2.0,
+      "sai_so_test": 0.329,
+      "test": "không chấm riêng được"
+     },
+     "bao_hanh_sua_chua|so_sanh": {
+      "so_cau": 17,
+      "ti_le": 0.000155,
+      "train": "quá ít",
+      "du_kien_test": 0.1,
+      "sai_so_test": null,
+      "test": "không chấm riêng được"
+     },
+     "bao_hanh_sua_chua|khong_danh_gia": {
+      "so_cau": 295,
+      "ti_le": 0.002694,
+      "train": "rất ít",
+      "du_kien_test": 1.6,
+      "sai_so_test": 0.329,
+      "test": "không chấm riêng được"
+     },
+     "may_chung|tich_cuc": {
+      "so_cau": 11818,
+      "ti_le": 0.107924,
+      "train": "đủ",
+      "du_kien_test": 65.2,
+      "sai_so_test": 0.096,
+      "test": "chấm được, sai số lớn"
+     },
+     "may_chung|tieu_cuc": {
+      "so_cau": 3993,
+      "ti_le": 0.036465,
+      "train": "đủ",
+      "du_kien_test": 22.0,
+      "sai_so_test": 0.156,
+      "test": "không chấm riêng được"
+     },
+     "may_chung|so_sanh": {
+      "so_cau": 2144,
+      "ti_le": 0.019579,
+      "train": "đủ",
+      "du_kien_test": 11.8,
+      "sai_so_test": 0.201,
+      "test": "không chấm riêng được"
+     },
+     "may_chung|khong_danh_gia": {
+      "so_cau": 4186,
+      "ti_le": 0.038227,
+      "train": "đủ",
+      "du_kien_test": 23.1,
+      "sai_so_test": 0.161,
+      "test": "không chấm riêng được"
+     },
+     "hang_nguoi_dung|tich_cuc": {
+      "so_cau": 2682,
+      "ti_le": 0.024492,
+      "train": "đủ",
+      "du_kien_test": 14.8,
+      "sai_so_test": 0.191,
+      "test": "không chấm riêng được"
+     },
+     "hang_nguoi_dung|tieu_cuc": {
+      "so_cau": 2219,
+      "ti_le": 0.020264,
+      "train": "đủ",
+      "du_kien_test": 12.2,
+      "sai_so_test": 0.201,
+      "test": "không chấm riêng được"
+     },
+     "hang_nguoi_dung|so_sanh": {
+      "so_cau": 266,
+      "ti_le": 0.002429,
+      "train": "rất ít",
+      "du_kien_test": 1.5,
+      "sai_so_test": 0.397,
+      "test": "không chấm riêng được"
+     },
+     "hang_nguoi_dung|khong_danh_gia": {
+      "so_cau": 4730,
+      "ti_le": 0.043195,
+      "train": "đủ",
+      "du_kien_test": 26.1,
+      "sai_so_test": 0.147,
+      "test": "không chấm riêng được"
+     },
+     "khac|tich_cuc": {
+      "so_cau": 2,
+      "ti_le": 1.8e-05,
+      "train": "quá ít",
+      "du_kien_test": 0.0,
+      "sai_so_test": null,
+      "test": "không chấm riêng được"
+     },
+     "khac|tieu_cuc": {
+      "so_cau": 13,
+      "ti_le": 0.000119,
+      "train": "quá ít",
+      "du_kien_test": 0.1,
+      "sai_so_test": null,
+      "test": "không chấm riêng được"
+     },
+     "khac|so_sanh": {
+      "so_cau": 2,
+      "ti_le": 1.8e-05,
+      "train": "quá ít",
+      "du_kien_test": 0.0,
+      "sai_so_test": null,
+      "test": "không chấm riêng được"
+     },
+     "khac|khong_danh_gia": {
+      "so_cau": 149,
+      "ti_le": 0.001361,
+      "train": "rất ít",
+      "du_kien_test": 0.8,
+      "sai_so_test": 0.397,
+      "test": "không chấm riêng được"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "may_chung|tich_cuc",
+     "it_nhat": "khac|tich_cuc",
+     "gap": 5909.0,
+     "do_deu": 0.907,
+     "muc": "lệch nặng"
+    }
+   },
+   "muc_dich": {
+    "ten": "Chiều 3. Mục đích",
+    "nen": "tat_ca",
+    "so_cau_nen": 181290,
+    "nhan": {
+     "danh_gia": {
+      "so_cau": 86307,
+      "ti_le": 0.476071,
+      "train": "đủ",
+      "du_kien_test": 476.1,
+      "sai_so_test": 0.036,
+      "test": "chấm tốt"
+     },
+     "hoi": {
+      "so_cau": 22268,
+      "ti_le": 0.122831,
+      "train": "đủ",
+      "du_kien_test": 122.8,
+      "sai_so_test": 0.071,
+      "test": "chấm tốt"
+     },
+     "thong_tin": {
+      "so_cau": 20980,
+      "ti_le": 0.115726,
+      "train": "đủ",
+      "du_kien_test": 115.7,
+      "sai_so_test": 0.072,
+      "test": "chấm tốt"
+     },
+     "de_nghi": {
+      "so_cau": 14400,
+      "ti_le": 0.079431,
+      "train": "đủ",
+      "du_kien_test": 79.4,
+      "sai_so_test": 0.088,
+      "test": "chấm được, sai số lớn"
+     },
+     "ban_than": {
+      "so_cau": 23127,
+      "ti_le": 0.127569,
+      "train": "đủ",
+      "du_kien_test": 127.6,
+      "sai_so_test": 0.069,
+      "test": "chấm tốt"
+     },
+     "bao_loi": {
+      "so_cau": 1420,
+      "ti_le": 0.007833,
+      "train": "đủ",
+      "du_kien_test": 7.8,
+      "sai_so_test": 0.26,
+      "test": "không chấm riêng được"
+     },
+     "tranh_luan": {
+      "so_cau": 29865,
+      "ti_le": 0.164736,
+      "train": "đủ",
+      "du_kien_test": 164.7,
+      "sai_so_test": 0.061,
+      "test": "chấm tốt"
+     },
+     "dua": {
+      "so_cau": 11094,
+      "ti_le": 0.061195,
+      "train": "đủ",
+      "du_kien_test": 61.2,
+      "sai_so_test": 0.098,
+      "test": "chấm được, sai số lớn"
+     },
+     "cong_kich": {
+      "so_cau": 14371,
+      "ti_le": 0.079271,
+      "train": "đủ",
+      "du_kien_test": 79.3,
+      "sai_so_test": 0.088,
+      "test": "chấm được, sai số lớn"
+     },
+     "minigame": {
+      "so_cau": 7557,
+      "ti_le": 0.041685,
+      "train": "đủ",
+      "du_kien_test": 41.7,
+      "sai_so_test": 0.117,
+      "test": "chấm được, sai số lớn"
+     },
+     "quang_cao": {
+      "so_cau": 824,
+      "ti_le": 0.004545,
+      "train": "ít",
+      "du_kien_test": 4.5,
+      "sai_so_test": 0.294,
+      "test": "không chấm riêng được"
+     },
+     "xa_giao": {
+      "so_cau": 6371,
+      "ti_le": 0.035143,
+      "train": "đủ",
+      "du_kien_test": 35.1,
+      "sai_so_test": 0.129,
+      "test": "chấm được, sai số lớn"
+     },
+     "khong_xac_dinh": {
+      "so_cau": 6887,
+      "ti_le": 0.037989,
+      "train": "đủ",
+      "du_kien_test": 38.0,
+      "sai_so_test": 0.126,
+      "test": "chấm được, sai số lớn"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "danh_gia",
+     "it_nhat": "quang_cao",
+     "gap": 104.7,
+     "do_deu": 0.818,
+     "muc": "lệch nặng"
+    }
+   },
+   "thai_do": {
+    "ten": "Chiều 4. Thái độ (gộp mọi phần)",
+    "nen": "D",
+    "so_cau_nen": 109503,
+    "nhan": {
+     "tich_cuc": {
+      "so_cau": 43763,
+      "ti_le": 0.399651,
+      "train": "đủ",
+      "du_kien_test": 241.4,
+      "sai_so_test": 0.05,
+      "test": "chấm tốt"
+     },
+     "tieu_cuc": {
+      "so_cau": 36684,
+      "ti_le": 0.335005,
+      "train": "đủ",
+      "du_kien_test": 202.3,
+      "sai_so_test": 0.055,
+      "test": "chấm tốt"
+     },
+     "so_sanh": {
+      "so_cau": 9939,
+      "ti_le": 0.090765,
+      "train": "đủ",
+      "du_kien_test": 54.8,
+      "sai_so_test": 0.104,
+      "test": "chấm được, sai số lớn"
+     },
+     "khong_danh_gia": {
+      "so_cau": 36265,
+      "ti_le": 0.331178,
+      "train": "đủ",
+      "du_kien_test": 200.0,
+      "sai_so_test": 0.055,
+      "test": "chấm tốt"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "tich_cuc",
+     "it_nhat": "so_sanh",
+     "gap": 4.4,
+     "do_deu": 0.926,
+     "muc": "lệch vừa"
+    }
+   },
+   "da_dung": {
+    "ten": "Chiều 5. Đã dùng máy",
+    "nen": "tat_ca",
+    "so_cau_nen": 181290,
+    "nhan": {
+     "co": {
+      "so_cau": 14869,
+      "ti_le": 0.082018,
+      "train": "đủ",
+      "du_kien_test": 82.0,
+      "sai_so_test": 0.085,
+      "test": "chấm được, sai số lớn"
+     },
+     "khong_ro": {
+      "so_cau": 166421,
+      "ti_le": 0.917982,
+      "train": "đủ",
+      "du_kien_test": 918.0,
+      "sai_so_test": 0.026,
+      "test": "chấm tốt"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "khong_ro",
+     "it_nhat": "co",
+     "gap": 11.2,
+     "do_deu": 0.409,
+     "muc": "lệch nặng"
+    }
+   },
+   "may_nhac": {
+    "ten": "Chiều 6. Nhắc máy",
+    "nen": "con_may",
+    "so_cau_nen": 179009,
+    "nhan": {
+     "goi_ten_may": {
+      "so_cau": 41499,
+      "ti_le": 0.231826,
+      "train": "đủ",
+      "du_kien_test": 231.8,
+      "sai_so_test": 0.051,
+      "test": "chấm tốt"
+     },
+     "chi_hang": {
+      "so_cau": 39827,
+      "ti_le": 0.222486,
+      "train": "đủ",
+      "du_kien_test": 222.5,
+      "sai_so_test": 0.052,
+      "test": "chấm tốt"
+     },
+     "khong_nhac": {
+      "so_cau": 97683,
+      "ti_le": 0.545688,
+      "train": "đủ",
+      "du_kien_test": 545.7,
+      "sai_so_test": 0.033,
+      "test": "chấm tốt"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "khong_nhac",
+     "it_nhat": "chi_hang",
+     "gap": 2.5,
+     "do_deu": 0.914,
+     "muc": "khá cân bằng"
+    }
+   },
+   "tieng_viet": {
+    "ten": "Cờ tiếng Việt",
+    "nen": "tat_ca",
+    "so_cau_nen": 181290,
+    "nhan": {
+     "co": {
+      "so_cau": 178380,
+      "ti_le": 0.983948,
+      "train": "đủ",
+      "du_kien_test": 983.9,
+      "sai_so_test": 0.025,
+      "test": "chấm tốt"
+     },
+     "khong": {
+      "so_cau": 2910,
+      "ti_le": 0.016052,
+      "train": "đủ",
+      "du_kien_test": 16.1,
+      "sai_so_test": 0.182,
+      "test": "không chấm riêng được"
+     }
+    },
+    "lech": {
+     "nhieu_nhat": "co",
+     "it_nhat": "khong",
+     "gap": 61.3,
+     "do_deu": 0.119,
+     "muc": "lệch nặng"
+    }
+   }
+  }
+ },
+ "lech_nguon": {
+  "nguon": [
+   {
+    "ten": "n08",
+    "so_cau": 43067
+   },
+   {
+    "ten": "gemini-3.5-flash-lite",
+    "so_cau": 41589
+   },
+   {
+    "ten": "gemini:gemini-3.5-flash-lite",
+    "so_cau": 25869
+   },
+   {
+    "ten": "n05",
+    "so_cau": 18490
+   },
+   {
+    "ten": "n01",
+    "so_cau": 16814
+   },
+   {
+    "ten": "gemini-4-hydrogen",
+    "so_cau": 12107
+   },
+   {
+    "ten": "gemini-2.5-flash",
+    "so_cau": 8417
+   },
+   {
+    "ten": "n03",
+    "so_cau": 6997
+   },
+   {
+    "ten": "n06",
+    "so_cau": 6511
+   },
+   {
+    "ten": "claude-sonnet-5-5",
+    "so_cau": 999
+   },
+   {
+    "ten": "gemini-flash",
+    "so_cau": 430
+   }
+  ],
+  "chi_so": [
+   {
+    "khoa": "lq_D",
+    "ten": "Liên quan: điện thoại (D)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.604021,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.572016,
+      "he_so": 0.95,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.711606,
+      "he_so": 1.18,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.589199,
+      "he_so": 0.98,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.631098,
+      "he_so": 1.04,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.461104,
+      "he_so": 0.76,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.529363,
+      "he_so": 0.88,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.632292,
+      "he_so": 1.05,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.626411,
+      "he_so": 1.04,
+      "dau": "",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.564737,
+      "he_so": 0.93,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.564565,
+      "he_so": 0.93,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.590698,
+      "he_so": 0.98,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "lq_N",
+    "ten": "Liên quan: ngữ cảnh (N)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.202912,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.175587,
+      "he_so": 0.87,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.150112,
+      "he_so": 0.74,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.260273,
+      "he_so": 1.28,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.054949,
+      "he_so": 0.27,
+      "dau": "↓↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.444154,
+      "he_so": 2.19,
+      "dau": "↑↑",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.325184,
+      "he_so": 1.6,
+      "dau": "↑",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.123441,
+      "he_so": 0.61,
+      "dau": "↓",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.090324,
+      "he_so": 0.45,
+      "dau": "↓↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.270465,
+      "he_so": 1.33,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.277277,
+      "he_so": 1.37,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.274419,
+      "he_so": 1.35,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "lq_B",
+    "ten": "Liên quan: người bình luận (B)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.113498,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.198783,
+      "he_so": 1.75,
+      "dau": "↑",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.098007,
+      "he_so": 0.86,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.092427,
+      "he_so": 0.81,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.029908,
+      "he_so": 0.26,
+      "dau": "↓↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.045617,
+      "he_so": 0.4,
+      "dau": "↓↓",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.086314,
+      "he_so": 0.76,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.154687,
+      "he_so": 1.36,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.15035,
+      "he_so": 1.32,
+      "dau": "",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.11135,
+      "he_so": 0.98,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.062062,
+      "he_so": 0.55,
+      "dau": "↓",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.097674,
+      "he_so": 0.86,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "lq_L",
+    "ten": "Liên quan: không liên quan (L)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.017806,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.022709,
+      "he_so": 1.28,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.01385,
+      "he_so": 0.78,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.021609,
+      "he_so": 1.21,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.006328,
+      "he_so": 0.36,
+      "dau": "↓↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.01136,
+      "he_so": 0.64,
+      "dau": "↓",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.014124,
+      "he_so": 0.79,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.033622,
+      "he_so": 1.89,
+      "dau": "↑",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.021581,
+      "he_so": 1.21,
+      "dau": "",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.029028,
+      "he_so": 1.63,
+      "dau": "↑",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.009009,
+      "he_so": 0.51,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.009302,
+      "he_so": 0.52,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "lq_X",
+    "ten": "Liên quan: không xác định (X)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.061763,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.030905,
+      "he_so": 0.5,
+      "dau": "↓",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.026425,
+      "he_so": 0.43,
+      "dau": "↓↓",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.036492,
+      "he_so": 0.59,
+      "dau": "↓",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.277718,
+      "he_so": 4.5,
+      "dau": "↑↑",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.037766,
+      "he_so": 0.61,
+      "dau": "↓",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.045015,
+      "he_so": 0.73,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.055958,
+      "he_so": 0.91,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.111333,
+      "he_so": 1.8,
+      "dau": "↑",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.02442,
+      "he_so": 0.4,
+      "dau": "↓↓",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.087087,
+      "he_so": 1.41,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.027907,
+      "he_so": 0.45,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "D_2_phan",
+    "ten": "Câu D nói từ hai phần trở lên",
+    "chi_D": true,
+    "la_co_chat_luong": false,
+    "chung": 0.252112,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.201299,
+      "he_so": 0.8,
+      "dau": "",
+      "nen": 24635
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.16763,
+      "he_so": 0.66,
+      "dau": "↓",
+      "nen": 29595
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.180947,
+      "he_so": 0.72,
+      "dau": "",
+      "nen": 15242
+     },
+     "n05": {
+      "ti_le": 0.439369,
+      "he_so": 1.74,
+      "dau": "↑",
+      "nen": 11669
+     },
+     "n01": {
+      "ti_le": 0.37895,
+      "he_so": 1.5,
+      "dau": "↑",
+      "nen": 7753
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.356062,
+      "he_so": 1.41,
+      "dau": "",
+      "nen": 6409
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.312101,
+      "he_so": 1.24,
+      "dau": "",
+      "nen": 5322
+     },
+     "n03": {
+      "ti_le": 0.321469,
+      "he_so": 1.28,
+      "dau": "",
+      "nen": 4383
+     },
+     "n06": {
+      "ti_le": 0.345118,
+      "he_so": 1.37,
+      "dau": "",
+      "nen": 3677
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.207447,
+      "he_so": 0.82,
+      "dau": "",
+      "nen": 564
+     },
+     "gemini-flash": {
+      "ti_le": 0.496063,
+      "he_so": 1.97,
+      "dau": "",
+      "nen": 254
+     }
+    }
+   },
+   {
+    "khoa": "D_chi_mc",
+    "ten": "Câu D chỉ nói cả máy (mc)",
+    "chi_D": true,
+    "la_co_chat_luong": false,
+    "chung": 0.13754,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.16574,
+      "he_so": 1.21,
+      "dau": "",
+      "nen": 24635
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.165771,
+      "he_so": 1.21,
+      "dau": "",
+      "nen": 29595
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.148078,
+      "he_so": 1.08,
+      "dau": "",
+      "nen": 15242
+     },
+     "n05": {
+      "ti_le": 0.032222,
+      "he_so": 0.23,
+      "dau": "↓↓",
+      "nen": 11669
+     },
+     "n01": {
+      "ti_le": 0.084096,
+      "he_so": 0.61,
+      "dau": "↓",
+      "nen": 7753
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.115307,
+      "he_so": 0.84,
+      "dau": "",
+      "nen": 6409
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.124953,
+      "he_so": 0.91,
+      "dau": "",
+      "nen": 5322
+     },
+     "n03": {
+      "ti_le": 0.224276,
+      "he_so": 1.63,
+      "dau": "↑",
+      "nen": 4383
+     },
+     "n06": {
+      "ti_le": 0.092467,
+      "he_so": 0.67,
+      "dau": "",
+      "nen": 3677
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.065603,
+      "he_so": 0.48,
+      "dau": "↓↓",
+      "nen": 564
+     },
+     "gemini-flash": {
+      "ti_le": 0.090551,
+      "he_so": 0.66,
+      "dau": "",
+      "nen": 254
+     }
+    }
+   },
+   {
+    "khoa": "D_khen",
+    "ten": "Câu D có khen (+)",
+    "chi_D": true,
+    "la_co_chat_luong": false,
+    "chung": 0.399651,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.407428,
+      "he_so": 1.02,
+      "dau": "",
+      "nen": 24635
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.435378,
+      "he_so": 1.09,
+      "dau": "",
+      "nen": 29595
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.503674,
+      "he_so": 1.26,
+      "dau": "",
+      "nen": 15242
+     },
+     "n05": {
+      "ti_le": 0.34116,
+      "he_so": 0.85,
+      "dau": "",
+      "nen": 11669
+     },
+     "n01": {
+      "ti_le": 0.339481,
+      "he_so": 0.85,
+      "dau": "",
+      "nen": 7753
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.323451,
+      "he_so": 0.81,
+      "dau": "",
+      "nen": 6409
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.384066,
+      "he_so": 0.96,
+      "dau": "",
+      "nen": 5322
+     },
+     "n03": {
+      "ti_le": 0.241159,
+      "he_so": 0.6,
+      "dau": "↓",
+      "nen": 4383
+     },
+     "n06": {
+      "ti_le": 0.311395,
+      "he_so": 0.78,
+      "dau": "",
+      "nen": 3677
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.242908,
+      "he_so": 0.61,
+      "dau": "↓",
+      "nen": 564
+     },
+     "gemini-flash": {
+      "ti_le": 0.374016,
+      "he_so": 0.94,
+      "dau": "",
+      "nen": 254
+     }
+    }
+   },
+   {
+    "khoa": "D_che",
+    "ten": "Câu D có chê (-)",
+    "chi_D": true,
+    "la_co_chat_luong": false,
+    "chung": 0.335005,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.373534,
+      "he_so": 1.12,
+      "dau": "",
+      "nen": 24635
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.382767,
+      "he_so": 1.14,
+      "dau": "",
+      "nen": 29595
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.351594,
+      "he_so": 1.05,
+      "dau": "",
+      "nen": 15242
+     },
+     "n05": {
+      "ti_le": 0.235753,
+      "he_so": 0.7,
+      "dau": "",
+      "nen": 11669
+     },
+     "n01": {
+      "ti_le": 0.264414,
+      "he_so": 0.79,
+      "dau": "",
+      "nen": 7753
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.340303,
+      "he_so": 1.02,
+      "dau": "",
+      "nen": 6409
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.34254,
+      "he_so": 1.02,
+      "dau": "",
+      "nen": 5322
+     },
+     "n03": {
+      "ti_le": 0.132786,
+      "he_so": 0.4,
+      "dau": "↓↓",
+      "nen": 4383
+     },
+     "n06": {
+      "ti_le": 0.314387,
+      "he_so": 0.94,
+      "dau": "",
+      "nen": 3677
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.292553,
+      "he_so": 0.87,
+      "dau": "",
+      "nen": 564
+     },
+     "gemini-flash": {
+      "ti_le": 0.34252,
+      "he_so": 1.02,
+      "dau": "",
+      "nen": 254
+     }
+    }
+   },
+   {
+    "khoa": "D_ss",
+    "ten": "Câu D có so sánh (=)",
+    "chi_D": true,
+    "la_co_chat_luong": false,
+    "chung": 0.090765,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.118287,
+      "he_so": 1.3,
+      "dau": "",
+      "nen": 24635
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.09211,
+      "he_so": 1.01,
+      "dau": "",
+      "nen": 29595
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.077877,
+      "he_so": 0.86,
+      "dau": "",
+      "nen": 15242
+     },
+     "n05": {
+      "ti_le": 0.039164,
+      "he_so": 0.43,
+      "dau": "↓↓",
+      "nen": 11669
+     },
+     "n01": {
+      "ti_le": 0.037792,
+      "he_so": 0.42,
+      "dau": "↓↓",
+      "nen": 7753
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.139647,
+      "he_so": 1.54,
+      "dau": "↑",
+      "nen": 6409
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.051484,
+      "he_so": 0.57,
+      "dau": "↓",
+      "nen": 5322
+     },
+     "n03": {
+      "ti_le": 0.143281,
+      "he_so": 1.58,
+      "dau": "↑",
+      "nen": 4383
+     },
+     "n06": {
+      "ti_le": 0.118303,
+      "he_so": 1.3,
+      "dau": "",
+      "nen": 3677
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.109929,
+      "he_so": 1.21,
+      "dau": "",
+      "nen": 564
+     },
+     "gemini-flash": {
+      "ti_le": 0.267717,
+      "he_so": 2.95,
+      "dau": "",
+      "nen": 254
+     }
+    }
+   },
+   {
+    "khoa": "D_0",
+    "ten": "Câu D có phần không đánh giá (0)",
+    "chi_D": true,
+    "la_co_chat_luong": false,
+    "chung": 0.331178,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.212746,
+      "he_so": 0.64,
+      "dau": "↓",
+      "nen": 24635
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.184727,
+      "he_so": 0.56,
+      "dau": "↓",
+      "nen": 29595
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.178192,
+      "he_so": 0.54,
+      "dau": "↓",
+      "nen": 15242
+     },
+     "n05": {
+      "ti_le": 0.669038,
+      "he_so": 2.02,
+      "dau": "↑↑",
+      "nen": 11669
+     },
+     "n01": {
+      "ti_le": 0.56017,
+      "he_so": 1.69,
+      "dau": "↑",
+      "nen": 7753
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.457638,
+      "he_so": 1.38,
+      "dau": "",
+      "nen": 6409
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.457723,
+      "he_so": 1.38,
+      "dau": "",
+      "nen": 5322
+     },
+     "n03": {
+      "ti_le": 0.689938,
+      "he_so": 2.08,
+      "dau": "↑↑",
+      "nen": 4383
+     },
+     "n06": {
+      "ti_le": 0.51727,
+      "he_so": 1.56,
+      "dau": "↑",
+      "nen": 3677
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.478723,
+      "he_so": 1.45,
+      "dau": "",
+      "nen": 564
+     },
+     "gemini-flash": {
+      "ti_le": 0.496063,
+      "he_so": 1.5,
+      "dau": "",
+      "nen": 254
+     }
+    }
+   },
+   {
+    "khoa": "md_dg",
+    "ten": "Mục đích: đánh giá (dg)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.476071,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.492001,
+      "he_so": 1.03,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.541658,
+      "he_so": 1.14,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.477483,
+      "he_so": 1.0,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.510005,
+      "he_so": 1.07,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.32354,
+      "he_so": 0.68,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.426035,
+      "he_so": 0.89,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.496733,
+      "he_so": 1.04,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.338145,
+      "he_so": 0.71,
+      "dau": "",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.470127,
+      "he_so": 0.99,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.386386,
+      "he_so": 0.81,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.504651,
+      "he_so": 1.06,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "md_hoi",
+    "ten": "Mục đích: hỏi (hoi)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.122831,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.122414,
+      "he_so": 1.0,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.109957,
+      "he_so": 0.9,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.10039,
+      "he_so": 0.82,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.149811,
+      "he_so": 1.22,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.11764,
+      "he_so": 0.96,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.132816,
+      "he_so": 1.08,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.167875,
+      "he_so": 1.37,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.105331,
+      "he_so": 0.86,
+      "dau": "",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.166487,
+      "he_so": 1.36,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.173173,
+      "he_so": 1.41,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.146512,
+      "he_so": 1.19,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "md_tt",
+    "ten": "Mục đích: thông tin (tt)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.115726,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.120022,
+      "he_so": 1.04,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.121138,
+      "he_so": 1.05,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.069117,
+      "he_so": 0.6,
+      "dau": "↓",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.060141,
+      "he_so": 0.52,
+      "dau": "↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.104318,
+      "he_so": 0.9,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.121087,
+      "he_so": 1.05,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.131757,
+      "he_so": 1.14,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.372445,
+      "he_so": 3.22,
+      "dau": "↑↑",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.111657,
+      "he_so": 0.96,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.16016,
+      "he_so": 1.38,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.118605,
+      "he_so": 1.02,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "md_tl",
+    "ten": "Mục đích: tranh luận (tl)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.164736,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.132747,
+      "he_so": 0.81,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.222823,
+      "he_so": 1.35,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.183308,
+      "he_so": 1.11,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.066631,
+      "he_so": 0.4,
+      "dau": "↓↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.133817,
+      "he_so": 0.81,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.190221,
+      "he_so": 1.15,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.290602,
+      "he_so": 1.76,
+      "dau": "↑",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.026726,
+      "he_so": 0.16,
+      "dau": "↓↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.234373,
+      "he_so": 1.42,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.1001,
+      "he_so": 0.61,
+      "dau": "↓",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.22093,
+      "he_so": 1.34,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "md_bt",
+    "ten": "Mục đích: bản thân (bt)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.127569,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.12794,
+      "he_so": 1.0,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.135589,
+      "he_so": 1.06,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.129035,
+      "he_so": 1.01,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.134776,
+      "he_so": 1.06,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.090758,
+      "he_so": 0.71,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.141075,
+      "he_so": 1.11,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.171914,
+      "he_so": 1.35,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.037302,
+      "he_so": 0.29,
+      "dau": "↓↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.156197,
+      "he_so": 1.22,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.106106,
+      "he_so": 0.83,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.193023,
+      "he_so": 1.51,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "md_xg",
+    "ten": "Mục đích: xã giao (xg)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.035143,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.03541,
+      "he_so": 1.01,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.028421,
+      "he_so": 0.81,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.041208,
+      "he_so": 1.17,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.033261,
+      "he_so": 0.95,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.051207,
+      "he_so": 1.46,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.041711,
+      "he_so": 1.19,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.016395,
+      "he_so": 0.47,
+      "dau": "↓↓",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.013006,
+      "he_so": 0.37,
+      "dau": "↓↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.052834,
+      "he_so": 1.5,
+      "dau": "↑",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.021021,
+      "he_so": 0.6,
+      "dau": "↓",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.053488,
+      "he_so": 1.52,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "dd_c",
+    "ten": "Đã dùng máy: có (c)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.082018,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.091044,
+      "he_so": 1.11,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.076222,
+      "he_so": 0.93,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.075573,
+      "he_so": 0.92,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.05165,
+      "he_so": 0.63,
+      "dau": "↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.161413,
+      "he_so": 1.97,
+      "dau": "↑",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.066573,
+      "he_so": 0.81,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.063799,
+      "he_so": 0.78,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.047306,
+      "he_so": 0.58,
+      "dau": "↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.061434,
+      "he_so": 0.75,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.034034,
+      "he_so": 0.41,
+      "dau": "↓↓",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.106977,
+      "he_so": 1.3,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "mn_t",
+    "ten": "Nhắc máy: gọi tên (t)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.23779,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.269859,
+      "he_so": 1.13,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.212316,
+      "he_so": 0.89,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.233136,
+      "he_so": 0.98,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.22331,
+      "he_so": 0.94,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.205602,
+      "he_so": 0.86,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.255885,
+      "he_so": 1.08,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.304146,
+      "he_so": 1.28,
+      "dau": "",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.173217,
+      "he_so": 0.73,
+      "dau": "",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.26724,
+      "he_so": 1.12,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.286286,
+      "he_so": 1.2,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.334884,
+      "he_so": 1.41,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "mn_h",
+    "ten": "Nhắc máy: chỉ hãng (h)",
+    "chi_D": false,
+    "la_co_chat_luong": false,
+    "chung": 0.222246,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.300973,
+      "he_so": 1.35,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.256486,
+      "he_so": 1.15,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.194441,
+      "he_so": 0.87,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.212006,
+      "he_so": 0.95,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.129475,
+      "he_so": 0.58,
+      "dau": "↓",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.146775,
+      "he_so": 0.66,
+      "dau": "↓",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.145658,
+      "he_so": 0.66,
+      "dau": "↓",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.186937,
+      "he_so": 0.84,
+      "dau": "",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.163723,
+      "he_so": 0.74,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.097097,
+      "he_so": 0.44,
+      "dau": "↓↓",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.14186,
+      "he_so": 0.64,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "chua_chac",
+    "ten": "LLM tự ghi chưa chắc",
+    "chi_D": false,
+    "la_co_chat_luong": true,
+    "chung": 0.018495,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.00058,
+      "he_so": 0.03,
+      "dau": "↓↓",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.012648,
+      "he_so": 0.68,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.002745,
+      "he_so": 0.15,
+      "dau": "↓↓",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.024986,
+      "he_so": 1.35,
+      "dau": "",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.030629,
+      "he_so": 1.66,
+      "dau": "↑",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.134055,
+      "he_so": 7.25,
+      "dau": "↑↑",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.001307,
+      "he_so": 0.07,
+      "dau": "↓↓",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.0,
+      "he_so": 0.0,
+      "dau": "↓↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.00599,
+      "he_so": 0.32,
+      "dau": "↓↓",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.016016,
+      "he_so": 0.87,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.151163,
+      "he_so": 8.17,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "nghi_van",
+    "ten": "Có cờ nghi vấn khi làm sạch",
+    "chi_D": false,
+    "la_co_chat_luong": true,
+    "chung": 0.195521,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 0.172313,
+      "he_so": 0.88,
+      "dau": "",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.247085,
+      "he_so": 1.26,
+      "dau": "",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.221346,
+      "he_so": 1.13,
+      "dau": "",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.063981,
+      "he_so": 0.33,
+      "dau": "↓↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.23534,
+      "he_so": 1.2,
+      "dau": "",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.193855,
+      "he_so": 0.99,
+      "dau": "",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.294523,
+      "he_so": 1.51,
+      "dau": "↑",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.030156,
+      "he_so": 0.15,
+      "dau": "↓↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.250346,
+      "he_so": 1.28,
+      "dau": "",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.114114,
+      "he_so": 0.58,
+      "dau": "↓",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.237209,
+      "he_so": 1.21,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   },
+   {
+    "khoa": "may_hong",
+    "ten": "Sai phần máy, đã bỏ phần máy",
+    "chi_D": false,
+    "la_co_chat_luong": true,
+    "chung": 0.012582,
+    "theo_nguon": {
+     "n08": {
+      "ti_le": 2.3e-05,
+      "he_so": 0.0,
+      "dau": "↓↓",
+      "nen": 43067
+     },
+     "gemini-3.5-flash-lite": {
+      "ti_le": 0.020005,
+      "he_so": 1.59,
+      "dau": "↑",
+      "nen": 41589
+     },
+     "gemini:gemini-3.5-flash-lite": {
+      "ti_le": 0.000734,
+      "he_so": 0.06,
+      "dau": "↓↓",
+      "nen": 25869
+     },
+     "n05": {
+      "ti_le": 0.003299,
+      "he_so": 0.26,
+      "dau": "↓↓",
+      "nen": 18490
+     },
+     "n01": {
+      "ti_le": 0.0,
+      "he_so": 0.0,
+      "dau": "↓↓",
+      "nen": 16814
+     },
+     "gemini-4-hydrogen": {
+      "ti_le": 0.00033,
+      "he_so": 0.03,
+      "dau": "↓↓",
+      "nen": 12107
+     },
+     "gemini-2.5-flash": {
+      "ti_le": 0.113223,
+      "he_so": 9.0,
+      "dau": "↑↑",
+      "nen": 8417
+     },
+     "n03": {
+      "ti_le": 0.0,
+      "he_so": 0.0,
+      "dau": "↓↓",
+      "nen": 6997
+     },
+     "n06": {
+      "ti_le": 0.062049,
+      "he_so": 4.93,
+      "dau": "↑↑",
+      "nen": 6511
+     },
+     "claude-sonnet-5-5": {
+      "ti_le": 0.007007,
+      "he_so": 0.56,
+      "dau": "",
+      "nen": 999
+     },
+     "gemini-flash": {
+      "ti_le": 0.0,
+      "he_so": 0.0,
+      "dau": "",
+      "nen": 430
+     }
+    }
+   }
+  ]
+ },
+ "do_phu": {
+  "so_cau_kho": 473739,
+  "so_cau_da_gan": 181290,
+  "khong_co_trong_kho": 0,
+  "do_phu": 0.382679,
+  "so_video": 4682,
+  "video": {
+   "chưa có câu nào": {
+    "so_video": 2938,
+    "kho": 261684,
+    "da_gan": 0
+   },
+   "dưới 50%": {
+    "so_video": 163,
+    "kho": 26376,
+    "da_gan": 2937
+   },
+   "50–94%": {
+    "so_video": 249,
+    "kho": 44130,
+    "da_gan": 37702
+   },
+   "từ 95%": {
+    "so_video": 1332,
+    "kho": 141549,
+    "da_gan": 140651
+   }
+  },
+  "nhom": {
+   "lo": {
+    "ten": "Lô chia việc",
+    "dong": [
+     {
+      "nhom": "n01",
+      "kho": 43068,
+      "ti_le_kho": 0.090911,
+      "da_gan": 16814,
+      "ti_le_gan": 0.092746,
+      "do_phu": 0.390406,
+      "he_so": 1.02,
+      "danh_gia": "đúng tỉ lệ",
+      "nguon": [
+       {
+        "ten": "n01",
+        "so_cau": 16814
+       }
+      ]
+     },
+     {
+      "nhom": "n02",
+      "kho": 43068,
+      "ti_le_kho": 0.090911,
+      "da_gan": 12537,
+      "ti_le_gan": 0.069154,
+      "do_phu": 0.291098,
+      "he_so": 0.76,
+      "danh_gia": "thiếu",
+      "nguon": [
+       {
+        "ten": "gemini-4-hydrogen",
+        "so_cau": 12107
+       },
+       {
+        "ten": "gemini-flash",
+        "so_cau": 430
+       }
+      ]
+     },
+     {
+      "nhom": "n03",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 6997,
+      "ti_le_gan": 0.038596,
+      "do_phu": 0.162468,
+      "he_so": 0.42,
+      "danh_gia": "thiếu",
+      "nguon": [
+       {
+        "ten": "n03",
+        "so_cau": 6997
+       }
+      ]
+     },
+     {
+      "nhom": "n04",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 0,
+      "ti_le_gan": 0.0,
+      "do_phu": 0.0,
+      "he_so": 0.0,
+      "danh_gia": "thiếu",
+      "nguon": []
+     },
+     {
+      "nhom": "n05",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 18490,
+      "ti_le_gan": 0.101991,
+      "do_phu": 0.429331,
+      "he_so": 1.12,
+      "danh_gia": "đúng tỉ lệ",
+      "nguon": [
+       {
+        "ten": "n05",
+        "so_cau": 18490
+       }
+      ]
+     },
+     {
+      "nhom": "n06",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 6511,
+      "ti_le_gan": 0.035915,
+      "do_phu": 0.151183,
+      "he_so": 0.4,
+      "danh_gia": "thiếu",
+      "nguon": [
+       {
+        "ten": "n06",
+        "so_cau": 6511
+       }
+      ]
+     },
+     {
+      "nhom": "n07",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 9416,
+      "ti_le_gan": 0.051939,
+      "do_phu": 0.218636,
+      "he_so": 0.57,
+      "danh_gia": "thiếu",
+      "nguon": [
+       {
+        "ten": "gemini-2.5-flash",
+        "so_cau": 8417
+       },
+       {
+        "ten": "claude-sonnet-5-5",
+        "so_cau": 999
+       }
+      ]
+     },
+     {
+      "nhom": "n08",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 43067,
+      "ti_le_gan": 0.237559,
+      "do_phu": 1.0,
+      "he_so": 2.61,
+      "danh_gia": "thừa",
+      "nguon": [
+       {
+        "ten": "n08",
+        "so_cau": 43067
+       }
+      ]
+     },
+     {
+      "nhom": "n09",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 25869,
+      "ti_le_gan": 0.142694,
+      "do_phu": 0.600669,
+      "he_so": 1.57,
+      "danh_gia": "thừa",
+      "nguon": [
+       {
+        "ten": "gemini:gemini-3.5-flash-lite",
+        "so_cau": 25869
+       }
+      ]
+     },
+     {
+      "nhom": "n10",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 41589,
+      "ti_le_gan": 0.229406,
+      "do_phu": 0.965681,
+      "he_so": 2.52,
+      "danh_gia": "thừa",
+      "nguon": [
+       {
+        "ten": "gemini-3.5-flash-lite",
+        "so_cau": 41589
+       }
+      ]
+     },
+     {
+      "nhom": "n11",
+      "kho": 43067,
+      "ti_le_kho": 0.090909,
+      "da_gan": 0,
+      "ti_le_gan": 0.0,
+      "do_phu": 0.0,
+      "he_so": 0.0,
+      "danh_gia": "thiếu",
+      "nguon": []
+     }
+    ]
+   },
+   "hang": {
+    "ten": "Hãng",
+    "dong": [
+     {
+      "nhom": "Samsung",
+      "kho": 181523,
+      "ti_le_kho": 0.383171,
+      "da_gan": 67882,
+      "ti_le_gan": 0.374439,
+      "do_phu": 0.373958,
+      "he_so": 0.98,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "Apple",
+      "kho": 141980,
+      "ti_le_kho": 0.299701,
+      "da_gan": 65112,
+      "ti_le_gan": 0.359159,
+      "do_phu": 0.4586,
+      "he_so": 1.2,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "Xiaomi",
+      "kho": 72557,
+      "ti_le_kho": 0.153158,
+      "da_gan": 25714,
+      "ti_le_gan": 0.141839,
+      "do_phu": 0.354397,
+      "he_so": 0.93,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "Vivo",
+      "kho": 22093,
+      "ti_le_kho": 0.046635,
+      "da_gan": 4679,
+      "ti_le_gan": 0.025809,
+      "do_phu": 0.211787,
+      "he_so": 0.55,
+      "danh_gia": "thiếu"
+     },
+     {
+      "nhom": "Oppo",
+      "kho": 15766,
+      "ti_le_kho": 0.03328,
+      "da_gan": 4100,
+      "ti_le_gan": 0.022616,
+      "do_phu": 0.260053,
+      "he_so": 0.68,
+      "danh_gia": "thiếu"
+     },
+     {
+      "nhom": "Huawei",
+      "kho": 12568,
+      "ti_le_kho": 0.026529,
+      "da_gan": 4000,
+      "ti_le_gan": 0.022064,
+      "do_phu": 0.318269,
+      "he_so": 0.83,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "Google",
+      "kho": 12394,
+      "ti_le_kho": 0.026162,
+      "da_gan": 4089,
+      "ti_le_gan": 0.022555,
+      "do_phu": 0.329918,
+      "he_so": 0.86,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "ngoài danh mục",
+      "kho": 7087,
+      "ti_le_kho": 0.01496,
+      "da_gan": 3513,
+      "ti_le_gan": 0.019378,
+      "do_phu": 0.495696,
+      "he_so": 1.3,
+      "danh_gia": "thừa"
+     },
+     {
+      "nhom": "Realme",
+      "kho": 2666,
+      "ti_le_kho": 0.005628,
+      "da_gan": 619,
+      "ti_le_gan": 0.003414,
+      "do_phu": 0.232183,
+      "he_so": 0.61,
+      "danh_gia": "nhóm nhỏ, không xét"
+     },
+     {
+      "nhom": "LG",
+      "kho": 2168,
+      "ti_le_kho": 0.004576,
+      "da_gan": 843,
+      "ti_le_gan": 0.00465,
+      "do_phu": 0.388838,
+      "he_so": 1.02,
+      "danh_gia": "nhóm nhỏ, không xét"
+     },
+     {
+      "nhom": "HTC",
+      "kho": 1554,
+      "ti_le_kho": 0.00328,
+      "da_gan": 448,
+      "ti_le_gan": 0.002471,
+      "do_phu": 0.288288,
+      "he_so": 0.75,
+      "danh_gia": "nhóm nhỏ, không xét"
+     },
+     {
+      "nhom": "OnePlus",
+      "kho": 647,
+      "ti_le_kho": 0.001366,
+      "da_gan": 153,
+      "ti_le_gan": 0.000844,
+      "do_phu": 0.236476,
+      "he_so": 0.62,
+      "danh_gia": "nhóm nhỏ, không xét"
+     },
+     {
+      "nhom": "Sony",
+      "kho": 492,
+      "ti_le_kho": 0.001039,
+      "da_gan": 138,
+      "ti_le_gan": 0.000761,
+      "do_phu": 0.280488,
+      "he_so": 0.73,
+      "danh_gia": "nhóm nhỏ, không xét"
+     },
+     {
+      "nhom": "Honor",
+      "kho": 244,
+      "ti_le_kho": 0.000515,
+      "da_gan": 0,
+      "ti_le_gan": 0.0,
+      "do_phu": 0.0,
+      "he_so": 0.0,
+      "danh_gia": "nhóm nhỏ, không xét"
+     }
+    ]
+   },
+   "doi_may": {
+    "ten": "Đời máy (năm ra mắt)",
+    "dong": [
+     {
+      "nhom": "2016 trở về trước",
+      "kho": 32917,
+      "ti_le_kho": 0.069483,
+      "da_gan": 15874,
+      "ti_le_gan": 0.087561,
+      "do_phu": 0.482243,
+      "he_so": 1.26,
+      "danh_gia": "thừa"
+     },
+     {
+      "nhom": "2017–2019",
+      "kho": 88520,
+      "ti_le_kho": 0.186854,
+      "da_gan": 38579,
+      "ti_le_gan": 0.212803,
+      "do_phu": 0.435822,
+      "he_so": 1.14,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "2020–2022",
+      "kho": 143471,
+      "ti_le_kho": 0.302848,
+      "da_gan": 69525,
+      "ti_le_gan": 0.383502,
+      "do_phu": 0.484593,
+      "he_so": 1.27,
+      "danh_gia": "thừa"
+     },
+     {
+      "nhom": "2023 trở đi",
+      "kho": 201744,
+      "ti_le_kho": 0.425855,
+      "da_gan": 53799,
+      "ti_le_gan": 0.296757,
+      "do_phu": 0.26667,
+      "he_so": 0.7,
+      "danh_gia": "thiếu"
+     },
+     {
+      "nhom": "ngoài danh mục",
+      "kho": 7087,
+      "ti_le_kho": 0.01496,
+      "da_gan": 3513,
+      "ti_le_gan": 0.019378,
+      "do_phu": 0.495696,
+      "he_so": 1.3,
+      "danh_gia": "thừa"
+     }
+    ]
+   },
+   "sau_ra_mat": {
+    "ten": "Thời điểm bình luận so với ngày ra mắt máy của video",
+    "dong": [
+     {
+      "nhom": "trước ngày ra mắt",
+      "kho": 941,
+      "ti_le_kho": 0.001986,
+      "da_gan": 528,
+      "ti_le_gan": 0.002912,
+      "do_phu": 0.561105,
+      "he_so": 1.47,
+      "danh_gia": "nhóm nhỏ, không xét"
+     },
+     {
+      "nhom": "0–6 ngày",
+      "kho": 180609,
+      "ti_le_kho": 0.381242,
+      "da_gan": 73484,
+      "ti_le_gan": 0.40534,
+      "do_phu": 0.406868,
+      "he_so": 1.06,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "7–29 ngày",
+      "kho": 285000,
+      "ti_le_kho": 0.601597,
+      "da_gan": 103723,
+      "ti_le_gan": 0.572139,
+      "do_phu": 0.36394,
+      "he_so": 0.95,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "30–89 ngày",
+      "kho": 102,
+      "ti_le_kho": 0.000215,
+      "da_gan": 42,
+      "ti_le_gan": 0.000232,
+      "do_phu": 0.411765,
+      "he_so": 1.08,
+      "danh_gia": "nhóm nhỏ, không xét"
+     },
+     {
+      "nhom": "không rõ ngày",
+      "kho": 7087,
+      "ti_le_kho": 0.01496,
+      "da_gan": 3513,
+      "ti_le_gan": 0.019378,
+      "do_phu": 0.495696,
+      "he_so": 1.3,
+      "danh_gia": "thừa"
+     }
+    ]
+   },
+   "loai": {
+    "ten": "Reply hay bình luận gốc",
+    "dong": [
+     {
+      "nhom": "bình luận gốc",
+      "kho": 271338,
+      "ti_le_kho": 0.572758,
+      "da_gan": 107269,
+      "ti_le_gan": 0.591698,
+      "do_phu": 0.395333,
+      "he_so": 1.03,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "reply",
+      "kho": 202401,
+      "ti_le_kho": 0.427242,
+      "da_gan": 74021,
+      "ti_le_gan": 0.408302,
+      "do_phu": 0.365715,
+      "he_so": 0.96,
+      "danh_gia": "đúng tỉ lệ"
+     }
+    ]
+   },
+   "do_dai": {
+    "ten": "Độ dài câu (số từ sau làm sạch)",
+    "dong": [
+     {
+      "nhom": "1–2 từ",
+      "kho": 26180,
+      "ti_le_kho": 0.055262,
+      "da_gan": 10189,
+      "ti_le_gan": 0.056203,
+      "do_phu": 0.38919,
+      "he_so": 1.02,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "3–5 từ",
+      "kho": 62945,
+      "ti_le_kho": 0.132869,
+      "da_gan": 24484,
+      "ti_le_gan": 0.135054,
+      "do_phu": 0.388975,
+      "he_so": 1.02,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "6–15 từ",
+      "kho": 219064,
+      "ti_le_kho": 0.462415,
+      "da_gan": 85246,
+      "ti_le_gan": 0.470219,
+      "do_phu": 0.389137,
+      "he_so": 1.02,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "16–40 từ",
+      "kho": 132956,
+      "ti_le_kho": 0.280652,
+      "da_gan": 49479,
+      "ti_le_gan": 0.272927,
+      "do_phu": 0.372146,
+      "he_so": 0.97,
+      "danh_gia": "đúng tỉ lệ"
+     },
+     {
+      "nhom": "trên 40 từ",
+      "kho": 32594,
+      "ti_le_kho": 0.068802,
+      "da_gan": 11892,
+      "ti_le_gan": 0.065597,
+      "do_phu": 0.364852,
+      "he_so": 0.95,
+      "danh_gia": "đúng tỉ lệ"
+     }
+    ]
+   }
+  },
+  "may": [
+   {
+    "may": "ip14prm",
+    "hang": "Apple",
+    "ngay_ra_mat": "2022-09-16",
+    "kho": 22007,
+    "da_gan": 10710,
+    "do_phu": 0.486663,
+    "cau_D": 5638
+   },
+   {
+    "may": "s20ultra",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2020-02-11",
+    "kho": 19207,
+    "da_gan": 9737,
+    "do_phu": 0.506951,
+    "cau_D": 3754
+   },
+   {
+    "may": "ip15prm",
+    "hang": "Apple",
+    "ngay_ra_mat": "2023-09-12",
+    "kho": 17514,
+    "da_gan": 6060,
+    "do_phu": 0.346009,
+    "cau_D": 4033
+   },
+   {
+    "may": "s23u",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2023-02-02",
+    "kho": 17019,
+    "da_gan": 7120,
+    "do_phu": 0.418356,
+    "cau_D": 4982
+   },
+   {
+    "may": "ip13prm",
+    "hang": "Apple",
+    "ngay_ra_mat": "2021-09-24",
+    "kho": 15137,
+    "da_gan": 9047,
+    "do_phu": 0.597675,
+    "cau_D": 4983
+   },
+   {
+    "may": "ipx",
+    "hang": "Apple",
+    "ngay_ra_mat": "2017-11-03",
+    "kho": 14302,
+    "da_gan": 7017,
+    "do_phu": 0.490631,
+    "cau_D": 3627
+   },
+   {
+    "may": "ip17prm",
+    "hang": "Apple",
+    "ngay_ra_mat": "2025-09-15",
+    "kho": 14196,
+    "da_gan": 3935,
+    "do_phu": 0.277191,
+    "cau_D": 2552
+   },
+   {
+    "may": "ip11pro",
+    "hang": "Apple",
+    "ngay_ra_mat": "2019-09-20",
+    "kho": 13516,
+    "da_gan": 9567,
+    "do_phu": 0.707828,
+    "cau_D": 5910
+   },
+   {
+    "may": "s24u",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2024-01-17",
+    "kho": 13378,
+    "da_gan": 3001,
+    "do_phu": 0.224324,
+    "cau_D": 1904
+   },
+   {
+    "may": "s25u",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2025-01-22",
+    "kho": 12363,
+    "da_gan": 6196,
+    "do_phu": 0.501173,
+    "cau_D": 4314
+   },
+   {
+    "may": "s10plus",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2019-02-20",
+    "kho": 12098,
+    "da_gan": 970,
+    "do_phu": 0.080179,
+    "cau_D": 557
+   },
+   {
+    "may": "note7",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2016-08-02",
+    "kho": 11579,
+    "da_gan": 2895,
+    "do_phu": 0.250022,
+    "cau_D": 1525
+   },
+   {
+    "may": "ip12prm",
+    "hang": "Apple",
+    "ngay_ra_mat": "2020-11-13",
+    "kho": 11347,
+    "da_gan": 7935,
+    "do_phu": 0.699304,
+    "cau_D": 5052
+   },
+   {
+    "may": "note10plus",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2019-08-07",
+    "kho": 11184,
+    "da_gan": 3231,
+    "do_phu": 0.288895,
+    "cau_D": 2116
+   },
+   {
+    "may": "ip16prm",
+    "hang": "Apple",
+    "ngay_ra_mat": "2024-09-09",
+    "kho": 10005,
+    "da_gan": 481,
+    "do_phu": 0.048076,
+    "cau_D": 320
+   },
+   {
+    "may": "ip7",
+    "hang": "Apple",
+    "ngay_ra_mat": "2016-09-16",
+    "kho": 9879,
+    "da_gan": 5182,
+    "do_phu": 0.524547,
+    "cau_D": 2708
+   },
+   {
+    "may": "note8",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2017-09-15",
+    "kho": 9614,
+    "da_gan": 4930,
+    "do_phu": 0.512794,
+    "cau_D": 1388
+   },
+   {
+    "may": "xiaomi17promax",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2025-09-25",
+    "kho": 9246,
+    "da_gan": 362,
+    "do_phu": 0.039152,
+    "cau_D": 224
+   },
+   {
+    "may": "zfold3",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2021-08-11",
+    "kho": 9125,
+    "da_gan": 2161,
+    "do_phu": 0.236822,
+    "cau_D": 1318
+   },
+   {
+    "may": "s8",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2017-04-21",
+    "kho": 8362,
+    "da_gan": 4962,
+    "do_phu": 0.593399,
+    "cau_D": 3050
+   },
+   {
+    "may": "s26u",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2026-02-25",
+    "kho": 8041,
+    "da_gan": 2155,
+    "do_phu": 0.268001,
+    "cau_D": 1508
+   },
+   {
+    "may": "ip18prm",
+    "hang": "Apple",
+    "ngay_ra_mat": "2026-09-15",
+    "kho": 7906,
+    "da_gan": 1957,
+    "do_phu": 0.247534,
+    "cau_D": 1214
+   },
+   {
+    "may": "mi11",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2020-12-28",
+    "kho": 7747,
+    "da_gan": 5472,
+    "do_phu": 0.706338,
+    "cau_D": 3785
+   },
+   {
+    "may": "xiaomi14tpro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2024-09-26",
+    "kho": 5928,
+    "da_gan": 504,
+    "do_phu": 0.08502,
+    "cau_D": 348
+   },
+   {
+    "may": "ip8",
+    "hang": "Apple",
+    "ngay_ra_mat": "2017-09-22",
+    "kho": 5134,
+    "da_gan": 2663,
+    "do_phu": 0.518699,
+    "cau_D": 1216
+   },
+   {
+    "may": "vivox200pro",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2024-10-14",
+    "kho": 5134,
+    "da_gan": 769,
+    "do_phu": 0.149786,
+    "cau_D": 551
+   },
+   {
+    "may": "a52",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2021-03-17",
+    "kho": 5088,
+    "da_gan": 1206,
+    "do_phu": 0.237028,
+    "cau_D": 753
+   },
+   {
+    "may": "vivox300pro",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2025-10-13",
+    "kho": 4986,
+    "da_gan": 1610,
+    "do_phu": 0.322904,
+    "cau_D": 1155
+   },
+   {
+    "may": "xiaomi14u",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2024-02-22",
+    "kho": 4876,
+    "da_gan": 2756,
+    "do_phu": 0.565217,
+    "cau_D": 2067
+   },
+   {
+    "may": "s7edge",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2016-03-11",
+    "kho": 4735,
+    "da_gan": 4058,
+    "do_phu": 0.857022,
+    "cau_D": 2105
+   },
+   {
+    "may": "xiaomi15u",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2025-02-25",
+    "kho": 4576,
+    "da_gan": 1340,
+    "do_phu": 0.292832,
+    "cau_D": 953
+   },
+   {
+    "may": "mate30pro",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2019-09-19",
+    "kho": 4454,
+    "da_gan": 613,
+    "do_phu": 0.137629,
+    "cau_D": 282
+   },
+   {
+    "may": "mi11ultra",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2021-03-29",
+    "kho": 4337,
+    "da_gan": 3299,
+    "do_phu": 0.760664,
+    "cau_D": 2292
+   },
+   {
+    "may": "zfold7",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2025-07-09",
+    "kho": 4328,
+    "da_gan": 1175,
+    "do_phu": 0.271488,
+    "cau_D": 821
+   },
+   {
+    "may": "vivox200ultra",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2025-04-21",
+    "kho": 4311,
+    "da_gan": 889,
+    "do_phu": 0.206217,
+    "cau_D": 582
+   },
+   {
+    "may": "zfold5",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2023-07-26",
+    "kho": 4242,
+    "da_gan": 518,
+    "do_phu": 0.122112,
+    "cau_D": 354
+   },
+   {
+    "may": "pixel6pro",
+    "hang": "Google",
+    "ngay_ra_mat": "2021-10-19",
+    "kho": 4232,
+    "da_gan": 2093,
+    "do_phu": 0.494565,
+    "cau_D": 1424
+   },
+   {
+    "may": "zfold4",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2022-08-10",
+    "kho": 4206,
+    "da_gan": 592,
+    "do_phu": 0.140751,
+    "cau_D": 305
+   },
+   {
+    "may": "s22u",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2022-02-25",
+    "kho": 3962,
+    "da_gan": 2649,
+    "do_phu": 0.668602,
+    "cau_D": 1526
+   },
+   {
+    "may": "note20u",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2020-08-21",
+    "kho": 3709,
+    "da_gan": 2302,
+    "do_phu": 0.620652,
+    "cau_D": 1697
+   },
+   {
+    "may": "mi10pro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2020-02-13",
+    "kho": 3647,
+    "da_gan": 220,
+    "do_phu": 0.060324,
+    "cau_D": 176
+   },
+   {
+    "may": "findx9pro",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2025-10-16",
+    "kho": 3549,
+    "da_gan": 510,
+    "do_phu": 0.143702,
+    "cau_D": 377
+   },
+   {
+    "may": "xiaomi13pro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2022-12-11",
+    "kho": 3446,
+    "da_gan": 1521,
+    "do_phu": 0.441381,
+    "cau_D": 944
+   },
+   {
+    "may": "galaxya56",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2025-03-02",
+    "kho": 3214,
+    "da_gan": 199,
+    "do_phu": 0.061917,
+    "cau_D": 137
+   },
+   {
+    "may": "redminote14pro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2024-09-26",
+    "kho": 3179,
+    "da_gan": 827,
+    "do_phu": 0.260145,
+    "cau_D": 560
+   },
+   {
+    "may": "s21u",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2021-01-29",
+    "kho": 3151,
+    "da_gan": 2101,
+    "do_phu": 0.666772,
+    "cau_D": 1185
+   },
+   {
+    "may": "redminote13pro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2023-09-21",
+    "kho": 2863,
+    "da_gan": 1130,
+    "do_phu": 0.394691,
+    "cau_D": 889
+   },
+   {
+    "may": "p40pro",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2020-03-26",
+    "kho": 2778,
+    "da_gan": 2332,
+    "do_phu": 0.839453,
+    "cau_D": 1674
+   },
+   {
+    "may": "galaxya55",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2024-03-11",
+    "kho": 2766,
+    "da_gan": 282,
+    "do_phu": 0.101952,
+    "cau_D": 241
+   },
+   {
+    "may": "xiaomi12u",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2022-07-04",
+    "kho": 2750,
+    "da_gan": 2035,
+    "do_phu": 0.74,
+    "cau_D": 1495
+   },
+   {
+    "may": "vivov21",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2021-04-27",
+    "kho": 2711,
+    "da_gan": 193,
+    "do_phu": 0.071191,
+    "cau_D": 148
+   },
+   {
+    "may": "mi8",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2018-05-31",
+    "kho": 2689,
+    "da_gan": 1549,
+    "do_phu": 0.576051,
+    "cau_D": 862
+   },
+   {
+    "may": "findx9ultra",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2026-04-21",
+    "kho": 2677,
+    "da_gan": 325,
+    "do_phu": 0.121405,
+    "cau_D": 226
+   },
+   {
+    "may": "ip8|note8",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 2641,
+    "da_gan": 1717,
+    "do_phu": 0.650133,
+    "cau_D": 1055
+   },
+   {
+    "may": "xiaomi14",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2023-10-26",
+    "kho": 2476,
+    "da_gan": 185,
+    "do_phu": 0.074717,
+    "cau_D": 127
+   },
+   {
+    "may": "vivox300ultra",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2026-03-30",
+    "kho": 2370,
+    "da_gan": 419,
+    "do_phu": 0.176793,
+    "cau_D": 263
+   },
+   {
+    "may": "pixel9pro",
+    "hang": "Google",
+    "ngay_ra_mat": "2024-08-13",
+    "kho": 2365,
+    "da_gan": 445,
+    "do_phu": 0.188161,
+    "cau_D": 338
+   },
+   {
+    "may": "xiaomi13u",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2023-04-18",
+    "kho": 2355,
+    "da_gan": 988,
+    "do_phu": 0.419533,
+    "cau_D": 735
+   },
+   {
+    "may": "xiaomi17u",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2025-12-25",
+    "kho": 2309,
+    "da_gan": 135,
+    "do_phu": 0.058467,
+    "cau_D": 82
+   },
+   {
+    "may": "galaxya54",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2023-03-15",
+    "kho": 2229,
+    "da_gan": 1033,
+    "do_phu": 0.463437,
+    "cau_D": 728
+   },
+   {
+    "may": "findn5",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2025-02-20",
+    "kho": 2022,
+    "da_gan": 488,
+    "do_phu": 0.241345,
+    "cau_D": 326
+   },
+   {
+    "may": "xiaomi12pro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2021-12-28",
+    "kho": 1991,
+    "da_gan": 332,
+    "do_phu": 0.16675,
+    "cau_D": 225
+   },
+   {
+    "may": "p50pro",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2021-07-29",
+    "kho": 1762,
+    "da_gan": 203,
+    "do_phu": 0.11521,
+    "cau_D": 91
+   },
+   {
+    "may": "findx8ultra",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2025-04-10",
+    "kho": 1755,
+    "da_gan": 316,
+    "do_phu": 0.180057,
+    "cau_D": 207
+   },
+   {
+    "may": "note5",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2015-08-21",
+    "kho": 1731,
+    "da_gan": 1102,
+    "do_phu": 0.636626,
+    "cau_D": 534
+   },
+   {
+    "may": "pixel8pro",
+    "hang": "Google",
+    "ngay_ra_mat": "2023-10-04",
+    "kho": 1685,
+    "da_gan": 554,
+    "do_phu": 0.328783,
+    "cau_D": 363
+   },
+   {
+    "may": "lgv30",
+    "hang": "LG",
+    "ngay_ra_mat": "2017-08-31",
+    "kho": 1666,
+    "da_gan": 776,
+    "do_phu": 0.465786,
+    "cau_D": 521
+   },
+   {
+    "may": "pixel7pro",
+    "hang": "Google",
+    "ngay_ra_mat": "2022-10-06",
+    "kho": 1581,
+    "da_gan": 198,
+    "do_phu": 0.125237,
+    "cau_D": 142
+   },
+   {
+    "may": "xiaomi18promax",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2026-09-23",
+    "kho": 1574,
+    "da_gan": 185,
+    "do_phu": 0.117535,
+    "cau_D": 96
+   },
+   {
+    "may": "htcu11",
+    "hang": "HTC",
+    "ngay_ra_mat": "2017-05-16",
+    "kho": 1554,
+    "da_gan": 448,
+    "do_phu": 0.288288,
+    "cau_D": 257
+   },
+   {
+    "may": "mi11lite",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2021-03-29",
+    "kho": 1475,
+    "da_gan": 268,
+    "do_phu": 0.181695,
+    "cau_D": 198
+   },
+   {
+    "may": "reno5",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2020-12-30",
+    "kho": 1459,
+    "da_gan": 911,
+    "do_phu": 0.6244,
+    "cau_D": 587
+   },
+   {
+    "may": "realmegt7pro",
+    "hang": "Realme",
+    "ngay_ra_mat": "2024-11-04",
+    "kho": 1405,
+    "da_gan": 397,
+    "do_phu": 0.282562,
+    "cau_D": 264
+   },
+   {
+    "may": "galaxys24fe",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2024-09-26",
+    "kho": 1377,
+    "da_gan": 443,
+    "do_phu": 0.321714,
+    "cau_D": 389
+   },
+   {
+    "may": "findx2pro",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2020-03-06",
+    "kho": 1360,
+    "da_gan": 609,
+    "do_phu": 0.447794,
+    "cau_D": 380
+   },
+   {
+    "may": "s9plus",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2018-03-16",
+    "kho": 1300,
+    "da_gan": 590,
+    "do_phu": 0.453846,
+    "cau_D": 340
+   },
+   {
+    "may": "findx3pro",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2021-03-11",
+    "kho": 1262,
+    "da_gan": 304,
+    "do_phu": 0.240887,
+    "cau_D": 206
+   },
+   {
+    "may": "galaxya34",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2023-03-15",
+    "kho": 1215,
+    "da_gan": 599,
+    "do_phu": 0.493004,
+    "cau_D": 449
+   },
+   {
+    "may": "xiaomi15pro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2024-10-29",
+    "kho": 1144,
+    "da_gan": 495,
+    "do_phu": 0.432692,
+    "cau_D": 375
+   },
+   {
+    "may": "note4",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2014-10-17",
+    "kho": 1129,
+    "da_gan": 920,
+    "do_phu": 0.81488,
+    "cau_D": 414
+   },
+   {
+    "may": "pixel10pro",
+    "hang": "Google",
+    "ngay_ra_mat": "2025-08-20",
+    "kho": 1100,
+    "da_gan": 696,
+    "do_phu": 0.632727,
+    "cau_D": 553
+   },
+   {
+    "may": "ip6",
+    "hang": "Apple",
+    "ngay_ra_mat": "2014-09-19",
+    "kho": 1037,
+    "da_gan": 558,
+    "do_phu": 0.538091,
+    "cau_D": 337
+   },
+   {
+    "may": "pura70ultra",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2024-04-18",
+    "kho": 990,
+    "da_gan": 186,
+    "do_phu": 0.187879,
+    "cau_D": 136
+   },
+   {
+    "may": "mi5",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2016-03-01",
+    "kho": 989,
+    "da_gan": 668,
+    "do_phu": 0.67543,
+    "cau_D": 364
+   },
+   {
+    "may": "mate60pro",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2023-08-29",
+    "kho": 952,
+    "da_gan": 488,
+    "do_phu": 0.512605,
+    "cau_D": 373
+   },
+   {
+    "may": "vivox500pro",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2026-09-21",
+    "kho": 943,
+    "da_gan": 351,
+    "do_phu": 0.372216,
+    "cau_D": 259
+   },
+   {
+    "may": "mi10ultra",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2020-08-11",
+    "kho": 937,
+    "da_gan": 53,
+    "do_phu": 0.056564,
+    "cau_D": 36
+   },
+   {
+    "may": "pura80ultra",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2025-06-11",
+    "kho": 903,
+    "da_gan": 174,
+    "do_phu": 0.192691,
+    "cau_D": 143
+   },
+   {
+    "may": "galaxys24fe|xiaomi14tpro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 898,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "findx6pro",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2023-03-21",
+    "kho": 851,
+    "da_gan": 211,
+    "do_phu": 0.247944,
+    "cau_D": 152
+   },
+   {
+    "may": "redminote10pro",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2021-03-24",
+    "kho": 793,
+    "da_gan": 699,
+    "do_phu": 0.881463,
+    "cau_D": 539
+   },
+   {
+    "may": "minote10",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2019-11-06",
+    "kho": 732,
+    "da_gan": 353,
+    "do_phu": 0.48224,
+    "cau_D": 271
+   },
+   {
+    "may": "lgv30|note8",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 673,
+    "da_gan": 352,
+    "do_phu": 0.523031,
+    "cau_D": 242
+   },
+   {
+    "may": "oneplus10pro",
+    "hang": "OnePlus",
+    "ngay_ra_mat": "2022-01-11",
+    "kho": 647,
+    "da_gan": 153,
+    "do_phu": 0.236476,
+    "cau_D": 92
+   },
+   {
+    "may": "ip11pro|mate30pro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 638,
+    "da_gan": 420,
+    "do_phu": 0.658307,
+    "cau_D": 251
+   },
+   {
+    "may": "realmegt8pro",
+    "hang": "Realme",
+    "ngay_ra_mat": "2025-10-21",
+    "kho": 606,
+    "da_gan": 169,
+    "do_phu": 0.278878,
+    "cau_D": 123
+   },
+   {
+    "may": "note7fe",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2017-07-07",
+    "kho": 604,
+    "da_gan": 471,
+    "do_phu": 0.779801,
+    "cau_D": 232
+   },
+   {
+    "may": "pixel4xl",
+    "hang": "Google",
+    "ngay_ra_mat": "2019-10-15",
+    "kho": 578,
+    "da_gan": 31,
+    "do_phu": 0.053633,
+    "cau_D": 25
+   },
+   {
+    "may": "s5",
+    "hang": "Samsung",
+    "ngay_ra_mat": "2014-04-11",
+    "kho": 567,
+    "da_gan": 284,
+    "do_phu": 0.500882,
+    "cau_D": 167
+   },
+   {
+    "may": "lgg3",
+    "hang": "LG",
+    "ngay_ra_mat": "2014-05-28",
+    "kho": 502,
+    "da_gan": 67,
+    "do_phu": 0.133466,
+    "cau_D": 32
+   },
+   {
+    "may": "mi6",
+    "hang": "Xiaomi",
+    "ngay_ra_mat": "2017-04-28",
+    "kho": 498,
+    "da_gan": 338,
+    "do_phu": 0.678715,
+    "cau_D": 184
+   },
+   {
+    "may": "vivoxfold5",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2025-06-25",
+    "kho": 498,
+    "da_gan": 312,
+    "do_phu": 0.626506,
+    "cau_D": 196
+   },
+   {
+    "may": "xperiaz3",
+    "hang": "Sony",
+    "ngay_ra_mat": "2014-09-03",
+    "kho": 492,
+    "da_gan": 138,
+    "do_phu": 0.280488,
+    "cau_D": 80
+   },
+   {
+    "may": "mate40pro",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2020-10-22",
+    "kho": 460,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "vivoX100p",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2023-11-13",
+    "kho": 381,
+    "da_gan": 43,
+    "do_phu": 0.112861,
+    "cau_D": 33
+   },
+   {
+    "may": "x90proplus",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2022-11-22",
+    "kho": 358,
+    "da_gan": 93,
+    "do_phu": 0.259777,
+    "cau_D": 74
+   },
+   {
+    "may": "realme11pro",
+    "hang": "Realme",
+    "ngay_ra_mat": "2023-05-10",
+    "kho": 341,
+    "da_gan": 28,
+    "do_phu": 0.082111,
+    "cau_D": 23
+   },
+   {
+    "may": "findx8ultra|vivox200ultra",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 326,
+    "da_gan": 3,
+    "do_phu": 0.009202,
+    "cau_D": 0
+   },
+   {
+    "may": "oppofindX8p",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2024-10-24",
+    "kho": 282,
+    "da_gan": 201,
+    "do_phu": 0.712766,
+    "cau_D": 143
+   },
+   {
+    "may": "mi10pro|s20ultra",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 278,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "pixelxl",
+    "hang": "Google",
+    "ngay_ra_mat": "2016-10-04",
+    "kho": 277,
+    "da_gan": 2,
+    "do_phu": 0.00722,
+    "cau_D": 0
+   },
+   {
+    "may": "galaxya34|galaxya54",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 273,
+    "da_gan": 159,
+    "do_phu": 0.582418,
+    "cau_D": 121
+   },
+   {
+    "may": "x70proplus",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2021-09-09",
+    "kho": 271,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "pixel11pro",
+    "hang": "Google",
+    "ngay_ra_mat": "2026-08-12",
+    "kho": 265,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "findx5pro",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2022-02-24",
+    "kho": 224,
+    "da_gan": 97,
+    "do_phu": 0.433036,
+    "cau_D": 61
+   },
+   {
+    "may": "pixel2xl",
+    "hang": "Google",
+    "ngay_ra_mat": "2017-10-04",
+    "kho": 224,
+    "da_gan": 70,
+    "do_phu": 0.3125,
+    "cau_D": 40
+   },
+   {
+    "may": "findx7u",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2024-01-08",
+    "kho": 219,
+    "da_gan": 102,
+    "do_phu": 0.465753,
+    "cau_D": 84
+   },
+   {
+    "may": "a52|redminote10pro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 205,
+    "da_gan": 182,
+    "do_phu": 0.887805,
+    "cau_D": 153
+   },
+   {
+    "may": "ip18prm|xiaomi18promax",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 203,
+    "da_gan": 150,
+    "do_phu": 0.738916,
+    "cau_D": 72
+   },
+   {
+    "may": "ip16prm|xiaomi14tpro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 170,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "realmegt2pro",
+    "hang": "Realme",
+    "ngay_ra_mat": "2022-01-04",
+    "kho": 169,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "p60pro",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2023-03-23",
+    "kho": 162,
+    "da_gan": 3,
+    "do_phu": 0.018519,
+    "cau_D": 0
+   },
+   {
+    "may": "honormagicv5",
+    "hang": "Honor",
+    "ngay_ra_mat": "2025-07-02",
+    "kho": 145,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "note8|pixel2xl",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 136,
+    "da_gan": 123,
+    "do_phu": 0.904412,
+    "cau_D": 87
+   },
+   {
+    "may": "ip14prm|pixel7pro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 132,
+    "da_gan": 132,
+    "do_phu": 1.0,
+    "cau_D": 103
+   },
+   {
+    "may": "ip6|xperiaz3",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 122,
+    "da_gan": 122,
+    "do_phu": 1.0,
+    "cau_D": 98
+   },
+   {
+    "may": "realme13proplus",
+    "hang": "Realme",
+    "ngay_ra_mat": "2024-07-30",
+    "kho": 121,
+    "da_gan": 25,
+    "do_phu": 0.206612,
+    "cau_D": 12
+   },
+   {
+    "may": "ip18prm|vivox500pro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 114,
+    "da_gan": 1,
+    "do_phu": 0.008772,
+    "cau_D": 0
+   },
+   {
+    "may": "matex6",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2024-11-26",
+    "kho": 106,
+    "da_gan": 1,
+    "do_phu": 0.009434,
+    "cau_D": 0
+   },
+   {
+    "may": "honor400",
+    "hang": "Honor",
+    "ngay_ra_mat": "2025-05-22",
+    "kho": 98,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "htcu11|s8",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 95,
+    "da_gan": 95,
+    "do_phu": 1.0,
+    "cau_D": 41
+   },
+   {
+    "may": "pixel7a",
+    "hang": "Google",
+    "ngay_ra_mat": "2023-05-10",
+    "kho": 87,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "redminote14pro|xiaomi14tpro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 85,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "vivox50pro",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2020-06-01",
+    "kho": 78,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "reno13",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2024-11-25",
+    "kho": 70,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "vivox80pro",
+    "hang": "Vivo",
+    "ngay_ra_mat": "2022-04-25",
+    "kho": 52,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "ip15prm|redminote13pro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 38,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "ip6|note4",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 26,
+    "da_gan": 25,
+    "do_phu": 0.961538,
+    "cau_D": 22
+   },
+   {
+    "may": "reno10",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2023-05-24",
+    "kho": 26,
+    "da_gan": 26,
+    "do_phu": 1.0,
+    "cau_D": 23
+   },
+   {
+    "may": "mi6|s8",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 18,
+    "da_gan": 18,
+    "do_phu": 1.0,
+    "cau_D": 14
+   },
+   {
+    "may": "realme12proplus",
+    "hang": "Realme",
+    "ngay_ra_mat": "2024-01-29",
+    "kho": 17,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "ip12prm|mate40pro",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 14,
+    "da_gan": 14,
+    "do_phu": 1.0,
+    "cau_D": 13
+   },
+   {
+    "may": "reno10xzoom",
+    "hang": "Oppo",
+    "ngay_ra_mat": "2019-04-10",
+    "kho": 10,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "realme8pro",
+    "hang": "Realme",
+    "ngay_ra_mat": "2021-03-24",
+    "kho": 5,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "ipx|pixel2xl",
+    "hang": "ngoài danh mục",
+    "ngay_ra_mat": "",
+    "kho": 2,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "realme14proplus",
+    "hang": "Realme",
+    "ngay_ra_mat": "2025-01-16",
+    "kho": 2,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "honor90",
+    "hang": "Honor",
+    "ngay_ra_mat": "2023-05-29",
+    "kho": 1,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   },
+   {
+    "may": "mate10pro",
+    "hang": "Huawei",
+    "ngay_ra_mat": "2017-10-16",
+    "kho": 1,
+    "da_gan": 0,
+    "do_phu": 0.0,
+    "cau_D": 0
+   }
+  ],
+  "tom_may": {
+   "so_may": 148,
+   "do_phu": {
+    "chưa có câu nào": 22,
+    "dưới 10%": 17,
+    "10–49%": 63,
+    "từ 50%": 46
+   },
+   "cau_D": {
+    "từ 1.000": 32,
+    "300–999": 34,
+    "100–299": 32,
+    "1–99": 23,
+    "0": 27
+   }
+  }
+ }
+}

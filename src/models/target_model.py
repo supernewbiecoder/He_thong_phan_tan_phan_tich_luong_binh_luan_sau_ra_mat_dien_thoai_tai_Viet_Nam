@@ -1,4 +1,4 @@
-"""Mục đích: Luật mốc xác định máy được nhắc (`target_model`) cho từng lời nhận xét, xét cả bình luận chứ không chỉ một mệnh đề (docs/4-mo-hinh/dac-ta-suy-luan.md mục 5); cập nhật lần cuối: 2026-11-20.
+"""Mục đích: Luật mốc xác định máy được nhắc (`target_model`) cho từng lời nhận xét, xét cả bình luận chứ không chỉ một mệnh đề (docs/4-mo-hinh/dac-ta-suy-luan.md mục 5), và mẫu nhận tên hãng, tên máy có số đời dùng cho chiều 6 (`model_mention`); cập nhật lần cuối: 2026-12-03.
 
 Tên máy lấy từ danh mục `config/pipeline.yaml` (cùng file Công việc 12 dùng để kiểm). Chỉ nhận tên có chữ số và chỉ
 thuộc đúng một máy ("ip17prm", "S26 Ultra"); tên hãng trơn ("táo", "ss", "iphone") không đủ để biết máy nào.
@@ -13,6 +13,17 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 GIO_VN = timezone(timedelta(hours=7))   # Việt Nam không đổi giờ theo mùa, nên dùng độ lệch cố định
+
+# Chiều 6 (máy được nhắc): tên hãng, và tên máy có số đời dù không có trong danh mục. Chuyển từ
+# src/labeling/label_set.py (code khám phá nhãn) ngày 03/12, không đổi luật.
+_HANG = r"iphone|ip|samsung|ss|galaxy|xiaomi|redmi|poco|oppo|vivo|huawei|honor|pixel|sony|htc|oneplus|realme|vsmart|" \
+        r"vinsmart|bphone|nokia|apple|motorola|asus|nothing|tecno|infinix|meizu|lg|blackberry|lumia"
+# Tên máy cụ thể: tên hãng/dòng kèm số, hay số kèm hậu tố đời máy (vd "s23u", "14prm", "note 10", "16+", "15 thường").
+MAY_CU_THE = re.compile(
+    r"(?<!\w)(?:(?:" + _HANG + r"|note|mi|s|a|k|n|x|z ?flip|z ?fold|fold|find n?|mate|gt neo|ace|tab|pad|xs|g)"
+    r" ?\d+\w*(?: ?(?:pro|max|ultra|plus|prm|pm|promax|lite|edge|5g|\+))*|\d+ ?(?:pro|max|ultra|plus|prm|pm|"
+    r"promax|thường|\+)\w*|xs max|950xl|u ultra)(?!\w)")
+HANG = re.compile(r"(?<!\w)(?:" + _HANG + r")(?!\w)")
 
 # Nguồn của kết quả, theo thứ tự xét (ghi vào manifest để đếm)
 MENH_DE, MENH_DE_TRUOC, BINH_LUAN, BINH_LUAN_CHA, VIDEO, KHONG_RO = (

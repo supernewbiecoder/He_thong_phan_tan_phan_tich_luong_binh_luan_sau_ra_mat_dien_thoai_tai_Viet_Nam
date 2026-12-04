@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm API dashboard (src/serving) và script nạp DB (src/storage/load_db.py) theo contract aspect-mention v3; cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Kiểm API dashboard (src/serving) và script nạp DB (src/storage/load_db.py) theo contract aspect-mention v3; cập nhật lần cuối: 2026-12-03.
 
 Chạy từ thư mục gốc repo:  python -m pytest tests/test_serving_api.py -q
 Dùng mongomock nên không cần MongoDB. Đặt biến môi trường TEST_MONGO_URI (vd
@@ -746,3 +746,71 @@ def test_q6_detects_three_signals_excludes_short_and_minigame_and_measures_sensi
     assert sens["with_q6"]["n_neg"] == sens["without_q6"]["n_neg"]
     assert sens["net_shift_when_removed"] < 0
     assert "đã loại minigame" not in data["note"].lower()
+
+# ---------------------------------------------------------------- tab "Trả lời câu hỏi" (02/12)
+
+def test_questions_list_q1_to_q6_with_feasibility_and_live_counts(seeded):
+    seeded.comments.insert_many([   # Q6 dùng cùng bộ lọc với /api/q6: hai bình luận này không được đếm
+        {"comment_id": "k4", "video_id": "v1", "parent_id": None, "model": "x1", "is_spam": False,
+         "is_vietnamese": False, "spam_reasons": [], "published_at": "2023-02-10T05:00:00Z"},
+        {"comment_id": "k5", "video_id": "v1", "parent_id": None, "model": "x1", "is_spam": False,
+         "is_vietnamese": True, "is_minigame": True, "spam_reasons": [], "published_at": "2023-02-10T05:00:00Z"}])
+    d = get(seeded, "questions", model="x1", model_version=VERSION)
+    q = {item["id"]: item for item in d["questions"]}
+    assert list(q) == ["Q1", "Q2", "Q3a", "Q3b", "Q4", "Q5", "Q6"]
+    assert {item["feasibility"] for item in q.values()} <= {"kha_thi", "co_dieu_kien", "chua_kha_thi"}
+    assert all(item["measure"] and item["source"] and item["condition"] for item in q.values())
+    # Q1: tuần 1 có camera 30+10 và 10+10 = 60 lượt khen + chê; tuần 2 pin 5+15 = 20 (< 30); tuần 0 ngoài cửa sổ
+    assert [w["n_opinionated"] for w in q["Q1"]["data"]["weekly"]] == [60, 20, 0, 0]
+    assert q["Q1"]["data"]["weeks_enough"] == 1 and q["Q1"]["data"]["n_opinionated"] == 80
+    assert q["Q2"]["data"]["aspects_enough"] == 1               # chỉ camera >= 30
+    # Q3b đếm như tab So sánh: d1 (X thắng), d2 (viết từ phía r1, X thua), d3 (hòa); d4 so với máy ngoài phạm vi: bỏ
+    assert q["Q3b"]["data"] == {"n_comparison_mentions": 3, "n_decisive": 2}
+    compare = get(seeded, "compare", model="x1", model_version=VERSION)
+    assert sum(r["n_x_win"] + r["n_x_loss"] + r["n_tie"] for r in compare["q3b"]) == 3
+    assert q["Q4"]["data"] == {"predecessor": "p1", "n_opinionated_predecessor": 80}
+    assert q["Q5"]["data"]["n_owner_negative"] == 2             # c6, c7; c9 là chủ kênh
+    assert q["Q6"]["data"] == {"n_comments": 2}                 # k1, k2; k3 thuộc nhóm "r1|x1"; k4, k5 bị lọc
+    assert "duyệt" in d["note"] and d["data_status"]["illustrative"] in (True, False)
+
+
+def test_questions_attach_cv12_answers_only_when_they_exist(seeded):
+    seeded.analysis_results.update_one({}, {"$set": {"result.answers": {"Q1": {
+        "status": "label_evaluation_required", "planned_tests": 4, "estimable_tests": 3, "significant_tests": 1,
+        "unavailable_test_reasons": ["concentrated_video_counts", "ly_do_la"], "conclusions": []}}}})
+    q = {item["id"]: item for item in get(seeded, "questions", model="x1", model_version=VERSION)["questions"]}
+    a = q["Q1"]["analysis"]
+    assert (a["planned_tests"], a["estimable_tests"], a["significant_tests"]) == (4, 3, 1)
+    assert a["status_text"] == "Có số, chờ nhãn đã kiểm chứng"
+    assert a["unavailable_reasons"] == ["dữ liệu dồn vào ít video", "ly_do_la"]   # mã lạ giữ nguyên
+    assert q["Q2"]["analysis"] is None and q["Q6"]["analysis"] is None
+
+
+def test_questions_without_data_is_a_404_not_a_crash(db):
+    response = client_for(db).get("/api/questions")
+    assert response.status_code == 404
+
+
+def test_q3b_says_its_tests_are_shared_with_q3a(seeded):
+    q = {item["id"]: item for item in get(seeded, "questions", model="x1", model_version=VERSION)["questions"]}
+    assert q["Q3b"]["analysis_shared_with"] == "Q3a" and q["Q3a"]["analysis_shared_with"] is None
+
+
+def test_questions_for_an_unknown_model_is_a_404(seeded):
+    response = client_for(seeded).get("/api/questions", params={"model": "khong_co", "model_version": VERSION})
+    assert response.status_code == 404 and "khong_co" in response.json()["detail"]
+
+
+def test_questions_q4_when_the_model_has_no_predecessor(seeded):
+    q = {item["id"]: item for item in get(seeded, "questions", model="r1", model_version=VERSION)["questions"]}
+    assert q["Q4"]["data"] == {"predecessor": None, "n_opinionated_predecessor": 0}
+    assert q["Q4"]["analysis"] is None        # không có kết quả Công việc 12 cho r1
+
+
+def test_questions_hide_cv12_answers_when_the_analysis_does_not_match_the_counts(seeded):
+    stale = analysis_document(overall_x=(1, 2, 3))   # số đếm khác AGGREGATES
+    stale["result"]["answers"] = {"Q1": {"status": "ok", "planned_tests": 4, "estimable_tests": 4}}
+    seeded.analysis_results.replace_one({"analysis_id": stale["analysis_id"]}, stale)
+    d = get(seeded, "questions", model="x1", model_version=VERSION)
+    assert d["data_status"]["analysis"]["usable"] is False
+    assert all(item["analysis"] is None for item in d["questions"])

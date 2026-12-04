@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu A và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-12-01.
+"""Mục đích: Kiểm phiếu gán nhãn theo bộ nhãn chốt (cú pháp, luật tự kiểm ở hướng dẫn gán chính thức mục 10), rồi gộp các phiếu mẫu gộp (`mau_gop_<người>`, src/labeling/human_sample.py), mẫu A cũ và hiệu chỉnh thành nhãn chuẩn mỗi bình luận một dòng, đưa ca lệch vào sổ phân xử và tính đồng thuận (docs/3-gan-nhan/dac-ta.md mục 7, 8); cập nhật lần cuối: 2026-12-03.
 
 Chạy từ gốc repo:
     python -m src.labeling.check_sheet kiem data/labels/phieu/mau_a_n01.xlsx   # in lỗi từng dòng, không ghi gì
@@ -23,7 +23,7 @@ from src.models.target_model import doc_danh_muc
 
 from . import final_labels as FL
 from . import stats as T
-from .sample import GOC, _ghi_csv, doc_csv
+from src.io_utils import doc_csv, ghi_csv
 from .sheet import COT_NGUOI, DANH_MUC, PHIEU, RA
 
 CHIEU_SO = {"1": "lien_quan", "2": "noi_ve_thai_do", "3": "muc_dich", "4": "noi_ve_thai_do", "5": "da_dung",
@@ -34,6 +34,13 @@ KHONG_RO = "?"
 _MAY = r"([a-z0-9_]+|\?)"
 PHAN_TAT = re.compile(r"^([a-z_]+)\s*([-+=0]+)\s*(?:@\s*" + _MAY + r"\s*(?:([>~])\s*" + _MAY + r")?)?$")
 PHAN_DAY = re.compile(r"^([a-z_]+)\s*:\s*([a-z_+]+)\s*(?:@\s*" + _MAY + r"\s*(?:([>~])\s*" + _MAY + r")?)?$")
+# Tên hãng, tên dòng, hệ điều hành đứng một mình không phải tên máy: không ghi vào ten_may
+# (đặc tả bộ nhãn mục 7, điểm 19, thêm 02/12). Mã nào có trong danh mục máy thì không tính là tên hãng.
+TEN_HANG = frozenset({
+    "apple", "iphone", "ip", "ios", "samsung", "ss", "galaxy", "note", "xiaomi", "mi", "redmi", "poco", "oppo", "find",
+    "reno", "vivo", "realme", "huawei", "honor", "nokia", "sony", "xperia", "google", "pixel", "oneplus", "asus", "rog",
+    "zenfone", "lg", "htc", "motorola", "moto", "bphone", "bkav", "vsmart", "android", "promax",
+})
 
 
 class LoiPhieu(ValueError):
@@ -42,6 +49,18 @@ class LoiPhieu(ValueError):
 
 def tach(o: str) -> list[str]:
     return [x.strip() for x in re.split(r"[;,]", o or "") if x.strip()]
+
+
+def chuan_hoa_may(d: dict) -> dict:
+    """Bỏ dấu cách trong tên máy: ở từng mã của `ten_may` và ở từng phần của `noi_ve_thai_do` (phần máy sau @).
+
+    Luật từ 02/12 (đặc tả bộ nhãn mục 6): tên máy ngoài danh mục viết liền ("htc m8" -> "htcm8"). Nhãn LLM gán
+    trước đó còn tên có dấu cách; bước gộp nhãn LLM gọi hàm này trước `doc_dong` (docs/3-gan-nhan/dac-ta.md mục 3).
+    Phiếu người gán thì không gọi: tên có dấu cách bị báo lỗi để người gán sửa.
+    """
+    return {**d,
+            "ten_may": "; ".join(re.sub(r"\s+", "", x) for x in tach(d.get("ten_may"))),
+            "noi_ve_thai_do": ", ".join(re.sub(r"\s+", "", x) for x in tach(d.get("noi_ve_thai_do")))}
 
 
 def _mot(o: str, tat: dict, day: tuple, cot: str) -> str:
@@ -86,15 +105,41 @@ def doc_phan(o: str, ten_may: list[str]) -> list[dict]:
     return ra
 
 
-def doc_dong(d: dict, danh_muc: set[str]) -> tuple[dict, list[str]]:
-    """Một dòng phiếu đã điền -> (nhãn chuẩn hóa, cảnh báo). Sai luật thì ném LoiPhieu."""
+def bo_phan_may(o: str) -> str:
+    """Bỏ phần máy (từ @ trở đi) ở từng phần của noi_ve_thai_do: 'pin=@s24u>ip15prm, cam+' -> 'pin=, cam+'."""
+    return ", ".join(x.split("@")[0].strip() for x in tach(o))
+
+
+def doc_dong(d: dict, danh_muc: set[str], bo_qua_may: bool = False) -> tuple[dict, list[str]]:
+    """Một dòng phiếu đã điền -> (nhãn chuẩn hóa, cảnh báo). Sai luật thì ném LoiPhieu.
+
+    bo_qua_may=True (bước làm sạch nhãn LLM, docs/3-gan-nhan/dac-ta.md mục 3): bỏ phần máy (phần sau @, cột ten_may)
+    rồi kiểm mọi luật còn lại; nhãn trả về có ten_may rỗng và không có máy ở từng phần. Phiếu người gán không dùng.
+    """
     canh_bao = []
     tv = (d.get("tieng_viet") or "").strip().lower()
     if tv not in FL.ABBR_VIETNAMESE:
         raise LoiPhieu("tieng_viet: phải là 'co' hoặc 'khong'")
     lq = _mot(d.get("lien_quan"), FL.ABBR_RELEVANCE, FL.RELEVANCE, "lien_quan")
-    ten_may = [x.lower() for x in tach(d.get("ten_may"))]
-    phan = doc_phan(d.get("noi_ve_thai_do"), ten_may)
+    if bo_qua_may:
+        ten_may, danh_muc_thuong = [], set()
+        for x in tach(d.get("noi_ve_thai_do")):   # bỏ phần máy không được che lỗi thái độ: 'pin+@a>b' vẫn sai
+            truoc, _, sau = x.lower().partition("@")
+            if re.search(r"[>~]", sau) and not re.search(r"=|so_sanh", truoc):
+                raise LoiPhieu(f"noi_ve_thai_do: '{x}' có '>' hay '~' nhưng thái độ không phải so sánh (=)")
+        phan = doc_phan(bo_phan_may(d.get("noi_ve_thai_do")), [])
+    else:
+        ten_may = [x.lower() for x in tach(d.get("ten_may"))]      # mã máy không phân biệt hoa thường (từ 02/12)
+        co_cach = [m for m in ten_may if re.search(r"\s", m)]
+        if co_cach:
+            lien = re.sub(r"\s+", "", co_cach[0])
+            raise LoiPhieu(f"ten_may: tên máy viết liền, không dấu cách ('{co_cach[0]}' -> '{lien}')")
+        danh_muc_thuong = {x.lower() for x in danh_muc} if ten_may else set()   # danh mục có mã chữ hoa (vivoX100p)
+        hang = [m for m in ten_may if m in TEN_HANG and m not in danh_muc_thuong]
+        if hang:
+            raise LoiPhieu(f"ten_may: '{hang[0]}' là tên hãng hay dòng, không phải một máy; chỉ nhắc hãng thì may_nhac "
+                           "là h và để trống ten_may (đặc tả bộ nhãn mục 7, điểm 19)")
+        phan = doc_phan(d.get("noi_ve_thai_do"), ten_may)
     md = [_mot(x, FL.ABBR_PURPOSE, FL.PURPOSES, "muc_dich") for x in tach(d.get("muc_dich"))]
     dd = _mot(d.get("da_dung"), FL.ABBR_OWNER, FL.OWNER, "da_dung")
     mn = _mot(d.get("may_nhac"), FL.ABBR_MODEL_MENTION, FL.MODEL_MENTION, "may_nhac")
@@ -102,7 +147,7 @@ def doc_dong(d: dict, danh_muc: set[str]) -> tuple[dict, list[str]]:
         raise LoiPhieu("lien_quan là D thì phải có noi_ve_thai_do; khác D thì để trống noi_ve_thai_do")
     if not md:
         raise LoiPhieu("muc_dich không được trống")
-    if (mn == "goi_ten_may") != bool(ten_may):
+    if not bo_qua_may and (mn == "goi_ten_may") != bool(ten_may):
         raise LoiPhieu("may_nhac là t thì phải ghi ten_may; khác t thì để trống ten_may")
     if len(ten_may) >= 2 and any(p["may"] is None for p in phan):
         raise LoiPhieu("gọi tên từ hai máy: mỗi phần ở noi_ve_thai_do phải ghi @mã máy, "
@@ -111,7 +156,7 @@ def doc_dong(d: dict, danh_muc: set[str]) -> tuple[dict, list[str]]:
         raise LoiPhieu("@? chỉ dùng khi gọi tên từ hai máy (ten_may có từ hai mã); gọi tên một máy hay không máy nào "
                        "thì không ghi @")
     canh_bao += [f"ten_may '{m}' không có trong danh mục (được, nếu máy ngoài danh mục)" for m in ten_may
-                 if m not in danh_muc]
+                 if m not in danh_muc_thuong]
     if "bao_loi" in md and dd != "co":
         canh_bao.append("có bao_loi mà da_dung không phải c: xem lại")
     chua_chac = sorted({CHIEU_SO[c] for c in re.findall(r"[1-6]", d.get("chua_chac") or "")})
@@ -198,7 +243,7 @@ def gop(phieu: Path = PHIEU, ra: Path = RA, danh_muc: Path = DANH_MUC) -> dict:
     ma_may = set(doc_danh_muc(danh_muc))
     tep = {}
     for p in sorted(phieu.glob("*.csv")) + sorted(phieu.glob("*.xlsx")):
-        if p.stem.startswith(("mau_a_", "hieu_chinh")):
+        if p.stem.startswith(("mau_gop_", "mau_a_", "hieu_chinh")):
             tep[p.stem] = p if p.suffix == ".xlsx" or p.stem not in tep else tep[p.stem]
     nhan, loi = [], []
     for p in tep.values():
@@ -241,7 +286,7 @@ def gop(phieu: Path = PHIEU, ra: Path = RA, danh_muc: Path = DANH_MUC) -> dict:
                      "binh_luan_cha": chu[cid].get("binh_luan_cha", ""),
                      "cac_ban_gan": " || ".join(f"{x['nguoi_gan']}: {json.dumps(khoa_so_sanh(x), ensure_ascii=False)}"
                                                 for x in ds)})
-    _ghi_csv(so_px, COT_PX, lech + [d for d in px.values() if (d.get("px_lien_quan") or "").strip()])
+    ghi_csv(so_px, COT_PX, lech + [d for d in px.values() if (d.get("px_lien_quan") or "").strip()])
     tam = ra / "nhan_binh_luan.jsonl.tam"
     with open(tam, "w", encoding="utf-8") as f:
         for x in chuan:

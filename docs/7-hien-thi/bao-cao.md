@@ -1,10 +1,10 @@
 # Báo cáo tầng 7: dashboard đọc từ DB qua API (Công việc 13)
 
-> Mục đích: Báo cáo việc chuyển dashboard từ file JSON tĩnh sang đọc MongoDB qua API: đã làm gì, kiểm chứng thế nào, còn hạn chế gì; bản 17/11 và phần chuyển về `main` ngày 26/11; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Báo cáo việc chuyển dashboard từ file JSON tĩnh sang đọc MongoDB qua API: đã làm gì, kiểm chứng thế nào, còn hạn chế gì; bản 17/11, phần chuyển về `main` ngày 26/11, tab trả lời câu hỏi và bảng khả thi Q1–Q6 ngày 02/12; cập nhật lần cuối: 2026-12-02.
 
 Người thực hiện: Nguyễn Lê Quân. Cách chạy và mô tả kỹ thuật: [hướng dẫn tầng 7](huong-dan.md).
 
-**Ghi chú 26/11:** mục 1–5 là bản 17/11 trên nhánh `nlquan`, giữ nguyên số liệu lúc đó (dữ liệu `clean_data.jsonl` v1.0, contract v2, 9 khía cạnh cũ). Phần chuyển về `main` theo bộ nhãn chốt và contract v3 ở [mục 6](#6-chuyển-về-main-ngày-2611).
+**Ghi chú 26/11:** mục 1–5 là bản 17/11 trên nhánh `nlquan`, giữ nguyên số liệu lúc đó (dữ liệu `clean_data.jsonl` v1.0, contract v2, 9 khía cạnh cũ). Phần chuyển về `main` theo bộ nhãn chốt và contract v3 ở [mục 6](#6-chuyển-về-main-ngày-2611). Tab trả lời câu hỏi và bảng khả thi Q1–Q6 ở [mục 7](#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212).
 
 ## 1. Đã làm gì
 
@@ -24,7 +24,7 @@ Bốn tab theo kế hoạch của nhóm: **Theo dõi ra mắt** (Q1, Q2, Q5, c�
 
 ![Tab Sức khỏe hệ thống, giao diện tối](hinh-dashboard/cv13-suc-khoe-he-thong.png)
 
-Ba ảnh trên chụp khi DB chứa **số liệu minh họa** do `demo_data.py` (đã gỡ ngày 26/11) sinh bằng luật từ khóa. Chúng cho thấy giao diện, không phải kết quả phân tích.
+Ba ảnh trên chụp lại ngày 02/12 trên dữ liệu v4 với nhãn luật mốc `rule-v1.1` (bản 17/11 chụp trên số liệu của `demo_data.py`, đã gỡ). Đây là **số liệu minh họa**: ảnh cho thấy giao diện, không phải kết quả phân tích.
 
 ## 2. Cách xử lý số liệu minh họa
 
@@ -90,4 +90,37 @@ Sau khi viết xong, một lượt review độc lập đọc lại toàn bộ c
 | Lý do spam trên tab hệ thống theo 4 mã của `src/processing/flags.py` | Luật `cleaner/` cũ đã gỡ |
 | Thêm bước `nap_db` vào `python -m src.run` | Chạy một lệnh từ dữ liệu thô tới DB cho dashboard |
 
-Kiểm chứng trên dữ liệu v4: ___ (chờ chạy, xem [kế hoạch mục 4](../0-chung/ke-hoach.md)).
+Kiểm chứng trên dữ liệu v4 (02/12): xem [mục 7](#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212).
+
+## 7. Tab trả lời câu hỏi và khả thi Q1–Q6 (02/12)
+
+Phân công 02/12 giao Công việc 13 hai việc: dashboard cho thấy dữ liệu trả lời câu hỏi thế nào, và cùng Việt xem với đầu ra đã có thì câu nào khả thi. Hai việc gộp vào một tab mới, **Trả lời câu hỏi** (tab đầu tiên, endpoint `/api/questions`). Mỗi câu có:
+- đo bằng gì, lấy từ collection nào;
+- máy X đang có bao nhiêu dữ liệu (đếm sống trong DB);
+- Công việc 12 làm được bao nhiêu phép kiểm định, bao nhiêu có ý nghĩa, và vì sao không làm được phần còn lại;
+- điều kiện để trả lời được, cùng nút mở tab có biểu đồ.
+
+![Tab Trả lời câu hỏi](hinh-dashboard/cv13-tra-loi-cau-hoi.png)
+
+**Bảng khả thi.** Đây là đề xuất, chờ Việt góp ý và trưởng nhóm duyệt ([quyết định 5](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)). Nội dung giống `src/serving/api/questions.py`: sửa chỗ này thì sửa cả chỗ kia. Số liệu đếm trên v4 với nhãn `rule-v1.1` (số liệu minh họa), máy X là s23u, đời trước s22u, đối thủ iPhone 14 Pro Max và Xiaomi 13 Ultra. Mật độ theo nhãn người lấy từ báo cáo dữ liệu của Việt trong PR #2 (`docs/6-luu-tru/bao-cao-data-db-q1-q6.md`, chưa vào `main`).
+
+| Câu | Khả thi? | Căn cứ trên dữ liệu | Điều kiện |
+|---|---|---|---|
+| Q1 Đón nhận tốt hay dở | Khả thi | Cả 4 tuần đều có ít nhất 30 lượt khen + chê (1.604, 1.325, 774, 480). Trên cả dữ liệu, 55/124 máy đủ ngưỡng ở cả 4 tuần. Công việc 12 làm được 3/4 phép kiểm định | Nhãn của mô hình đã chấm trên tập test (bước 3.5). 77,5% nhận xét chỉ biết máy nhờ đoán theo video (quyết định 2) |
+| Q2 Ưu, nhược điểm | Khả thi | 11/11 khía cạnh đủ ngưỡng; 9/11 phép kiểm định làm được | Như Q1. Ở máy ít dữ liệu, khía cạnh hiếm chỉ mô tả được |
+| Q3a So với đối thủ | Có điều kiện | 28/33 ô máy × khía cạnh đủ dữ liệu, nhưng chỉ 7/55 phép kiểm định của họ Q3 làm được (dữ liệu dồn vào ít video, quá ít video) | Chốt đối thủ cùng thời cho từng máy (quyết định 5, Công việc 2) |
+| Q3b So sánh trực tiếp | Chưa khả thi | 0 nhận xét so sánh: `rule-v1.1` không nhận câu so sánh. Người gán: khoảng 2,5% bình luận so sánh rõ hai máy | Mô hình phải ra được thái độ `so_sanh` và máy so sánh (Công việc 10) |
+| Q4 Đời trước → đời này | Có điều kiện | Đời trước có 884 lượt khen + chê trong 4 tuần đầu, nhưng 0/11 phép kiểm định làm được | Đời trước phải đủ dữ liệu cùng giai đoạn; khai báo `predecessor_id` cho mọi máy |
+| Q5 Lỗi cần sửa | Có điều kiện, chỉ mô tả | 135 lời chê của người đã dùng máy; 2/11 phép kiểm định làm được. Người gán: khoảng 2,65% bình luận | Bộ loại lỗi (bước 4.4). Báo dạng mô tả, không xếp ưu tiên chắc chắn |
+| Q6 Seeding | Có điều kiện | Tín hiệu đủ trường (`author_hash`, `published_at`, văn bản). Thử PR #2 trên s23u: 0,68% bình luận bị gắn cờ, Net lệch +0,66 điểm khi bỏ | Nhóm chốt có làm Q6 không. Cần cờ `is_minigame` (Công việc 11: câu dự thi minigame chiếm phần lớn ca luật spam gắn nhầm) và duyệt tay độ chính xác các tín hiệu |
+
+Tóm lại, với đầu ra hiện có thì Q1, Q2 trả lời được (vẫn là số liệu minh họa cho tới khi có mô hình). Q3a, Q4, Q5, Q6 được một phần. Q3b chưa làm được.
+
+**Kiểm chứng trên dữ liệu v4 (02/12).**
+- Chạy `python -m src.run` trên v4 (473.786 bình luận, 307.557 mention `rule-v1.1`, 3.872 dòng aggregates) rồi `--tu nap_db --den nap_db` vào MongoDB 7.0: chạy hết, không lỗi.
+- API: `/api/health`, `meta`, `launch`, `compare`, `questions`, `system`, `overview` đều trả 200. `/api/q6` trả 404 vì PR #2 chưa vào `main`; tab ghi "chờ PR #2".
+- `python -m pytest tests/test_serving_api.py -q`: 57 test qua, trong đó 4 test mới cho tab này.
+- Mở cả 5 tab bằng Edge chạy ẩn và chụp lại ảnh. Sửa thêm hai lỗi hiển thị có sẵn: tên khía cạnh dài bị cắt ở biểu đồ Q2 và Q4 (nay bỏ phần trong ngoặc, tên đầy đủ ở tooltip); chú thích ma trận Q3a ghi "màu càng đậm giá trị càng lớn", sai ở giao diện tối.
+- Tab hệ thống ghi kết quả đo luật spam của Công việc 11 thay cho ghi chú cũ về `rule-v0`.
+
+**Hạn chế.** Mọi số vẫn là số liệu minh họa (nhãn luật). Q1–Q5 chỉ có kiểm định cho máy có cấu hình phân tích (`config/analysis.yaml`, hiện chỉ s23u); máy khác chỉ có số mô tả và tab ghi "Công việc 12 chưa tính câu này".

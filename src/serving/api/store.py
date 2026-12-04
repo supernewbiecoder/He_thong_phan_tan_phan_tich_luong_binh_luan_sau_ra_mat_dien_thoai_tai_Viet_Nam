@@ -1,4 +1,4 @@
-"""Mục đích: Đọc MongoDB và dựng dữ liệu cho từng tab của dashboard (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Đọc MongoDB và dựng dữ liệu cho từng tab của dashboard (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-12-03.
 
 Nguồn theo docs/0-chung/thiet-ke-du-lieu.md (contract aspect-mention v3):
   aggregates        số đếm khen/chê/không đánh giá/so sánh -> Q1, Q2, Q3a, Q4
@@ -19,6 +19,7 @@ from typing import Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 from .metrics import add_counts, same_counts, summarize
 from src.labeling.final_labels import NEGATIVE, POSITIVE
 
+from .questions import ANSWER_STATUS_TEXT, FEASIBILITY_TEXT, QUESTIONS, UNAVAILABLE_REASON_TEXT
 from .settings import ASPECTS, UNVERIFIED_LABEL_SOURCES, Settings
 
 ZERO = {"n_pos": 0, "n_neg": 0, "n_neu": 0, "n_cmp": 0}
@@ -615,6 +616,67 @@ class DashboardStore:
             }
 
         return self._cached(cache_key, build)
+
+    # ------------------------------------------------------------------ Tab "Trả lời câu hỏi"
+
+    def questions(self, model: Optional[str] = None, model_version: Optional[str] = None) -> Dict[str, object]:
+        """Mỗi câu Q1–Q6: đo bằng gì, có bao nhiêu dữ liệu cho máy X, Công việc 12 làm được bao nhiêu kiểm định."""
+        return self._cached(f"questions|{model}|{model_version}", lambda: self._questions(model, model_version))
+
+    def _questions(self, model: Optional[str], model_version: Optional[str]) -> Dict[str, object]:
+        scope, analysis, status, by_model, by_week, by_cell = self._context(model, model_version)
+        target, version, minimum = scope["target"], scope["model_version"], self.settings.min_opinionated
+        opinionated = lambda counts: int(counts.get("n_pos", 0)) + int(counts.get("n_neg", 0))
+        zero = ZERO
+        weekly = [{"week": w, "n_opinionated": opinionated(by_week.get((target, w), zero))} for w in self._weeks()]
+        aspects = {a: opinionated(by_cell.get((target, a), zero)) for a in ASPECTS}
+        peers = [card for card in scope["models"] if card["role"] != "X"]
+        # Q3b đếm bằng đúng hàm của tab So sánh: chỉ cặp X với đời trước, đối thủ trong phạm vi, có bên thắng hay hòa.
+        duels = self._head_to_head(target, [card["model_id"] for card in peers], version, [])
+        mentions = self.db.aspect_mentions
+        data = {
+            "Q1": {"weeks_enough": sum(w["n_opinionated"] >= minimum for w in weekly), "weeks": len(weekly),
+                   "weekly": weekly, "n_opinionated": opinionated(by_model.get((target,), zero))},
+            "Q2": {"aspects_enough": sum(n >= minimum for n in aspects.values()), "aspects": len(aspects)},
+            "Q3a": {"peers": [{"model_id": c["model_id"], "role": c["role"],
+                               "n_opinionated": opinionated(by_model.get((c["model_id"],), zero))}
+                              for c in peers if c["role"] != "P"],
+                    "cells_enough": sum(opinionated(by_cell.get((c["model_id"], a), zero)) >= minimum
+                                        for c in scope["models"] if c["role"] != "P" for a in ASPECTS),
+                    "cells": len(ASPECTS) * sum(c["role"] != "P" for c in scope["models"])},
+            "Q3b": {"n_comparison_mentions": sum(r["n_x_win"] + r["n_x_loss"] + r["n_tie"] for r in duels),
+                    "n_decisive": sum(r["n_decisive"] for r in duels)},
+            "Q4": {"predecessor": scope["predecessor"],
+                   "n_opinionated_predecessor": opinionated(by_model.get((scope["predecessor"],), zero))
+                   if scope["predecessor"] else 0},
+            "Q5": {"n_owner_negative": mentions.count_documents(self._mention_query(
+                version, target_model=target, is_owner=True, sentiment=NEGATIVE))},
+            # Cùng bộ lọc với /api/q6 (PR #2): bỏ bình luận không phải tiếng Việt và bình luận minigame.
+            "Q6": {"n_comments": self.db.comments.count_documents(
+                {"model": target, "is_vietnamese": {"$ne": False}, "is_minigame": {"$ne": True}})},
+        }
+        answers = (analysis or {}).get("answers") or {}
+        items = []
+        for spec in QUESTIONS:
+            answer = answers.get(spec["analysis_key"]) if spec["analysis_key"] else None
+            items.append({
+                **{key: spec[key] for key in ("id", "question", "measure", "source", "tab", "condition")},
+                "feasibility": spec["feasibility"], "feasibility_text": FEASIBILITY_TEXT[spec["feasibility"]],
+                # Công việc 12 kiểm định Q3a và Q3b trong cùng một họ Q3: số phép kiểm định là của cả họ.
+                "analysis_shared_with": spec.get("shared_with"),
+                "data": data[spec["id"]],
+                "analysis": None if answer is None else {
+                    "status": answer.get("status"),
+                    "status_text": ANSWER_STATUS_TEXT.get(answer.get("status"), answer.get("status")),
+                    "planned_tests": answer.get("planned_tests"), "estimable_tests": answer.get("estimable_tests"),
+                    "significant_tests": answer.get("significant_tests"),
+                    "unavailable_reasons": [UNAVAILABLE_REASON_TEXT.get(r, r)
+                                            for r in answer.get("unavailable_test_reasons") or []],
+                    "conclusions": answer.get("conclusions") or []},
+            })
+        return {"scope": scope, "data_status": status, "min_opinionated": minimum,
+                "note": "Khả thi là đề xuất của Công việc 13 cùng Việt, chờ trưởng nhóm duyệt (quyết định 5).",
+                "questions": items}
 
     # ------------------------------------------------------------------ Tab 3 và 4
 

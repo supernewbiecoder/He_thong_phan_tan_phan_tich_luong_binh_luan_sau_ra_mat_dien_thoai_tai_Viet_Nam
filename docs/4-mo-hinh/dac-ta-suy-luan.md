@@ -1,6 +1,6 @@
 # Đặc tả bước suy luận theo bình luận
 
-> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-12-03.
 
 **Code:** `src/models/run.py` (lệnh chạy, `suy_luan_binh_luan`), `src/models/aspect/keywords.py`, `src/models/sentiment/rules.py`, `src/models/target_model.py`, `src/models/owner_defect.py`. **Test:** `tests/test_models_run.py`.
 
@@ -99,7 +99,7 @@ So với quy tắc cũ của Công việc 10 ("xét comment cha, rồi máy củ
 
 **`target_model_source`** (contract v3) ghi đúng cột "Nguồn" ở bảng trên, để phân tích tách riêng phần đoán theo máy của video.
 
-**`model_mention`** (chiều 6, contract v3, hàm `may_duoc_nhac` trong `run.py`), xét cả bình luận: `goi_ten_may` khi có tên máy có số đời (trong danh mục, hay theo mẫu `MAY_CU_THE` của `src/labeling/label_set.py`); `chi_hang` khi chỉ có tên hãng hay dòng (mẫu `HANG`); còn lại `khong_nhac`.
+**`model_mention`** (chiều 6, contract v3, hàm `may_duoc_nhac` trong `run.py`), xét cả bình luận: `goi_ten_may` khi có tên máy có số đời (trong danh mục, hay theo mẫu `MAY_CU_THE` của `src/models/target_model.py`); `chi_hang` khi chỉ có tên hãng hay dòng (mẫu `HANG`); còn lại `khong_nhac`.
 
 **`days_since_launch`** = ngày đăng theo giờ Việt Nam (UTC+7, không đổi theo mùa) trừ `launch_date` của `target_model`. Cách tính giống `src/analysis/validation.py`.
 
@@ -115,7 +115,7 @@ So với quy tắc cũ của Công việc 10 ("xét comment cha, rồi máy củ
   - `true` khi có dấu hiệu đã dùng: "mình/tôi/em (đang/đã/mới) dùng/xài/mua", "đang dùng", "đã mua", "dùng được 2 tháng", "máy mình"…
   - **Không thấy thì `null`, không phải `false`**: không có từ khóa không chứng minh người viết chưa dùng.
   - Không tính "anh dùng…", vì thường là gọi người làm video.
-- **`defect_type`** luôn `null`. Bộ 9 loại lỗi cũ và luật `loai_loi` đã bỏ ngày 26/11 cùng 9 khía cạnh cũ; bộ loại lỗi mới làm trên mẫu riêng các bình luận báo lỗi ([kế hoạch tổng thể](../ho-so/ke-hoach-tong-the.md) bước 2.6). Q5 tạm tính lời chê của người đã dùng máy theo khía cạnh.
+- **`defect_type`** luôn `null`. Bộ 9 loại lỗi cũ và luật `loai_loi` đã bỏ ngày 26/11 cùng 9 khía cạnh cũ; bộ loại lỗi mới làm trên mẫu riêng các bình luận báo lỗi (việc 4.4 trong [kế hoạch](../0-chung/ke-hoach.md#gđ4-sau-absa)). Q5 tạm tính lời chê của người đã dùng máy theo khía cạnh.
 - **`purposes`** (chiều 3) luôn `null`: luật chưa suy mục đích.
 
 ## 7. Các trường còn lại

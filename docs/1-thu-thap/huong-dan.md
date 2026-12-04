@@ -1,159 +1,161 @@
-# yt-crawler — Crawler, lịch cào, quản lý hạn mức và Replay
+# Hướng dẫn thu thập: chạy crawler, chia việc hai máy, phát lại dữ liệu
 
-Phần việc của vai trò **DE: Crawler và Replay**. Đầu ra: comment YouTube đúng schema đã chốt, đẩy vào Kafka topic `raw_comments` (khóa `video_id`) và lưu archive JSONL trong `src/ingest/data/raw/` làm nguồn cho Replay.
+> Mục đích: Cách cài và chạy crawler YouTube (tìm video, cào bình luận, chạy theo lịch), quản lý hạn mức API, thêm máy và kênh, lấy thông tin tài khoản người viết, chia việc cho hai máy và phát lại dữ liệu qua Kafka; cập nhật lần cuối: 2026-12-03.
 
-> **Thư mục chạy lệnh:** các lệnh `python -m crawler.main ...` bên dưới phải được chạy từ `src/ingest`. Code tự đọc cấu hình chung tại `config/pipeline.yaml` ở root repository, còn `.env`, SQLite và dữ liệu runtime nằm trong `src/ingest`.
+Crawler nằm ở `src/ingest/crawler/`. Nó ghi bình luận ra file JSONL trong `src/ingest/data/raw/` (và đẩy vào Kafka nếu bật). Luật crawler phải theo (lấy video nào, bình luận nào, trường gì) nằm ở [đặc tả thu thập](dac-ta.md); file này chỉ nói cách chạy.
 
-## 1. Chuẩn bị (làm 1 lần)
+**Mọi lệnh `python -m crawler.main …` chạy từ thư mục `src/ingest`.** Code tự đọc cấu hình chung ở `config/pipeline.yaml` (gốc repo); `.env`, `state.db` và dữ liệu nằm trong `src/ingest`.
 
-1. **API key**: vào https://console.cloud.google.com → tạo project → *APIs & Services → Library* → bật **YouTube Data API v3** → *Credentials → Create credentials → API key*. Nên *Restrict key* chỉ cho YouTube Data API v3. Không cần OAuth vì chỉ đọc comment công khai.
-2. **Môi trường** (Python 3.11+, Docker):
-   ```bash
-   cd src/ingest                         # PowerShell: cd src\ingest
-   python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+## 1. Chuẩn bị (làm một lần)
+
+1. **Khóa API.** Vào https://console.cloud.google.com, tạo project, bật **YouTube Data API v3** (*APIs & Services → Library*), rồi tạo khóa (*Credentials → Create credentials → API key*). Nên giới hạn khóa chỉ cho YouTube Data API v3. Không cần OAuth vì chỉ đọc bình luận công khai.
+2. **Môi trường** (Python 3.11):
+
+   ```powershell
+   cd src\ingest
+   python -m venv .venv; .venv\Scripts\activate           # macOS/Linux: source .venv/bin/activate
    pip install -r requirements.txt
-   cp .env.example .env        # điền YOUTUBE_API_KEY, AUTHOR_SALT, CRAWLER_WORKER (p1 nếu chỉ một máy)
-   docker compose -f docker-compose.dev.yml up -d        # Kafka 1 node để dev (bỏ qua nếu chưa cần Kafka)
-   docker exec kafka-dev /opt/kafka/bin/kafka-topics.sh --create --topic raw_comments \
-       --partitions 3 --bootstrap-server localhost:9092
+   Copy-Item .env.example .env                            # macOS/Linux: cp .env.example .env
    ```
-   Trên PowerShell, dùng `Copy-Item .env.example .env` thay cho `cp`. Để trống `KAFKA_BOOTSTRAP` trong `.env` thì crawler chỉ ghi JSONL, vẫn dùng được.
-3. **AUTHOR_SALT**: cả nhóm dùng chung một giá trị, đặt 1 lần, không commit. Đổi muối giữa chừng sẽ làm `author_hash` không khớp nhau.
+
+   Mở `.env` và điền `YOUTUBE_API_KEY`, `AUTHOR_SALT` (**xin trưởng nhóm**, cả nhóm dùng chung), `CRAWLER_WORKER` (`p1` nếu chỉ một máy). Để trống `KAFKA_BOOTSTRAP` thì crawler chỉ ghi file, vẫn dùng được. `.env` không bao giờ commit.
+3. **Kafka (tùy chọn, chỉ khi thử streaming):**
+
+   ```bash
+   docker compose -f docker-compose.dev.yml up -d
+   docker exec kafka-dev /opt/kafka/bin/kafka-topics.sh --create --topic raw_comments --partitions 3 --bootstrap-server localhost:9092
+   ```
 
 ## 2. Quy trình chạy
 
 ```bash
-# (a) Chốt kênh: tìm ứng viên (mỗi lần search tốn 100 đơn vị, mặc định tối đa 3 lần)
+# (a) Chốt kênh. Tìm kênh ứng viên (mỗi lần tìm tốn 100 đơn vị, mặc định tối đa 3 lần):
 python -m crawler.main find-channels "review <tên máy>" "so sánh <máy A> <máy B>"
-#     → hoặc dùng danh sách tên ứng viên có sẵn trong config/pipeline.yaml rồi tìm ID tự động (~100 đơn vị/kênh):
-python -m crawler.main resolve-names      # ghi gợi ý ra config/channels.suggested.yaml, PHẢI mở link kiểm tra từng kênh
-#     → điền channel_id (UC... hoặc @handle), name, enabled, tags vào config/pipeline.yaml; điền models + aliases + launch_date
+#     hay tra mã kênh từ tên có sẵn trong config (~100 đơn vị/kênh), ghi gợi ý ra config/channels.suggested.yaml:
+python -m crawler.main resolve-names
+#     PHẢI mở link kiểm từng kênh, rồi điền channel_id, name, enabled vào config/pipeline.yaml
 
-# (b) Tìm video (đi qua playlist uploads của kênh, KHÔNG dùng search.list)
+# (b) Tìm video: đi qua danh sách video của kênh, KHÔNG dùng tìm kiếm
 python -m crawler.main discover
-python -m crawler.main models       # kiểm tra danh sách mẫu, cửa sổ thời gian và số video mỗi mẫu
-python -m crawler.main status       # xem số video mỗi mẫu máy → chốt mục còn mở "≥ 20 video review"
+python -m crawler.main models        # danh mục máy, cửa sổ thời gian, số video mỗi máy; ghi data/models.json
+python -m crawler.main status        # số video mỗi máy, hạn mức đã dùng
 
-# (c) Cào thử 1 lần, rồi chạy tự động
+# (c) Cào thử một lần, rồi chạy tự động
 python -m crawler.main crawl
-python -m crawler.main snapshot-videos      # chụp view/like/comment của video
-python -m crawler.main run          # scheduler: discover 6h, snapshot video 7h (giờ VN), crawl mỗi 30 phút
+python -m crawler.main snapshot-videos    # chụp lượt xem, like, số bình luận của video
+python -m crawler.main run                # theo lịch: discover 6h, snapshot 7h (giờ VN), crawl mỗi 30 phút
 
-# (d) Replay cho demo / đo hệ thống
-python -m crawler.main replay --speed 10 --dry-run          # in thử, không đẩy Kafka
-python -m crawler.main replay --speed 1   --model ip15prm  # đo độ trễ p50/p95 ở 1x
-python -m crawler.main replay --speed 10                    # đo consumer lag ở 10x
-python -m crawler.main replay --speed 10 --strip-stats      # demo: bỏ like/reply của "tương lai"
+# (d) Phát lại dữ liệu đã cào vào Kafka (demo, đo hệ thống)
+python -m crawler.main replay --speed 10 --dry-run         # in thử, không đẩy Kafka
+python -m crawler.main replay --speed 1 --model ip15prm    # đo độ trễ ở tốc độ thật
+python -m crawler.main replay --speed 10 --strip-stats     # bỏ like, reply "của tương lai"
+python -m crawler.main replay --group ip15prm --speed 10   # máy chính cùng mọi đối thủ
 ```
-Chạy bền trên Linux/macOS (không tắt khi đóng terminal): `nohup python -m crawler.main run > crawler.log 2>&1 &` hoặc dùng `tmux`. Trên Windows, chạy `python -m crawler.main run` trong PowerShell/Windows Terminal còn mở, hoặc cấu hình Task Scheduler/Windows service.
+
+Chạy bền trên Linux, macOS: `nohup python -m crawler.main run > crawler.log 2>&1 &` hay dùng `tmux`. Trên Windows: để cửa sổ PowerShell mở, hay đặt lịch bằng Task Scheduler.
+
+Sau khi cào, kiểm nhanh dữ liệu (dòng hỏng, trùng, sai schema, ngoài cửa sổ, phân bố theo máy): `python check_data.py`.
 
 ## 3. Schema v3 (nguồn sự thật: `crawler/schema.py`)
 
-**`comments`** (Kafka `raw_comments`, Mongo `comments`; khóa upsert là `comment_id`)
+Danh sách trường và ý nghĩa từng trường ở [đặc tả thu thập mục 4](dac-ta.md#4-trường-ghi-ra-và-quyền-riêng-tư); định dạng bắt buộc ở `contracts/comment-event.schema.json`. Những điểm chỉ người chạy crawler cần biết:
 
-| Trường | Kiểu | Ghi chú |
-|---|---|---|
-| comment_id | string | khóa chính; consumer ghi Mongo bằng **upsert** theo trường này để xử lý lại không sinh bản sao |
-| video_id | string | khóa Kafka |
-| parent_id | string/null | luôn trỏ về comment gốc (YouTube chỉ có 2 tầng; trả lời ai nằm ở `@tên` trong text) |
-| parent_text | string/null | **mới.** Nội dung comment gốc, làm ngữ cảnh cho reply, đỡ phải join trong Spark |
-| model | string | tên mẫu theo video, lấy từ `models[].name` trong config (ví dụ `ip15prm`). Mẫu chính và đối thủ đều là một giá trị `model`; quan hệ giữa chúng nằm trong `data/models.json`. Video nhắc nhiều mẫu thì nối bằng `\|`, ví dụ `ip15prm\|ip16prm`. Luật nhận diện tên máy trong comment để ghi đè là việc của Data Science |
-| source | string | **mới.** Hiện luôn là `youtube` |
-| text, text_norm | string | `text_norm` do Data Science ghi |
-| author_hash | string | SHA-256(salt + channel ID tác giả) |
-| published_at | datetime UTC | thời gian sự kiện |
-| like_count | int | số like **tại `fetched_at`** |
-| reply_count | int/null | **mới.** `totalReplyCount`, chỉ có ở comment gốc |
-| fetched_at | datetime UTC | **mới.** Lúc API trả số liệu |
-| ingested_at | datetime UTC | lúc vào Kafka (Replay ghi đè), dùng đo độ trễ |
-| schema_version | int | Hiện là 3 |
-| author_name | string/null | **v3.** Tên hiển thị người bình luận lúc lấy (từ 2023 thường là `@handle`). null nếu comment đã bị xóa |
-| author_channel_created_at | datetime UTC/null | **v3.** Ngày tạo kênh của người bình luận |
-| author_video_count | int/null | **v3.** Số video công khai của kênh người bình luận |
-| author_subscriber_count | int/null | **v3.** Số người đăng ký; null nếu người đó ẩn hoặc không lấy được |
-| author_is_creator | bool | **v3.** true nếu người bình luận là chủ kênh của video (creator/hãng/shop trả lời, ~2,8%): nên loại khỏi phân tích ý kiến người dùng |
-| author_fetched_at | datetime UTC/null | **v3.** Lúc lấy các trường author_*. Chính sách YouTube: làm mới hoặc xóa sau 30 ngày (`enrich-authors --refresh-days 30`) |
-
-**`videos`** (Mongo `videos`, file `src/ingest/data/raw/videos-YYYY-MM-DD.jsonl` khi dùng layout `daily`, hoặc `src/ingest/data/raw/videos.jsonl` khi dùng layout `single`): mỗi lần chụp là một dòng gồm video_id, channel_id, channel_title, title, published_at, model (cùng quy ước như trên), video_type (heuristic từ tiêu đề: review/unbox/compare/long_term), source, view_count, like_count, comment_count, fetched_at, schema_version. Dùng để chuẩn hóa (ví dụ comment trên 1.000 lượt xem), không gắn vào từng comment. Dislike đã bị ẩn khỏi API.
-
-Lưu ý khi dùng: `like_count` và `reply_count` là ảnh chụp lúc cào lần đầu, crawler không cập nhật lại. Khi phát lại dữ liệu cũ, hai số này là số của "tương lai" so với thời điểm phát; demo dùng `replay --strip-stats` hoặc chỉ dùng chúng cho bảng xếp hạng cuối kỳ.
+- Khóa Kafka là `video_id`; ghi vào MongoDB thì **upsert** theo `comment_id`, để xử lý lại không sinh bản trùng.
+- `text` lấy từ `textDisplay` (chữ trơn) vì khóa API không đọc được `textOriginal`. Đầu reply có thể còn `@tên`.
+- `ingested_at` do bộ ghi điền lúc ghi; `replay` ghi đè trường này khi phát lại, còn `fetched_at` giữ nguyên.
+- `like_count`, `reply_count` là ảnh chụp lần cào đầu. Khi phát lại dữ liệu cũ, đó là số "của tương lai": demo thì dùng `replay --strip-stats`.
+- `author_is_creator = true` (khoảng 2,8%) là chủ kênh, hãng hay shop trả lời: nên loại khỏi phân tích ý kiến người dùng.
 
 ## 4. Hạn mức (quota)
 
 | Phương thức | Chi phí | Dùng để |
 |---|---|---|
-| `commentThreads.list` | 1 / trang 100 comment | cào comment chính |
-| `comments.list` | 1 / trang | lấy đủ reply của một comment |
-| `playlistItems.list`, `videos.list`, `channels.list` | 1 | tìm video, lấy commentCount, giải mã kênh |
-| `search.list` | **100** | chỉ để tìm kênh ứng viên |
+| `commentThreads.list` | 1 mỗi trang 100 bình luận | Cào bình luận |
+| `comments.list` | 1 mỗi trang | Lấy đủ reply của một bình luận |
+| `playlistItems.list`, `videos.list`, `channels.list` | 1 | Tìm video, lấy số bình luận, tra kênh |
+| `search.list` | **100** | Chỉ để tìm kênh ứng viên |
 
-Mặc định 10.000 đơn vị/ngày/project, reset lúc **nửa đêm giờ Thái Bình Dương** (≈ 14h hoặc 15h giờ VN tùy mùa). Ước tính: 20.000 comment ≈ 200-400 đơn vị; discover 20 kênh < 100 đơn vị. Hạn mức dư rất nhiều **nếu tránh `search.list`**.
+Mặc định 10.000 đơn vị mỗi ngày mỗi project, đặt lại lúc nửa đêm giờ Thái Bình Dương (khoảng 14h–15h giờ Việt Nam). Ước tính: 20.000 bình luận tốn 200–400 đơn vị; quét 20 kênh dưới 100 đơn vị. Tránh `search.list` là đủ dùng.
 
-Cơ chế trong code (`crawler/quota.py`):
-- Đếm đơn vị **trước** mỗi request (request lỗi cũng tốn ≥ 1), lưu SQLite nên restart không mất.
-- 3 lớp chặn: ngưỡng ngày (`quota.safety_ratio` trong `config/pipeline.yaml`, hiện 97% của 10.000), ngân sách mỗi lần chạy (600), trần số lần `search.list`/ngày (80).
-- Gặp lỗi `quotaExceeded` từ API thì đánh dấu hết hạn mức cả ngày PT.
-- Crawl dừng giữa chừng được: lưu `page_token` sau mỗi trang, lần sau làm tiếp; `seen` chống trùng.
+Trong code (`crawler/quota.py`): đếm đơn vị **trước** mỗi lần gọi và lưu SQLite, nên khởi động lại không mất; gặp lỗi `quotaExceeded` thì coi như hết hạn mức cả ngày; cào dừng giữa chừng được vì `page_token` được lưu sau mỗi trang. Không mở thêm project để lách hạn mức; thiếu thì điền form xin tăng của Google.
 
-Không tạo nhiều project để lách hạn mức (vi phạm điều khoản). Nếu thiếu, điền form xin tăng quota của Google.
-
-## 5. Các điểm cần báo lại nhóm
-
-- **Schema `model` đã đổi giá trị**: trước là `main`/`rival`/`both`, nay là tên mẫu trong config (`ip15prm`) hoặc `a|b` cho video nhiều mẫu. Kiểu vẫn là string nhưng cần báo cả 3 team; dashboard so sánh 2 mẫu thì chọn cặp mẫu cần so.
-- `text` lấy từ `textDisplay` (plain text) vì API key không đọc được `textOriginal`. Có thể còn `@tên` ở đầu reply.
-- `ingested_at` do Sink điền lúc ghi, Replay ghi đè khi phát lại; `fetched_at` giữ nguyên.
-- Video có commentCount = 0 vẫn được cào (video mới đăng); chỉ video tắt bình luận mới bị loại.
-- Giới hạn: theo dõi live chỉ bắt comment cấp 1 mới; reply mới dưới comment cũ sẽ không được bắt. Với đề tài này chấp nhận được.
-- Chính sách YouTube API có yêu cầu về lưu trữ/làm mới dữ liệu; nên đọc YouTube API Services Developer Policies trước khi công bố bộ dữ liệu.
-
-## 6. Mẫu chính, nhiều đối thủ và thêm mẫu mới (tự động, không sửa code)
+## 5. Thêm máy, đối thủ, kênh (không sửa code)
 
 ```yaml
 models:
-  - name: ip15prm                      # nhãn ghi vào trường `model`
+  - name: ip15prm                      # mã máy ghi vào trường `model`
     aliases: ["iPhone 15 Pro Max", "ip15 pro max"]
     launch_date: "2023-09-12"
-    rivals:                            # mỗi mẫu chính có thể có NHIỀU đối thủ
+    rivals:                            # mỗi máy chính có thể có nhiều đối thủ
       - name: s24u
         aliases: ["Galaxy S24 Ultra", "S24 Ultra"]
-        launch_date: "2024-01-10"      # bỏ trống thì dùng ngày của mẫu chính
-      - name: xiaomi14u
-        aliases: ["Xiaomi 14 Ultra"]
-  - name: ip16prm
-    aliases: ["iPhone 16 Pro Max"]
-    launch_date: "2024-09-20"
-    rivals: [s24u, {name: p9pro, aliases: ["Pixel 9 Pro"]}]   # s24u dùng lại cho mẫu chính thứ hai
+        launch_date: "2024-01-10"      # bỏ trống thì dùng ngày của máy chính
 ```
-- Thêm mẫu chính hoặc đối thủ bằng cách sửa `config/pipeline.yaml`. Nếu `run` đang chạy thì **không cần khởi động lại**: mỗi job nạp lại config, discover (6h sáng) tìm video mới rồi crawl (mỗi 30 phút) cào. Muốn chạy ngay: `discover` rồi `crawl`.
-- `python -m crawler.main models` in cây mẫu chính, đối thủ, cửa sổ thời gian, số video đã có; đồng thời ghi **`data/models.json`** (danh sách nhóm `main -> rivals`, vai trò `roles`, `rival_of`) để dashboard biết cặp nào so với cặp nào. Quan hệ main/rival nằm trong file này chứ không nằm trong từng comment.
-- Trường `model` của comment/video là tên một mẫu (`s24u`), hoặc nhiều mẫu nối bằng `|` (`ip15prm|s24u`) khi video nhắc nhiều mẫu.
-- Video chỉ được nhận khi đăng trong cửa sổ của mẫu (ngày ra mắt trừ `video_window_before_days` đến hết `window_weeks` tuần), nên video so sánh đăng sau cửa sổ của mẫu cũ chỉ gắn nhãn mẫu mới. Muốn đối thủ cùng cửa sổ với mẫu chính, bỏ trống `launch_date` của đối thủ.
-- Video đã cào giữ nguyên nhãn cũ khi bạn thêm alias hoặc mẫu mới (chỉ video còn `pending` mới được gắn lại nhãn).
-- Thiếu `launch_date` thì quét video 365 ngày gần nhất và không giới hạn 4 tuần; nên điền để dữ liệu đúng phạm vi đề tài.
-- Phát lại theo nhóm: `python -m crawler.main replay --group ip15prm --speed 10` (mẫu chính cùng mọi đối thủ), hoặc `--model s24u`.
-- Đổi nhãn dữ liệu cũ (nhãn `main`/`rival` từ trước): `python -m crawler.main relabel main=ip15prm rival=s24u "both=ip15prm|s24u" --files comments-2026-10-19.jsonl videos-20261019.jsonl --dry-run`. **Luôn chỉ rõ `--files`**: các lần cào với cấu hình khác nhau cùng dùng nhãn `main`/`rival`, nên đổi hàng loạt sẽ gắn nhầm. File gốc được sao lưu vào `data/raw_backup/`.
 
-## 7. File dữ liệu, trùng comment và `database is locked`
+- Sửa `config/pipeline.yaml` là đủ. Lệnh `run` đang chạy thì **không cần khởi động lại**: mỗi lần chạy, các việc đều nạp lại config. Muốn chạy ngay: `discover` rồi `crawl`.
+- Video chỉ được nhận khi đăng trong cửa sổ của máy (ngày ra mắt trừ `video_window_before_days`, tới hết `window_weeks` tuần). Muốn đối thủ cùng cửa sổ với máy chính thì bỏ trống `launch_date` của đối thủ.
+- Video đã cào giữ nguyên nhãn máy cũ khi thêm tên gọi hay máy mới; chỉ video còn `pending` mới được gắn lại. Sửa dữ liệu cũ sau khi đổi config: `crawler/repair_labels.py`, `crawler/repair_missing.py`.
+- Đổi nhãn máy của dữ liệu rất cũ (`main`/`rival` thời đầu): `python -m crawler.main relabel … --files <file> --dry-run`. **Luôn ghi rõ `--files`**: đổi hàng loạt sẽ gắn nhầm. File gốc được sao lưu vào `data/raw_backup/`.
 
-- **File dữ liệu không bao giờ bị ghi đè**: crawler chỉ ghi nối (append) vào cuối file. Mọi mẫu máy cào trong cùng ngày dùng chung một file, phân biệt bằng trường `model`. Tên file `comments-YYYY-MM-DD.jsonl` tính theo ngày giờ `timezone` trong config (bản cũ tính theo UTC).
-- `output.layout: single` trong `config/pipeline.yaml` ghi mọi thứ vào **một** file `comments.jsonl` (và `videos.jsonl`); `daily` là mỗi ngày một file.
-- **Chỉ một tiến trình ghi tại một thời điểm.** Các lệnh `discover`, `crawl`, `run`, `snapshot-videos`, `relabel`, `dedupe`... xin khóa `data/crawler.lock`; nếu đã có tiến trình khác, lệnh dừng ngay và báo PID. `status`, `models`, `replay` không cần khóa. Trong `run`, các job chạy lần lượt.
-- **Mỗi comment chỉ được ghi một lần.** Trước khi ghi, crawler "xí chỗ" comment_id trong bảng `seen` bằng một lệnh nguyên tử; chỉ comment xí được mới được ghi, và mọi thứ nằm trong một transaction (Kafka lỗi thì rollback, không sinh bản trùng). Kafka được gửi trước, file archive ghi sau.
-- Dọn dữ liệu cũ đã bị trùng: `python -m crawler.main dedupe --dry-run`, rồi `python -m crawler.main dedupe` (hoặc `dedupe --merge` để gộp tất cả vào một file `comments.jsonl`). File gốc được sao lưu vào `data/raw_backup/`.
+## 6. File dữ liệu, bình luận trùng, khóa ghi
 
-## 8. Thông tin tài khoản người bình luận (schema v3)
+- **File dữ liệu không bao giờ bị ghi đè**: crawler chỉ ghi nối vào cuối file. `output.layout: single` ghi mọi thứ vào một `comments.jsonl` (và `videos.jsonl`); `daily` thì mỗi ngày một file, tên theo ngày giờ `timezone` trong config.
+- **Chỉ một tiến trình ghi một lúc.** Các lệnh ghi (`discover`, `crawl`, `run`, `snapshot-videos`, `relabel`, `dedupe`…) xin khóa `data/crawler.lock`; có tiến trình khác thì dừng ngay và báo PID. `status`, `models`, `replay` không cần khóa.
+- **Mỗi bình luận chỉ ghi một lần.** Trước khi ghi, crawler giữ chỗ `comment_id` trong bảng `seen` bằng một lệnh nguyên tử, và mọi thứ nằm trong một giao dịch: Kafka lỗi thì quay lui, không sinh bản trùng. Kafka được gửi trước, file ghi sau.
+- Dọn dữ liệu cũ bị trùng: `python -m crawler.main dedupe --dry-run`, rồi `dedupe` (hay `dedupe --merge` để gộp mọi file thành một `comments.jsonl`). File gốc được sao lưu.
 
-Channel ID và tên thật chỉ lưu trong `state.db` (bảng `comment_authors`, `authors`); dataset chung vẫn chỉ có `author_hash` + 6 trường `author_*`. Comment cào **mới** được gắn ngay lúc cào (thêm ~1 đơn vị/50 tác giả mới). Comment **cũ** phải tra ngược:
+## 7. Thông tin tài khoản người bình luận
+
+Mã kênh và tên thật chỉ lưu trong `state.db`; dữ liệu chung chỉ có `author_hash` và 6 trường `author_*`. Bình luận cào **mới** được gắn ngay lúc cào. Bình luận **cũ** phải tra ngược:
 
 ```bash
-python -m crawler.main backfill-authors            # comment_id -> kênh + tên (1 đơn vị/50 comment; 473k comment ~ 9.500 đơn vị)
-python -m crawler.main enrich-authors              # kênh -> ngày tạo, số video, sub (1 đơn vị/50 kênh; ~165k kênh ~ 3.300 đơn vị)
-python -m crawler.main apply-authors --dry-run     # xem độ phủ
-python -m crawler.main apply-authors               # ghi vào data/raw/comments*.jsonl (sao lưu trước), nâng lên v3
-python -m crawler.main status                      # dòng "Tài khoản người bình luận" cho biết tiến độ
+python -m crawler.main backfill-authors          # bình luận → kênh, tên (1 đơn vị/50 bình luận; 473 nghìn ≈ 9.500 đơn vị)
+python -m crawler.main enrich-authors            # kênh → ngày tạo, số video, số người đăng ký (1 đơn vị/50 kênh)
+python -m crawler.main apply-authors --dry-run   # xem độ phủ
+python -m crawler.main apply-authors             # ghi vào data/raw/comments*.jsonl (có sao lưu)
 ```
-Hết quota giữa chừng thì chạy lại lệnh, nó làm tiếp phần chưa tra. `apply-authors` báo **hash lệch salt** nếu `AUTHOR_SALT` khác salt lúc cào: khi đó mọi người phải dùng chung một salt.
 
-## 9. Chia việc cho nhiều người
+Hết hạn mức giữa chừng thì hôm sau chạy lại đúng lệnh đó, nó làm tiếp. `apply-authors` báo **hash lệch salt** nếu `AUTHOR_SALT` khác lúc cào: khi đó mọi người phải dùng chung một salt.
 
-Mỗi người 1 khóa API + 1 nhóm kênh, **cùng** `models`, cùng `AUTHOR_SALT`, cùng phiên bản code. Kênh nào có `owner: p2` trong `config/pipeline.yaml` chỉ máy có `CRAWLER_WORKER=p2` cào; kênh không ghi owner thuộc `workers.default_owner` (p1). Việc tra tài khoản chia bằng `--part 1/2` / `--part 2/2`. Hướng dẫn đầy đủ cho người thứ hai: **[docs/huong-dan-crawl-2-may.md](huong-dan-crawl-2-may.md)**.
+## 8. Những điều cần biết khi dùng dữ liệu crawler
+
+- Video có 0 bình luận vẫn được cào (video mới đăng); chỉ video tắt bình luận bị bỏ.
+- Theo dõi trực tiếp chỉ bắt bình luận gốc mới; reply mới dưới bình luận cũ không được bắt. Với đề tài này chấp nhận được.
+- Đọc *YouTube API Services Developer Policies* trước khi công bố bất kỳ bộ dữ liệu nào.
+
+## 9. Chia việc cho hai máy
+
+Dùng khi muốn chia khối lượng cho hai khóa API. Máy `p1` là máy **tổng hợp**: giữ dữ liệu chính, nhận dữ liệu của `p2` và ghi vào bộ dữ liệu. Lưu ý: chính sách YouTube coi việc chạy một crawler bằng hai project để nhân đôi hạn mức là vùng xám (quyết định 8 của [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); cách tuân thủ là một khóa, chạy lâu hơn, hay xin tăng hạn mức.
+
+**Phải giống nhau giữa hai máy:** cùng commit code, cùng `config/pipeline.yaml`, **cùng `AUTHOR_SALT`** (khác salt thì không gộp được người viết), cùng múi giờ, `window_weeks`, `output.layout: single`.
+
+**Khác nhau:**
+
+| | p1 | p2 |
+|---|---|---|
+| `YOUTUBE_API_KEY` | khóa của p1 | khóa của p2 (project riêng) |
+| `CRAWLER_WORKER` | `p1` | `p2` |
+| Kênh phụ trách | kênh không ghi `owner` | kênh có `owner: p2` |
+| `KAFKA_BOOTSTRAP` | theo pipeline của nhóm | để trống; p1 đẩy Kafka sau khi gộp |
+
+Đổi cách chia thì sửa `owner:` trong `config/pipeline.yaml`, commit, cả hai `git pull`. Một kênh chỉ có **một** owner.
+
+**Cài máy p2 (một lần):** làm như mục 1 với `CRAWLER_WORKER=p2`, chép `data/state.db` từ máy p1 sang (để không cào lại từ đầu), rồi chạy `python -m crawler.main worker-init` (xóa sổ hạn mức của p1 trong bản sao, in danh sách kênh p2 phụ trách) và `status`.
+
+**Việc A: tra tài khoản cho bình luận cũ, chia đôi.** p1 gửi p2 file `comments.jsonl` (chỉ để đọc mã bình luận; không đặt vào `data/raw/` của p2):
+
+```bash
+# máy p2
+python -m crawler.main backfill-authors --part 2/2 --ids-from share/comments_p1.jsonl
+python -m crawler.main enrich-authors
+python -m crawler.main authors-export                 # → data/raw/authors-export-p2.jsonl, gửi cho p1
+# máy p1, song song
+python -m crawler.main backfill-authors --part 1/2
+python -m crawler.main enrich-authors
+python -m crawler.main authors-import <đường dẫn>/authors-export-p2.jsonl
+python -m crawler.main apply-authors --dry-run && python -m crawler.main apply-authors
+```
+
+**Việc B: cào hằng ngày.** Trên p2, `discover`, `crawl`, `snapshot-videos` (hay `run`) chỉ đụng tới kênh `owner: p2`.
+
+**Gộp về p1** (mỗi tuần, hay trước khi phân tích): p2 gửi `comments.jsonl` và `videos.jsonl`; p1 chép vào `data/raw/` với tên có hậu tố (`comments-p2.jsonl`, `videos-p2.jsonl`), chạy `python -m crawler.main dedupe --merge` rồi `python check_data.py`. Gộp xong, p2 đổi tên file của mình để lần sau chỉ gửi phần mới. **Chỉ máy p1** chạy `apply-authors`, `dedupe --merge`, `repair-missing`, `relabel` trên dữ liệu chính.

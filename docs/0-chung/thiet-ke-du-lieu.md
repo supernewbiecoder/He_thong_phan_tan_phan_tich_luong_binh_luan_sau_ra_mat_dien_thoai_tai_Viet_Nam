@@ -1,6 +1,6 @@
 # Thiết kế dữ liệu
 
-> Mục đích: Định nghĩa các collection, trường, mã danh mục và quy ước dùng chung giữa các nhóm; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Định nghĩa các collection, trường, mã danh mục và quy ước dùng chung giữa các nhóm; cập nhật lần cuối: 2026-12-03.
 
 **Trạng thái: ĐÃ CHỐT** (Công việc 4, 2026-10-28; aspect_mentions lên v2 ngày 2026-11-08 sau khi đối chiếu Data_vip_pro_v4; lên **v3 ngày 2026-11-26** theo bộ nhãn chốt, Nguyễn Lê Quân làm theo giao việc của trưởng nhóm). Đổi bất kỳ trường nào phải tăng `schema_version` và báo cả nhóm.
 
@@ -45,7 +45,7 @@ Theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-
 Mục đích: 13 nhãn chiều 3 của bộ nhãn chốt (`danh_gia`, `hoi`, `bao_loi`, `quang_cao`…), tính cho cả bình luận. Trưởng nhóm giữ chiều này trong contract (quyết định 5, 26/11). Máy được nhắc: `goi_ten_may`, `chi_hang`, `khong_nhac`.
 
 ### Loại lỗi (`defect_type`)
-Chưa có bộ mã. 9 loại lỗi cũ đã bỏ cùng 9 khía cạnh cũ; bộ mới làm trên mẫu riêng các bình luận báo lỗi ([kế hoạch tổng thể](../ho-so/ke-hoach-tong-the.md) bước 2.6). Ở v3 trường này luôn `null`.
+Chưa có bộ mã. 9 loại lỗi cũ đã bỏ cùng 9 khía cạnh cũ; bộ mới làm trên mẫu riêng các bình luận báo lỗi (việc 4.4 trong [kế hoạch](ke-hoach.md#gđ4-sau-absa)). Ở v3 trường này luôn `null`.
 
 ### Mã máy (`model_id`)
 Lấy đúng `name` trong [config/pipeline.yaml](../../config/pipeline.yaml) (vd `s23u`, `ip14prm`). Không dùng tên đầy đủ, không tự đặt tên mới.
