@@ -1,6 +1,6 @@
 # Storage Layer: MongoDB Sentiment Analytics
 
-> Mục đích: Cách dựng MongoDB, tạo collection, nạp đầu ra của chuỗi theo lô và kiểm DB; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Cách dựng MongoDB, tạo collection, nạp đầu ra của chuỗi theo lô, nạp bình luận từ file Excel và kiểm DB; cập nhật lần cuối: 2026-12-04.
 
 > **Phụ trách:** Việt (Công việc 3, bản 28/10); sửa theo contract v3, thêm nạp dữ liệu thật: Nguyễn Lê Quân (26/11).  
 > **Database:** MongoDB 7.0. Test chạy được bằng `mongomock`.
@@ -107,6 +107,24 @@ python -m src.storage.verify_db --uri mongodb://localhost:27017
 ```
 
 Không có MongoDB thì lệnh dừng; DB trống thì báo FAIL, không tự sinh dữ liệu. Test của phần nạp DB: `tests/test_serving_api.py` (mongomock; đặt `TEST_MONGO_URI` để chạy trên MongoDB thật).
+
+### 4.5. Nạp bình luận từ file Excel (`load_xlsx.py`, thêm 04/12)
+
+Đôi khi bình luận được xuất ra Excel, ví dụ kết quả một truy vấn trên kho raw. Khi đó có thể nạp thẳng file vào `comments`, không cần chạy cả chuỗi:
+
+```bash
+python -m src.storage.load_xlsx ket_qua_truy_van.xlsx
+python -m src.storage.load_xlsx ket_qua_truy_van.xlsx --chi-ghi-file   # chỉ ghi file JSONL, không nạp DB
+```
+
+File phải có cùng tên cột với raw của crawler, ít nhất `comment_id`, `video_id`, `model`, `source`, `text`, `author_hash`, `published_at`, `author_is_creator`. Lệnh làm bốn việc:
+
+1. Đọc sheet đầu (chọn sheet khác bằng `--sheet`) và trả từng ô về đúng kiểu: số nguyên, đúng/sai, ngày giờ. Excel không lưu múi giờ, nên ô ngày giờ được coi là giờ Việt Nam rồi đổi về UTC (đổi bằng `--mui-gio`). Bình luận mở đầu bằng dấu `=` bị Excel lưu thành công thức; lệnh đọc lại đúng chữ gốc.
+2. Bỏ cột `author_name`. Gặp lỗi thì dừng và không ghi gì: thiếu cột, trùng `comment_id`, ô bắt buộc để trống, `author_hash` không phải 64 ký tự hex.
+3. Chạy tầng 2 như với file raw, ghi ra `data/processed/tu_excel/<tên file>.jsonl` (ngoài git).
+4. Nạp file đó bằng `load_db.load_comments`, upsert theo `comment_id`. Nạp lại không sinh bản trùng; bình luận đã có trong DB thì các trường cùng tên bị ghi đè bằng bản từ Excel.
+
+Lệnh chỉ in số đếm (bình luận, video, máy, spam, không phải tiếng Việt), không in chữ bình luận. Lệnh chỉ nạp `comments`; mention và aggregates vẫn nạp theo mục 4.2. Test: `tests/test_storage_load_xlsx.py`.
 
 ---
 

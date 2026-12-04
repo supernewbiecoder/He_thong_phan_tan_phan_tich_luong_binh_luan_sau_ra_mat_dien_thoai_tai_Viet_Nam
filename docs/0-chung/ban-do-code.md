@@ -117,14 +117,14 @@ Mô hình ABSA (Công việc 8, 9) chưa có trên `main`; hai nhánh `xhquan/ab
 
 ### `src/analysis/`: tầng 5, aggregates và Q1–Q5
 
-[Hướng dẫn](../5-phan-tich/huong-dan.md). Lệnh: `python -m src.analysis.build_aggregates` (thêm `--demo` để chạy bằng dữ liệu mẫu trong `tests/fixtures/`).
+[Hướng dẫn](../5-phan-tich/huong-dan.md). Lệnh: `python -m src.analysis.build_aggregates` (thêm `--demo` để chạy bằng dữ liệu mẫu trong `tests/fixtures/`; thêm `--all-models --model-version …` để chỉ đếm mọi máy, không tính Q1–Q5).
 
 | File | Để làm gì |
 |---|---|
-| `validation.py`, `validate_inputs.py` | Kiểm từng nhận xét theo contract v3 và đối chiếu với bình luận nguồn; lệnh chẩn đoán đầu vào |
+| `validation.py`, `validate_inputs.py` | Kiểm từng nhận xét theo contract v3 và đối chiếu với bình luận nguồn; lệnh chẩn đoán đầu vào. `AllModelsConfig`: phạm vi mọi máy có ngày ra mắt, không có máy X |
 | `aggregation.py` | Đếm theo máy × khía cạnh × tuần × video × nguồn × phiên bản (`n_pos`, `n_neg`, `n_neu`, `n_cmp`) |
 | `questions.py` | Q1–Q5: tỉ lệ, khoảng tin cậy bootstrap theo cụm video, kiểm định, hiệu chỉnh Holm, điều kiện được kết luận |
-| `build_aggregates.py` | Chạy cả luồng, ghi `aggregates.jsonl`, `business_questions.json`, `aggregation_manifest.json` |
+| `build_aggregates.py` | Chạy cả luồng, ghi `aggregates.jsonl`, `business_questions.json`, `aggregation_manifest.json`. `--all-models`: chỉ đếm mọi máy, ghi `data/aggregates/all_models/` (không có `business_questions.json`) |
 
 ### `src/storage/`: tầng 6, MongoDB
 
@@ -135,6 +135,7 @@ Mô hình ABSA (Công việc 8, 9) chưa có trên `main`; hai nhánh `xhquan/ab
 | `init_db.py` | Tạo 8 collection, validator, index theo contract v3 |
 | `load_db.py` | Nạp danh mục máy, bình luận tầng 2 (bỏ `author_name`), nhận xét, aggregates, kết quả Q1–Q5; upsert theo khóa. Gọi qua `python -m src.run --den nap_db` |
 | `verify_db.py` | Kiểm một DB đã nạp: đủ collection, index, nhận xét đúng contract, aggregates chỉ có số đếm |
+| `load_xlsx.py` | Nạp bình luận từ file Excel cùng cột với raw: đổi giờ Việt Nam về UTC, bỏ `author_name`, chạy tầng 2, ghi `data/processed/tu_excel/`, rồi nạp `comments`. Lệnh: `python -m src.storage.load_xlsx <file.xlsx>` |
 
 ### `src/serving/`: tầng 7, API và dashboard
 
@@ -162,7 +163,7 @@ Notebook không ghi file nào. Trước khi commit, xóa output (*Clear All Outp
 
 ### `tests/`
 
-Chạy hết: `python -m pytest tests -q` (467 test, khoảng 2 phút). Mọi test dùng câu tự soạn, không dùng dữ liệu thật.
+Chạy hết: `python -m pytest tests -q` (480 test, khoảng 2 phút). Mọi test dùng câu tự soạn, không dùng dữ liệu thật.
 
 | File | Kiểm tra gì |
 |---|---|
@@ -178,8 +179,9 @@ Chạy hết: `python -m pytest tests -q` (467 test, khoảng 2 phút). Mọi te
 | `test_models_train_data.py` | Ghép train và validation: bỏ video test, mỗi vòng valid là một phần, báo lỗi khi lệch SHA-256, gói zip đúng, đọc được file gộp dạng zip |
 | `test_models_evaluate.py` | Khung chấm: F1 khớp tính tay (có và không trọng số), thái độ chỉ trên cặp cả hai bên có, ba dạng file dự đoán ra cùng điểm, chặn rò rỉ video, nhãn không phải người, `split.json` khác phiên bản |
 | `test_models_run.py`, `test_models_external_absa.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates; chuẩn hóa UIT-ViSD4SA |
-| `test_analysis_*.py` + `fixtures/` | Tầng 5: kiểm đầu vào, đếm aggregates, khoảng tin cậy, Holm. `fixtures/` cũng là dữ liệu cho `--demo` |
+| `test_analysis_*.py` + `fixtures/` | Tầng 5: kiểm đầu vào, đếm aggregates, khoảng tin cậy, Holm; chế độ chỉ đếm mọi máy (`test_analysis_all_models.py`). `fixtures/` cũng là dữ liệu cho `--demo` |
 | `test_serving_api.py` | Tầng 6–7: nạp DB và API; chạy bằng mongomock, hay MongoDB thật khi có `TEST_MONGO_URI` |
+| `test_storage_load_xlsx.py` | Nạp từ Excel: đổi giờ Việt Nam về UTC, bỏ `author_name`, giữ chữ mở đầu bằng `=`, ra giống tầng 2 chạy trên raw, nạp lại không trùng, báo lỗi khi sai cột, không in chữ bình luận |
 
 ## 4. Dữ liệu: trong git và ngoài git
 

@@ -1,8 +1,8 @@
 # Hướng dẫn tầng 5: tính aggregates và trả lời Q1–Q5
 
-> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-12-03.
+> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-12-04.
 
-Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 20/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 26/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7.
+Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 20/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 26/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7. Ngày 04/12 thêm chế độ chỉ đếm, mọi máy (`--all-models`, mục 2).
 
 ## 1. Chuẩn bị đầu vào
 
@@ -47,9 +47,23 @@ Kết quả ở `data/aggregates/current/`. Mặc định bootstrap **2.000** l�
 
 Exit 0 và `status: passed` nghĩa là xử lý/đối soát đạt, **chưa đồng nghĩa được phép kết luận**. Exit 2: đọc lỗi JSON, sửa đầu vào rồi chạy lại; output cũ không đại diện cho lần chạy lỗi. Chạy thành công sẽ thay kết quả, không cộng dồn.
 
+**Chỉ đếm, mọi máy** (thêm 04/12). Bộ 4 máy ở `config/analysis.yaml` đã bỏ ngày 26/11. Chọn bao nhiêu máy và đặt lại Q1–Q6 thế nào là [quyết định 5](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm), đang chờ. Trong lúc chờ, muốn có số đếm của mọi máy (cho dashboard) thì chạy:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.analysis.build_aggregates --all-models --model-version rule-v1.1
+```
+
+- Phạm vi là mọi máy trong `config/pipeline.yaml` có ngày ra mắt; không có máy X. Mọi luật kiểm và luật loại giữ như khi chạy 4 máy. Mention bị loại khi không rõ máy, máy không có ngày ra mắt (`NO_LAUNCH_DATE`), bình luận là spam, không phải tiếng Việt, do chủ kênh viết, hay viết ngoài 28 ngày đầu. Một máy nằm trong bộ 4 ra đúng các dòng như khi chạy 4 máy (có test).
+- Chỉ ghi `aggregates.jsonl` và `aggregation_manifest.json`, mặc định vào `data/aggregates/all_models/`. **Không tính Q1–Q5**, vì phải biết X, đời trước và đối thủ; các cờ Q2–Q5 trong báo cáo đều bằng 0.
+- Phải ghi `--model-version`. Không ghi vào thư mục đang có `business_questions.json` của một lần chạy 4 máy, để số đếm của phạm vi này không nằm cạnh câu trả lời Q1–Q5 của phạm vi khác.
+- Manifest ghi `scope: all_models` và số mention bị loại theo lý do (`excluded_by_reason`; một mention có thể mang nhiều lý do nên tổng có thể lớn hơn số bị loại).
+- Dashboard đọc được file này. Không có kết quả kiểm định nên mọi số là số liệu minh họa; đời trước và đối thủ ở tab so sánh lấy từ `config/pipeline.yaml`, chưa phải bộ máy của quyết định 5.
+
+`python -m src.run` vẫn chạy chế độ 4 máy.
+
 ## 3. Các file kết quả
 
-Mỗi lần chạy thành công giữ **3 file**; validation tạm và các bảng đếm phụ được xử lý nội bộ.
+Mỗi lần chạy thành công giữ **3 file**; validation tạm và các bảng đếm phụ được xử lý nội bộ. Chạy `--all-models` chỉ giữ `aggregates.jsonl` và `aggregation_manifest.json`.
 
 | File | Mục đích |
 |---|---|
@@ -94,14 +108,14 @@ Chi tiết đặc tả: [muc-tieu.md](../0-chung/muc-tieu.md).
 
 | File | Vai trò |
 |---|---|
-| [build_aggregates.py](../../src/analysis/build_aggregates.py) | Điểm chạy toàn bộ luồng, ghi 3 file kết quả. |
-| [validation.py](../../src/analysis/validation.py), [validate_inputs.py](../../src/analysis/validate_inputs.py) | Kiểm tra đầu vào; đọc/ghi và CLI chẩn đoán validation. |
+| [build_aggregates.py](../../src/analysis/build_aggregates.py) | Điểm chạy toàn bộ luồng, ghi 3 file kết quả; `--all-models` chỉ đếm, ghi 2 file. |
+| [validation.py](../../src/analysis/validation.py), [validate_inputs.py](../../src/analysis/validate_inputs.py) | Kiểm tra đầu vào; đọc/ghi và CLI chẩn đoán validation. `AllModelsConfig`: phạm vi mọi máy có ngày ra mắt. |
 | [aggregation.py](../../src/analysis/aggregation.py) | Nhóm, đếm và đối soát aggregates. |
 | [questions.py](../../src/analysis/questions.py) | Tính Q1–Q5, CI, Holm và điều kiện kết luận. |
 | [tests](../../tests) và [fixtures](../../tests/fixtures) | Kiểm tra input đúng/sai, số đếm, thống kê, xuất file; fixture cũng là đầu vào demo nên cần giữ. |
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider tests/test_analysis_validation.py tests/test_analysis_aggregation.py tests/test_analysis_questions.py -q
+.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider tests/test_analysis_validation.py tests/test_analysis_aggregation.py tests/test_analysis_questions.py tests/test_analysis_all_models.py -q
 ```
 
 Đạt khi tất cả test pass; số đếm demo khớp mục 2.
