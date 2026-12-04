@@ -37,6 +37,7 @@ Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử 
 - [dac-ta.md](4-mo-hinh/dac-ta.md): mô hình ABSA, dữ liệu huấn luyện, chia tập, cách chấm.
 - [dac-ta-suy-luan.md](4-mo-hinh/dac-ta-suy-luan.md): bước biến bình luận thành bảng `aspect_mentions`; luật từ khóa tạm thời `rule-v1.1`.
 - [dac-ta-spam.md](4-mo-hinh/dac-ta-spam.md): đo luật lọc spam, so với mô hình học máy.
+- [bao-cao-absa-tfidf.md](4-mo-hinh/bao-cao-absa-tfidf.md): mô hình mốc ABSA TF-IDF + hồi quy logistic theo `split-2.0` (CV8, CV9), kết quả 5 vòng CV minh họa, hiệu chỉnh `confidence`, đường cong học và phân tích lỗi; hình ở `hinh-absa-tfidf/`.
 
 **`5-phan-tich/`: trả lời Q1–Q5** (code: `src/analysis/`)
 - [huong-dan.md](5-phan-tich/huong-dan.md): cách chạy, cách đọc kết quả. Định nghĩa câu hỏi nằm ở `0-chung/muc-tieu.md`.

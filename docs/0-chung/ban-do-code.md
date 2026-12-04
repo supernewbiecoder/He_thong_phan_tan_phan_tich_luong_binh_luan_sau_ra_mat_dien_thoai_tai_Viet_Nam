@@ -110,6 +110,9 @@ Code khám phá nhãn (22–26/11: lấy mẫu chia lô, HAC, mã hóa mở, lô
 | `owner_defect.py` | Luật mốc "đã dùng máy" (`is_owner`) cho Q5 |
 | `spam/model.py`, `spam/train.py` | Công việc 11: mô hình ML phát hiện spam so với luật `flags.py`. Còn đọc nhãn mẫu A cũ, chờ sửa theo đặc tả 30/11 |
 | `external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (thí nghiệm phụ) |
+| `absa/dataset.py` | Ghép 5 phần học dùng chung (`split-2.0`) qua `train_data.doc_phan_hoc`, gắn `text_clean`/`text_norm`/`parent_text` tầng 2 và cờ `la_minigame`, `la_quang_cao`; cung cấp `loc_trung_vong` khử trùng từng vòng (không lưu PII) |
+| `absa/tfidf.py` | Mô hình mốc ABSA TF-IDF + 56 bộ hồi quy logistic (+ chiều 1 `dien_thoai` & `quang_cao`), chạy 5 vòng CV trên `phan_hoc`, chọn `C`, xử lý nhãn hiếm/minigame, tối ưu 56 ngưỡng, xuất `confidence ∈ [0, 1]`, train bản chốt trên cả 5 phần (`ABSA_TFIDF_VERSION` ở `absa/__init__.py`) |
+| `absa/evaluate_val.py`, `absa/make_figures.py`, `absa/predict_cli.py` | Đánh giá OOF 5 vòng (14 khía cạnh, 4 thái độ, ma trận 4×4, 95% CI bootstrap theo video, calibration `confidence`, so với `rule-v1.1`, learning curve, `val_errors.csv`), sinh 4 biểu đồ vào `docs/4-mo-hinh/hinh-absa-tfidf/`, và CLI thử tay bình luận. [Báo cáo](../4-mo-hinh/bao-cao-absa-tfidf.md) |
 
 Mô hình ABSA (Công việc 8, 9) chưa có trên `main`; hai nhánh `xhquan/absa-bert` và `kien/absa-tfidf` đẩy lên ngày 02/12 đang chờ review.
 
@@ -173,6 +176,7 @@ Chạy hết: `python -m pytest tests -q` (445 test, khoảng 1 phút). Mọi te
 | `test_labeling_full_sheets.py` | Phiếu toàn bộ dữ liệu: mỗi video một phiếu, chia đều, che tên, không ghi đè |
 | `test_models_split.py` | `split-2.0`: chỉ chọn video gán đủ, test và 5 phần tách rời, cân đời máy, chạy lại ra file giống hệt, không tự thay bản cũ |
 | `test_models_train_data.py` | Ghép train và validation: bỏ video test, mỗi vòng valid là một phần, báo lỗi khi lệch SHA-256, gói zip đúng, đọc được file gộp dạng zip |
+| `test_models_absa_dataset.py`, `test_models_absa_tfidf.py`, `test_models_absa_eval.py` | Mô hình mốc ABSA TF-IDF + LR (`split-2.0`): ghép 5 phần & khử trùng từng vòng, giới hạn minigame, `rare_balanced` + `quang_cao`, dự đoán `confidence ∈ [0, 1]`, lưu/nạp `model.joblib`, đánh giá OOF & bootstrap CI (dữ liệu tự soạn) |
 | `test_models_run.py`, `test_models_external_absa.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates; chuẩn hóa UIT-ViSD4SA |
 | `test_analysis_*.py` + `fixtures/` | Tầng 5: kiểm đầu vào, đếm aggregates, khoảng tin cậy, Holm. `fixtures/` cũng là dữ liệu cho `--demo` |
 | `test_serving_api.py` | Tầng 6–7: nạp DB và API; chạy bằng mongomock, hay MongoDB thật khi có `TEST_MONGO_URI` |
