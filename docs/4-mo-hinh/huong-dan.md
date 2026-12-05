@@ -109,4 +109,6 @@ python -m src.models.run --absa-dir artifacts/absa/full_train/phobert
 python -m src.run --absa-dir artifacts/absa/full_train/phobert
 ```
 
+Từng bước từ cài đặt tới xem kết quả trên dashboard: [hướng dẫn chạy cả chuỗi bằng PhoBERT](huong-dan-chay-phobert.md).
+
 Đầu ra `data/aspect_mentions.jsonl` tuân thủ đầy đủ `contracts/aspect-mention.schema.json` (v3) với `label_source = "model"`, xác suất `confidence` thật và `purposes`.

@@ -37,7 +37,9 @@ Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử 
 - [dac-ta.md](4-mo-hinh/dac-ta.md): mô hình ABSA, dữ liệu huấn luyện, chia tập, cách chấm.
 - [dac-ta-suy-luan.md](4-mo-hinh/dac-ta-suy-luan.md): bước biến bình luận thành bảng `aspect_mentions`; luật từ khóa tạm thời `rule-v1.1` và cách chạy bằng mô hình đã lưu (`--absa-dir`).
 - [huong-dan.md](4-mo-hinh/huong-dan.md): lệnh huấn luyện mô hình ABSA đa đầu ra (TF-IDF + LR, ViSoBERT, PhoBERT), chấm trên validation và chạy suy luận bằng mô hình đã lưu.
+- [huong-dan-chay-phobert.md](4-mo-hinh/huong-dan-chay-phobert.md): chạy cả chuỗi bằng PhoBERT bản chốt: cài thư viện, lấy mô hình, chạy, nạp MongoDB, xem dashboard, lỗi hay gặp.
 - [bao-cao-absa.md](4-mo-hinh/bao-cao-absa.md): kết quả huấn luyện và so sánh `rule-v1.1`, `tfidf-lr`, `visobert`, `phobert` trên phần validation (số liệu minh họa), phân tích lỗi.
+- [bao-cao-danh-gia-phobert.md](4-mo-hinh/bao-cao-danh-gia-phobert.md): PhoBERT bản chốt đã dùng được tới đâu: bằng chứng đang có (validation, tập test người gán), vì sao chưa chốt làm mô hình chính thức, việc cần làm để chốt.
 - [dac-ta-spam.md](4-mo-hinh/dac-ta-spam.md): đo luật lọc spam, so với mô hình học máy.
 - [bao-cao-absa-tfidf.md](4-mo-hinh/bao-cao-absa-tfidf.md): mô hình mốc ABSA TF-IDF + hồi quy logistic theo `split-2.0` (CV8, CV9), kết quả 5 vòng CV minh họa, hiệu chỉnh `confidence`, đường cong học và phân tích lỗi; hình ở `hinh-absa-tfidf/`.
 

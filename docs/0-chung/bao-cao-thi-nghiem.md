@@ -1,6 +1,6 @@
-# Báo cáo thí nghiệm: nhật ký dự án từ ngày đầu tới 04/12/2026
+# Báo cáo thí nghiệm: nhật ký dự án từ ngày đầu tới 05/12/2026
 
-> Mục đích: Kể lại theo ngày dự án đã làm gì, ra kết quả gì, kết quả đó nghĩa là gì, gặp vấn đề gì và xử lý ra sao, để người mới vào (và người chấm) hiểu vì sao dự án có hình dạng như hiện nay; cập nhật lần cuối: 2026-12-04.
+> Mục đích: Kể lại theo ngày dự án đã làm gì, ra kết quả gì, kết quả đó nghĩa là gì, gặp vấn đề gì và xử lý ra sao, để người mới vào (và người chấm) hiểu vì sao dự án có hình dạng như hiện nay; cập nhật lần cuối: 2026-12-05.
 
 Dự án muốn biết người Việt Nam khen gì, chê gì ở một chiếc điện thoại vừa ra mắt, bằng cách đọc bình luận tiếng Việt dưới các video review trên YouTube. Đọc tay vài trăm nghìn bình luận thì không ai làm nổi, nên phải dạy máy đọc. Báo cáo này ghi lại con đường đi tới đó: lúc đầu nhóm nghĩ gì, đo được gì, chỗ nào sai, và vì sao kế hoạch đổi hai lần.
 
@@ -310,6 +310,26 @@ Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng mộ
 
 **Hướng giải quyết.** Giữ nguyên điểm chấm 1 lần của `absa-tfidf-2.0` (không chỉnh ngưỡng theo tập test) làm mốc đối chiếu trực tiếp cho mô hình BERT tiếng Việt (GĐ3.3) trên cùng `evaluate.py`.
 
+### 05/12. Gộp ba nhánh mô hình, chạy cả chuỗi bằng PhoBERT
+
+**Làm gì.** Gộp ba nhánh `nlquan`, `kien/absa-tfidf` và `xhquan/absa-bert` vào nhánh `gop-bert-pipeline` (chưa vào `main`). Bộ chấm validation của nhánh BERT chuyển sang `src/models/absa/val_metrics.py`, để `src/models/evaluate.py` của `main` vẫn là khung chấm duy nhất trên tập test. Lệnh chạy cả chuỗi có thêm hai tùy chọn: `--absa-dir` để suy luận bằng mô hình ABSA đã lưu, và bước `thu_thap` để chạy crawler một lượt (chỉ chạy khi ghi rõ `--tu thu_thap`). Sau đó chạy cả chuỗi bằng PhoBERT bản chốt trên kho v4, nạp vào một DB riêng và mở dashboard. Viết thêm [hướng dẫn chạy PhoBERT](../4-mo-hinh/huong-dan-chay-phobert.md) và [đánh giá PhoBERT đã dùng được tới đâu](../4-mo-hinh/bao-cao-danh-gia-phobert.md).
+
+**Kết quả (số liệu minh họa).** Chuỗi chạy hết trong 54 phút trên GTX 1660 Ti: tiền xử lý 3 phút, suy luận 46 phút (khoảng 170 bình luận/giây), phân tích 5 phút. PhoBERT ghi 485.487 nhận xét từ 294.636 bình luận. Bước phân tích tự chặn công bố Q1–Q5 vì độ chính xác nhãn chưa được kiểm (`label_accuracy_not_verified`). Nạp vào DB riêng `smartphone_analytics_phobert` mất 14 phút. Lệnh kiểm DB qua cả 6 mục: đủ collection, đủ index, aggregates chỉ chứa số đếm, mention đúng contract v3, bình luận đủ trường, danh mục máy đủ ngày ra mắt. Dashboard đọc được cả 5 tab ([ảnh chụp](../4-mo-hinh/huong-dan-chay-phobert.md#dashboard-sau-lần-chạy-thử-ngày-0512)). Bộ test có 506 test, tất cả đều qua.
+
+**Giải thích.** Hệ thống đã chạy thông từ dữ liệu thô tới dashboard bằng mô hình học máy, không chỉ bằng luật từ khóa. Đổi mô hình chỉ cần đổi `--absa-dir`. Như vậy việc chọn mô hình có thể làm sau mà không phải sửa chuỗi.
+
+**Vấn đề.**
+- Máy có driver NVIDIA 528 (CUDA 12.0) không chạy được PyTorch bản CUDA 12.6, trừ khi đặt `CUDA_MODULE_LOADING=LAZY`. Lỗi này cũng làm hỏng một test BERT.
+- `mention_id` không chứa phiên bản mô hình, nên mỗi DB chỉ giữ được nhận xét của một phiên bản. Vì thế phải nạp PhoBERT vào DB riêng thì mới còn so được với luật mốc.
+- Điểm test của PhoBERT (file `tom_tat_bert.md`) chưa chạy lại được bằng code trong repo. File đáp án dùng để chấm điểm này cũng khác mã SHA-256 với file đã dùng để chấm TF-IDF.
+- Mỗi lần chạy, bước suy luận đọc lại cả kho. Với PhoBERT, việc này mất khoảng 45 phút.
+
+**Hướng giải quyết.**
+- Chấm lại PhoBERT bằng `evaluate.py` trên file nhận xét của lần chạy này, khi có đúng file đáp án.
+- Trưởng nhóm quyết hai việc: chạy 3 hay 5 vòng, và phạm vi máy (quyết định 5).
+- Sau đó so kết luận Q1–Q5 giữa luật mốc, TF-IDF và PhoBERT ([đánh giá PhoBERT mục 4](../4-mo-hinh/bao-cao-danh-gia-phobert.md#4-việc-cần-làm-để-chốt)).
+- Nếu chạy PhoBERT hằng ngày, có thể chỉ suy luận bình luận mới. Việc này phải ghi vào đặc tả trước.
+
 ## 6. Đang ở đâu, làm gì tiếp
 
 **Đã có:** dữ liệu v4 và file tiền xử lý chung; bộ nhãn chốt và hướng dẫn gán; 181.290 câu nhãn LLM đã làm sạch; tập test đã chọn (270 video) và phiếu trống cho 11 người; gói train/valid chia 5 phần; chuỗi chạy theo lô từ dữ liệu thô tới dashboard; 445 test.
@@ -356,4 +376,5 @@ Mọi số trong báo cáo chạy lại được từ code trong repo; riêng s�
 | Mẫu người gán | `data/labels/mau_gop.manifest.json` (ngoài git, để người gán không thấy tầng) | `mau-gop-1.0` |
 | Gói train/valid | `manifest.json` trong `data/labels/train_valid/train_valid.zip` | |
 | Chấm tập test (`absa-tfidf-2.0`, `rule-v1.1`, `llm-gemini-clean`) | `data/danh_gia/<mô hình>/tom_tat.md`, [báo cáo ABSA TF-IDF](../4-mo-hinh/bao-cao-absa-tfidf.md) | `eval-1.0`, `gold` SHA-256 `6e4e6eea…22ac`, `mau` SHA-256 `e870c174…dad5` |
+| Chạy cả chuỗi bằng PhoBERT (05/12) | `data/aspect_mentions.manifest.json`, `data/processed/comments.manifest.json` | `absa-phobert-v1.0`, đầu ra 485.487 dòng, SHA-256 `50703c68…789e9` |
 | Lịch sử làm việc | `git log` | |
