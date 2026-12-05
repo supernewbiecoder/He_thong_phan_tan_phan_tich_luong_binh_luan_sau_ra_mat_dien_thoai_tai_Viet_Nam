@@ -138,6 +138,58 @@ class ValidationConfig:
 
 
 @dataclass(frozen=True)
+class AllModelsConfig(ValidationConfig):
+    """Count-only scope: every catalog model with a launch_date, no model X.
+
+    Used by `build_aggregates --all-models` (docs/5-phan-tich/huong-dan.md, mục 2). The checks, exclusions and counts
+    are the four-model ones applied to a wider scope. There is no X, predecessor or rival, so every Q2-Q5 eligibility
+    flag is False and Q1-Q5 are never computed: choosing the models to compare is decision 5, still pending.
+    """
+    models_in_scope: tuple[str, ...] = ()
+
+    @property
+    def scope(self) -> frozenset[str]:
+        return frozenset(self.models_in_scope)
+
+    @classmethod
+    def for_catalog(cls, base: ValidationConfig, catalog: Mapping[str, Mapping[str, Any]]) -> "AllModelsConfig":
+        models = tuple(sorted(code for code, model in catalog.items() if model.get("launch_date")))
+        if not models:
+            raise InputError("No catalog model has a launch_date; nothing can be counted")
+        return cls.from_mapping({
+            **{key: value for key, value in asdict(base).items() if key not in ("rival_models", "models_in_scope")},
+            "target_model": "", "predecessor_model": "", "rival_models": [], "models_in_scope": list(models),
+        })
+
+    @classmethod
+    def from_mapping(cls, data: Any) -> "AllModelsConfig":
+        if not isinstance(data, dict):
+            raise InputError("All-models config must be an object")
+        if data.get("target_model") != "" or data.get("predecessor_model") != "" or list(data.get("rival_models") or []):
+            raise InputError("All-models config has no X, predecessor or rivals")
+        models = data.get("models_in_scope")
+        if (not isinstance(models, (list, tuple)) or not models
+                or any(not isinstance(code, str) or not code.strip() or code != code.strip() or "|" in code
+                       for code in models) or len(set(models)) != len(models)):
+            raise InputError("models_in_scope must be a nonempty list of distinct model codes")
+        # Reuse the four-model checks of every other setting with a placeholder scope, then drop the placeholder.
+        base = ValidationConfig.from_mapping({
+            **{key: value for key, value in data.items() if key != "models_in_scope"},
+            "target_model": "_x", "predecessor_model": "_p", "rival_models": ["_r1", "_r2"],
+        })
+        settings = {key: value for key, value in asdict(base).items()
+                    if key not in ("target_model", "predecessor_model", "rival_models")}
+        return cls(target_model="", predecessor_model="", rival_models=(), models_in_scope=tuple(models), **settings)
+
+
+def config_from_mapping(data: Any) -> ValidationConfig:
+    """Rebuild the config stored in a validation report: four models, or all models when `models_in_scope` is set."""
+    if isinstance(data, dict) and "models_in_scope" in data:
+        return AllModelsConfig.from_mapping(data)
+    return ValidationConfig.from_mapping(data)
+
+
+@dataclass(frozen=True)
 class Issue:
     code: str
     message: str
@@ -486,6 +538,8 @@ def validate_record(
     exclusions = []
     if target is None:
         exclusions.append(Issue("UNKNOWN_TARGET", "Target model is unresolved", "$.target_model", "info"))
+    elif target not in config.scope and isinstance(config, AllModelsConfig):
+        exclusions.append(Issue("NO_LAUNCH_DATE", "Target has no launch_date in the catalog", "$.target_model", "info"))
     elif target not in config.scope:
         exclusions.append(Issue("OUT_OF_SCOPE_MODEL", "Target is outside the selected four models", "$.target_model", "info"))
     if comment["is_spam"]:

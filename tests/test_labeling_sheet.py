@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm bộ nhãn chốt khớp contract v3, lấy mẫu A và xuất phiếu (src/labeling/sheet.py), kiểm và gộp phiếu (check_sheet.py), ước lượng mẫu A và đo luật (estimate.py), so luật với mô hình spam (src/models/spam/train.py); cập nhật lần cuối: 2026-12-03.
+"""Mục đích: Kiểm bộ nhãn chốt khớp contract v3, lấy mẫu A và xuất phiếu (src/labeling/sheet.py), kiểm và gộp phiếu (check_sheet.py), ước lượng mẫu A và đo luật (estimate.py), so luật với mô hình spam (src/models/spam/train.py); cập nhật lần cuối: 2026-12-04.
 
 Chỉ dùng câu và dữ liệu tự soạn. Chạy: python -m pytest tests/test_labeling_sheet.py -q
 """
@@ -349,3 +349,35 @@ def test_spam_model_learns_on_train_videos_only_and_waits_for_human_labels(tmp_p
     assert kq["cham_nhan_nguoi_video_test"]["trang_thai"] == "chua_co_nhan_nguoi"
     assert (tmp_path / "artifacts" / "spam-ml.joblib").exists()
     assert json.loads((tmp_path / "spam_ml_eval.json").read_text(encoding="utf-8"))["mo_hinh_chon"] == kq["mo_hinh_chon"]
+
+
+# ---------------------------------------------------------------- _tim_mau fallback (CV11, 04/12)
+
+def test_tim_mau_prefers_mau_gop_over_mau_a(tmp_path):
+    (tmp_path / "mau_gop.jsonl").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "mau_a.jsonl").write_text("{}\n", encoding="utf-8")
+    p, ten = UL._tim_mau(None, ra=tmp_path)
+    assert p == tmp_path / "mau_gop.jsonl" and ten == "mau_gop"
+
+
+def test_tim_mau_falls_back_to_mau_a(tmp_path):
+    (tmp_path / "mau_a.jsonl").write_text("{}\n", encoding="utf-8")
+    p, ten = UL._tim_mau(None, ra=tmp_path)
+    assert p == tmp_path / "mau_a.jsonl" and ten == "mau_a"
+
+
+def test_tim_mau_explicit_name_overrides_default(tmp_path):
+    (tmp_path / "mau_gop.jsonl").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "mau_a.jsonl").write_text("{}\n", encoding="utf-8")
+    p, ten = UL._tim_mau("mau_a.jsonl", ra=tmp_path)
+    assert p == tmp_path / "mau_a.jsonl" and ten == "mau_a"
+
+
+def test_tim_mau_raises_when_no_sample_found(tmp_path):
+    with pytest.raises(SystemExit, match="Không tìm thấy"):
+        UL._tim_mau(None, ra=tmp_path)
+
+
+def test_tim_mau_raises_when_explicit_file_missing(tmp_path):
+    with pytest.raises(SystemExit, match="Không tìm thấy file mẫu"):
+        UL._tim_mau("khong_co.jsonl", ra=tmp_path)

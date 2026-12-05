@@ -1,6 +1,6 @@
 # Đặc tả mô hình
 
-> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-12-04.
+> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-12-05.
 
 Mô hình ABSA đọc một bình luận và cho biết bình luận nói về những khía cạnh nào của điện thoại (pin, camera, giá…), khen hay chê từng khía cạnh. Hiện chuỗi xử lý làm việc này bằng luật từ khóa tạm thời `rule-v1.1`. Luật đó chưa được đo, và bỏ sót nhiều cách nói không có từ khóa. Tài liệu này quy định cách làm một mô hình thay cho nó.
 
@@ -159,11 +159,11 @@ File ra trong thư mục `--output` (ngoài git): `danh_gia.json` (chỉ số, k
 - **Bản BERT:** thử PhoBERT (cần tách từ tiếng Việt trước khi đưa vào) và ViSoBERT (huấn luyện sẵn trên chữ mạng xã hội tiếng Việt, hợp với teencode). Chọn bằng điểm trên tập test, không mặc định bản nào.
 - **Ngưỡng** cho từng nhãn chọn bằng 5 vòng trên phần học (hay trên 50 bình luận hiệu chỉnh), không chọn trên tập test.
 
-**Mỗi mô hình lưu kèm:** phiên bản dữ liệu (số dòng, SHA-256), lần gán Gemini đã dùng để học (SHA-256), `guideline_version`, cách tiền xử lý và tách từ, danh sách nhãn, siêu tham số, điểm trên tập test, file mô hình kèm checksum, ngày huấn luyện, `model_version`. File mô hình để ở `artifacts/`, không vào git.
+**Mỗi mô hình lưu kèm:** phiên bản dữ liệu (số dòng, SHA-256), lần gán Gemini đã dùng để học (SHA-256), `guideline_version`, cách tiền xử lý và tách từ, danh sách nhãn, siêu tham số, điểm đánh giá, file mô hình kèm checksum, ngày huấn luyện, `model_version`. Code huấn luyện và suy luận nằm ở `src/models/absa/` (`ABSA_PIPELINE_VERSION = "absa-1.0"`), khung chấm điểm dùng chung ở `src/models/evaluate.py` (`EVAL_VERSION = "eval-1.0"`). File mô hình để ở `artifacts/absa/`, không vào git.
 
 ## 7. Đưa mô hình vào chuỗi xử lý
 
-Bước suy luận `src/models/run.py` đọc file tiền xử lý, bỏ bình luận spam và bình luận không phải tiếng Việt, rồi với mỗi bình luận ghi ra các dòng `aspect_mentions`: một dòng cho mỗi (máy, nhãn chiều 2, thái độ), kèm mệnh đề làm bằng chứng. Thay luật bằng mô hình theo [đặc tả suy luận mục 9](dac-ta-suy-luan.md#9-thay-luật-bằng-mô-hình): đổi `MODEL_VERSION`, ghi `label_source = "model"` và `confidence`, chạy lại cả chuỗi bằng `python -m src.run`.
+Bước suy luận `src/models/run.py` đọc file tiền xử lý, bỏ bình luận spam và bình luận không phải tiếng Việt, rồi với mỗi bình luận ghi ra các dòng `aspect_mentions`: một dòng cho mỗi (máy, nhãn chiều 2, thái độ), kèm mệnh đề làm bằng chứng. Khi chạy với `--absa-dir artifacts/absa/<mô-hình>`, lệnh nạp mô hình đã lưu, ghi `label_source = "model"` và `confidence`; chạy cả chuỗi bằng mô hình: `python -m src.run --absa-dir artifacts/absa/<mô-hình>`. Sau khi có tập test người gán và chốt mô hình theo [đặc tả suy luận mục 9](dac-ta-suy-luan.md#9-thay-luật-bằng-mô-hình), đổi hằng mặc định `MODEL_VERSION` và chạy lại cả chuỗi bằng `python -m src.run`.
 
 ## 8. Vì sao vẫn cần mô hình khi đã có nhãn Gemini
 

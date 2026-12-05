@@ -1,6 +1,6 @@
 # Đặc tả bước suy luận theo bình luận
 
-> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-12-05.
 
 **Code:** `src/models/run.py` (lệnh chạy, `suy_luan_binh_luan`), `src/models/aspect/keywords.py`, `src/models/sentiment/rules.py`, `src/models/target_model.py`, `src/models/owner_defect.py`. **Test:** `tests/test_models_run.py`.
 
@@ -150,10 +150,10 @@ Mỗi phần thay riêng được, miễn là định dạng đầu ra giữ ngu
 | Máy, so sánh | `target_model.xac_dinh_may` | Luật đã đo hoặc mô hình, thêm `compare_with` | Công việc 10 |
 | Đã dùng; mục đích, loại lỗi (chưa có) | `owner_defect.da_dung_may` | Luật đã đo hoặc mô hình | Công việc 1 (nhãn), 9 |
 
-Khi thay:
-- đổi `MODEL_VERSION`, đổi `label_source` thành `model`, điền `confidence`;
-- mô hình đọc cả bình luận thì vẫn phải chỉ ra mệnh đề bằng chứng: chọn mệnh đề có từ khóa của khía cạnh đó, không có thì mệnh đề 0;
-- chạy lại cả bước suy luận và Công việc 12; sửa test và đặc tả này.
+Khi thay (hiện đã hỗ trợ qua tham số `--absa-dir <thư-mục>` của `src/models/run.py`, hàm `suy_luan_lo_mo_hinh`):
+- khi chốt chính thức trên tập test người gán thì đổi hằng mặc định `MODEL_VERSION`; đầu ra ghi `label_source` thành `model`, điền `confidence` và `purposes`;
+- mô hình đọc cả bình luận thì vẫn phải chỉ ra mệnh đề bằng chứng (`_chon_menh_de_bang_chung`): ưu tiên mệnh đề chứa từ khóa của khía cạnh đó và khớp chiều thái độ, chưa dùng cho thái độ khác của cùng khía cạnh (bảo đảm khóa `mention_id` duy nhất); bình luận chỉ có một mệnh đề thì giữ thái độ có độ tin cậy cao nhất cho khía cạnh đó;
+- chạy lại cả bước suy luận và Công việc 12 (`python -m src.run --absa-dir <thư-mục>`; bước phân tích đếm mention theo `model_version` trong manifest của file mention); sửa test và đặc tả này.
 
 Muốn so luật với mô hình thì chấm cả hai trên cùng tập test người gán của Công việc 7.
 
