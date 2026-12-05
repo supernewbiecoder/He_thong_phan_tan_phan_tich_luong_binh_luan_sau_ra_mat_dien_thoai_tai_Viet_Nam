@@ -1,4 +1,4 @@
-"""Mục đích: Lệnh chạy cả chuỗi xử lý theo lô (docs/0-chung/luong-xu-ly.md mục 2): tầng 2 → suy luận → aggregates và Q1–Q5, và tùy chọn nạp MongoDB cho dashboard; cập nhật lần cuối: 2026-12-05.
+"""Mục đích: Lệnh chạy cả chuỗi xử lý theo lô (docs/0-chung/luong-xu-ly.md mục 2): tùy chọn một lượt crawler, tầng 2 → suy luận → aggregates và Q1–Q5, và tùy chọn nạp MongoDB cho dashboard; cập nhật lần cuối: 2026-12-05.
 
 Chạy từ gốc repo, mỗi ngày một lần sau khi crawler đã lấy thêm dữ liệu (hoặc bất cứ khi nào cần số mới):
     python -m src.run                          # cả 3 bước
@@ -7,8 +7,12 @@ Chạy từ gốc repo, mỗi ngày một lần sau khi crawler đã lấy thêm
     python -m src.run --den nap_db             # thêm bước nạp MongoDB (MONGO_URI, MONGO_DB) cho dashboard
     python -m src.run --tu nap_db --den nap_db # chỉ nạp lại DB từ kết quả đã có
     python -m src.run --absa-dir artifacts/absa/full_train/phobert   # suy luận bằng mô hình ABSA đã lưu thay luật mốc
+    python -m src.run --tu thu_thap --den nap_db --absa-dir artifacts/absa/full_train/phobert   # trọn vòng, có crawler
 
-Mặc định dừng sau bước phân tích, để máy không có MongoDB vẫn chạy được chuỗi; bước nap_db phải gọi rõ.
+Mặc định bắt đầu từ tầng 2 và dừng sau bước phân tích, để máy không có MongoDB vẫn chạy được chuỗi; bước nap_db
+phải gọi rõ. Bước thu_thap (crawler một lượt: discover rồi crawl, chạy trong src/ingest như hướng dẫn tầng 1) cũng
+phải gọi rõ bằng --tu thu_thap: nó gọi YouTube API bằng khóa trong src/ingest/.env và tốn hạn mức. Crawler chỉ ghi
+nối vào src/ingest/data/raw/ và giữ khóa ghi, nên không chạy chồng lên `python -m crawler.main run` đang chạy.
 
 Mỗi bước ghi đè kết quả của lần chạy trước (không cộng dồn), nên chạy lại bao nhiêu lần cũng ra cùng kết quả
 với cùng dữ liệu vào. Bước phân tích là code của Công việc 12, đọc bộ 4 máy ở config/analysis.yaml, và chỉ đếm
@@ -25,13 +29,33 @@ import time
 from pathlib import Path
 
 GOC_REPO = Path(__file__).resolve().parents[1]
-RAW = GOC_REPO / "src" / "ingest" / "data" / "raw" / "comments.jsonl"
+INGEST = GOC_REPO / "src" / "ingest"
+RAW = INGEST / "data" / "raw" / "comments.jsonl"
 DA_XU_LY = GOC_REPO / "data" / "processed" / "comments.jsonl"
 MENTION = GOC_REPO / "data" / "aspect_mentions.jsonl"
 AGG_DIR = GOC_REPO / "data" / "aggregates" / "current"
 DANH_MUC = GOC_REPO / "config" / "pipeline.yaml"
-CAC_BUOC = ("tien_xu_ly", "suy_luan", "phan_tich", "nap_db")
+CAC_BUOC = ("thu_thap", "tien_xu_ly", "suy_luan", "phan_tich", "nap_db")
+MAC_DINH_TU = "tien_xu_ly"   # thu_thap gọi YouTube API, chỉ chạy khi ghi rõ --tu thu_thap
 MAC_DINH_DEN = "phan_tich"
+LENH_THU_THAP = ("discover", "crawl")   # tìm video mới theo kênh, rồi cào bình luận (docs/1-thu-thap/huong-dan.md mục 2)
+
+
+def thu_thap() -> int:
+    """Chạy crawler một lượt: `python -m crawler.main discover` rồi `crawl`, trong src/ingest. Crawler tự đọc .env,
+    state.db, config/pipeline.yaml và ghi nối vào src/ingest/data/raw/. Trả mã thoát của lệnh lỗi đầu tiên, 0 nếu xong."""
+    import subprocess
+    if not (INGEST / ".env").exists():
+        print(f"Thiếu {INGEST / '.env'} (khóa YouTube API, AUTHOR_SALT). Xem docs/1-thu-thap/huong-dan.md mục 1.",
+              file=sys.stderr)
+        return 2
+    for lenh in LENH_THU_THAP:
+        print(f"   python -m crawler.main {lenh}", file=sys.stderr)
+        ma = subprocess.run([sys.executable, "-m", "crawler.main", lenh], cwd=INGEST).returncode
+        if ma != 0:
+            print(f"Crawler dừng ở lệnh {lenh} (mã {ma}): đọc log ở trên. Các bước sau không chạy.", file=sys.stderr)
+            return ma
+    return 0
 
 
 def nap_db() -> int:
@@ -78,7 +102,7 @@ def phien_ban_mention(mention: Path = MENTION) -> str:
     return MODEL_VERSION
 
 
-def chay(tu: str = CAC_BUOC[0], den: str = MAC_DINH_DEN, absa_dir: Path | None = None) -> int:
+def chay(tu: str = MAC_DINH_TU, den: str = MAC_DINH_DEN, absa_dir: Path | None = None) -> int:
     """Chạy các bước từ `tu` tới `den`; trả mã thoát (0 là xong). `absa_dir`: thư mục mô hình ABSA đã lưu, bước
     suy luận dùng mô hình này thay luật mốc."""
     buoc = CAC_BUOC[CAC_BUOC.index(tu):CAC_BUOC.index(den) + 1]
@@ -95,7 +119,11 @@ def chay(tu: str = CAC_BUOC[0], den: str = MAC_DINH_DEN, absa_dir: Path | None =
     for ten in buoc:
         t0 = time.time()
         print(f"== {ten} ==", file=sys.stderr)
-        if ten == "tien_xu_ly":
+        if ten == "thu_thap":
+            ma = thu_thap()
+            if ma != 0:
+                return ma
+        elif ten == "tien_xu_ly":
             from src.processing import run as tang_2
             if not RAW.exists():
                 print(f"Không thấy dữ liệu raw: {RAW}", file=sys.stderr)
@@ -131,7 +159,8 @@ def chay(tu: str = CAC_BUOC[0], den: str = MAC_DINH_DEN, absa_dir: Path | None =
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Chạy cả chuỗi xử lý theo lô (docs/0-chung/luong-xu-ly.md)")
-    p.add_argument("--tu", choices=CAC_BUOC, default=CAC_BUOC[0], help="bắt đầu từ bước nào")
+    p.add_argument("--tu", choices=CAC_BUOC, default=MAC_DINH_TU,
+                   help=f"bắt đầu từ bước nào (mặc định {MAC_DINH_TU}; thu_thap gọi YouTube API, cần src/ingest/.env)")
     p.add_argument("--den", choices=CAC_BUOC, default=MAC_DINH_DEN,
                    help=f"dừng sau bước nào (mặc định {MAC_DINH_DEN}; nap_db cần MongoDB)")
     p.add_argument("--absa-dir", type=Path, default=None,

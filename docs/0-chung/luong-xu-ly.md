@@ -30,27 +30,29 @@ flowchart LR
 
 | Bước | Làm gì | Ghi ra | Trạng thái |
 |---|---|---|---|
-| 1. Thu thập | Crawler cào bình luận theo lịch riêng của nó ([hướng dẫn](../1-thu-thap/huong-dan.md)) | `src/ingest/data/raw/comments.jsonl` | Chạy được; dữ liệu v4 |
+| 1. Thu thập | Crawler cào bình luận theo lịch riêng của nó (`crawler.main run`), hay một lượt trong chuỗi bằng `--tu thu_thap` (discover rồi crawl) ([hướng dẫn](../1-thu-thap/huong-dan.md)) | `src/ingest/data/raw/comments.jsonl` | Chạy được; dữ liệu v4 |
 | 2. Tiền xử lý | Làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam | `data/processed/comments.jsonl` | Chạy được (`processing-2.0`); đã chạy trên v4 ngày 01/12 |
 | 3. Suy luận | Mỗi bình luận không spam, là tiếng Việt: tìm khía cạnh, khen chê, máy được nhắc, đã dùng máy | `data/aspect_mentions.jsonl` (contract v3) | Mặc định luật từ khóa tạm thời `rule-v1.1`; chạy được bằng mô hình ABSA đã lưu (`--absa-dir`), chưa chốt mô hình |
 | 4. Tổng hợp, phân tích | Đếm theo máy × khía cạnh × tuần × video; trả lời Q1–Q5 bằng khoảng tin cậy bootstrap theo video và hiệu chỉnh Holm | `data/aggregates/` | Chạy được, nhưng chỉ nhận bộ 4 máy cũ (chờ quyết định 5) |
 | 5. Nạp DB | Danh mục máy, bình luận (bỏ `author_name`), nhận xét, số đếm, kết quả Q1–Q5 | MongoDB | Chạy được; chưa nạp bảng `videos` |
 | 6. Hiển thị | API chỉ đọc và dashboard 5 tab (tab đầu trả lời câu hỏi Q1–Q6) | Trang web | Chạy được; mọi số là số liệu minh họa |
 
-Bước 2–5 chạy bằng **một lệnh**, từ gốc repo:
+Bước 2–5 chạy bằng **một lệnh**, từ gốc repo; thêm `--tu thu_thap` thì lệnh chạy cả bước 1:
 
 ```powershell
 python -m src.run                              # tiền xử lý → suy luận → aggregates, Q1–Q5
 python -m src.run --tu suy_luan                # file tầng 2 đã có: chạy lại từ bước suy luận
 python -m src.run --den suy_luan               # dừng trước bước phân tích
 python -m src.run --absa-dir artifacts/absa/full_train/phobert   # suy luận bằng mô hình ABSA đã lưu thay luật mốc
+python -m src.run --tu thu_thap --den nap_db --absa-dir artifacts/absa/full_train/phobert   # trọn vòng: crawler → … → MongoDB
 python -m src.run --den nap_db                 # thêm bước nạp MongoDB (đặt MONGO_URI, MONGO_DB)
 python -m src.serving.api.app --port 8000      # mở dashboard ở http://localhost:8000/
 ```
 
-Mặc định lệnh dừng sau bước phân tích, để máy không có MongoDB vẫn chạy được. Mỗi bước ghi đè kết quả lần trước (không cộng dồn) và ghi một manifest cạnh file ra (số dòng, SHA-256, phiên bản code): chạy lại trên cùng dữ liệu ra cùng kết quả.
+Mặc định lệnh bắt đầu từ tiền xử lý và dừng sau bước phân tích, để máy không có MongoDB hay khóa YouTube API vẫn chạy được. Mỗi bước ghi đè kết quả lần trước (không cộng dồn) và ghi một manifest cạnh file ra (số dòng, SHA-256, phiên bản code): chạy lại trên cùng dữ liệu ra cùng kết quả.
 
 Vài điều cần nhớ ở từng bước:
+- **Thu thập trong chuỗi** (`--tu thu_thap`) chạy `python -m crawler.main discover` rồi `crawl` trong `src/ingest`, cần `src/ingest/.env` và tốn hạn mức API. Crawler chỉ ghi nối vào `src/ingest/data/raw/` và giữ khóa ghi, nên lệnh này dừng (không ghi chồng) khi `crawler.main run` đang chạy. Crawler lỗi thì các bước sau không chạy.
 - **Tiền xử lý** tạo `text_clean`, `text_norm`, `clauses`, `is_vietnamese`, `is_spam`, `spam_reasons` ([đặc tả tầng 2](../2-tien-xu-ly/dac-ta.md)). Trường `model` của bình luận là máy **của video**, không phải máy được nhắc.
 - **Suy luận** xác định máy được nhắc theo thứ tự: mệnh đề → mệnh đề trước → cả bình luận → bình luận cha → máy của video, ghi nguồn ở `target_model_source` ([đặc tả suy luận](../4-mo-hinh/dac-ta-suy-luan.md)). Chạy bằng mô hình ABSA đã lưu thì thêm `--absa-dir <thư mục mô hình>`: mention ghi `label_source = "model"` và phiên bản của mô hình, bước phân tích tự đếm theo `model_version` trong manifest của file mention. Chốt mô hình mặc định thì đổi `MODEL_VERSION`.
 - **Phân tích** đọc bộ máy ở `config/analysis.yaml` ([hướng dẫn tầng 5](../5-phan-tich/huong-dan.md)). Bộ 4 máy đã bỏ ngày 26/11, nên số của bước này hiện chỉ để thử chuỗi.

@@ -1,9 +1,11 @@
-"""Mục đích: Kiểm lệnh chạy cả chuỗi (src/run.py): `--absa-dir` đi xuống bước suy luận, bước phân tích đếm mention của phiên bản ghi trong manifest của file mention, dừng sớm khi thiếu mô hình; cập nhật lần cuối: 2026-12-05.
+"""Mục đích: Kiểm lệnh chạy cả chuỗi (src/run.py): `--absa-dir` đi xuống bước suy luận, bước phân tích đếm mention của phiên bản ghi trong manifest của file mention, dừng sớm khi thiếu mô hình; bước thu_thap gọi crawler (discover rồi crawl) chỉ khi ghi rõ; cập nhật lần cuối: 2026-12-05.
 
-Không chạy mô hình hay dữ liệu thật: bước suy luận và phân tích được thay bằng hàm giả. Chạy: python -m pytest tests/test_run.py
+Không chạy mô hình, crawler hay dữ liệu thật: các bước được thay bằng hàm giả. Chạy: python -m pytest tests/test_run.py
 """
 
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -85,6 +87,49 @@ class TestChayBangMoHinh(unittest.TestCase):
         ma, _, sl = self._chay("suy_luan", "phan_tich", self.mo_hinh / "khong_co")
         self.assertEqual(ma, 2)
         sl.assert_not_called()
+
+
+class TestThuThap(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ingest = Path(self.tmp.name)
+        self.va = mock.patch.object(CHUOI, "INGEST", self.ingest)
+        self.va.start()
+
+    def tearDown(self):
+        self.va.stop()
+        self.tmp.cleanup()
+
+    @staticmethod
+    def _ket_qua(*ma):
+        ds = list(ma)
+        return lambda lenh, cwd: subprocess.CompletedProcess(lenh, ds.pop(0))
+
+    def test_mac_dinh_khong_chay_crawler(self):
+        with mock.patch.object(CHUOI, "chay", return_value=0) as chay:
+            CHUOI.main([])
+        chay.assert_called_once_with("tien_xu_ly", "phan_tich", None)
+
+    def test_goi_discover_roi_crawl_trong_src_ingest(self):
+        (self.ingest / ".env").write_text("", encoding="utf-8")
+        with mock.patch("subprocess.run", side_effect=self._ket_qua(0, 0)) as run:
+            self.assertEqual(CHUOI.thu_thap(), 0)
+        self.assertEqual([c.args[0] for c in run.call_args_list],
+                         [[sys.executable, "-m", "crawler.main", "discover"], [sys.executable, "-m", "crawler.main", "crawl"]])
+        self.assertTrue(all(c.kwargs["cwd"] == self.ingest for c in run.call_args_list))
+
+    def test_crawler_loi_thi_dung_ca_chuoi(self):
+        (self.ingest / ".env").write_text("", encoding="utf-8")
+        with mock.patch("subprocess.run", side_effect=self._ket_qua(3)) as run, \
+                mock.patch("src.processing.run.chay") as tang_2:
+            self.assertEqual(CHUOI.chay("thu_thap", "tien_xu_ly"), 3)
+        self.assertEqual(run.call_count, 1)
+        tang_2.assert_not_called()
+
+    def test_thieu_env_thi_dung_truoc_khi_goi_api(self):
+        with mock.patch("subprocess.run") as run:
+            self.assertEqual(CHUOI.thu_thap(), 2)
+        run.assert_not_called()
 
 
 if __name__ == "__main__":
