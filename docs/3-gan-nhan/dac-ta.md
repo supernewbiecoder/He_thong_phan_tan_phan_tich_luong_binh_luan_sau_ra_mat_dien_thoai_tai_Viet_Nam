@@ -1,6 +1,6 @@
 # Đặc tả gán nhãn
 
-> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người, chuyển nhãn người thành mention cho dashboard; cập nhật lần cuối: 2026-12-05.
 
 Muốn dạy máy nhận ra khía cạnh và khen chê, phải có nhiều bình luận đã gắn nhãn để nó học. Muốn biết nó học có đúng không, phải có thêm một bộ bình luận đã biết đáp án để chấm. Hai việc này cần hai loại nhãn khác nhau, và tài liệu này quy định cả hai. Định nghĩa từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); cách gán một bình luận cụ thể nằm ở [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md).
 
@@ -179,6 +179,18 @@ Trên đợt hiệu chỉnh và trên mẫu gộp, báo thêm kappa giữa nhãn
 - `target_model` lấy theo cột `ten_may` và cách ghi `@mã máy`; phần ghi `@?` (không thuộc máy nào được gọi tên, [đặc tả bộ nhãn mục 8.1](dac-ta-bo-nhan.md#81-cách-ghi-nhãn-khi-gán-chính-thức-trưởng-nhóm-duyệt-2611)) thì để trống. Bình luận không gọi tên máy nào thì để trống: người gán không đoán theo video (hướng dẫn gán mục 9). Có coi những bình luận này là nói về máy của video hay không là việc của lúc phân tích (quyết định 2 trong kế hoạch).
 - Các nhãn của cả bình luận (`tieng_viet`, `lien_quan`, `muc_dich`, `da_dung`, `may_nhac`, `ten_may`) không nằm trong `gold_labels`. Chúng ghi riêng ở `data/labels/nhan_binh_luan.jsonl`, mỗi bình luận một dòng, kèm cột `noi_ve` để dựng `gold_labels`.
 
+### 8.1 Nhãn người thành mention cho dashboard (thêm 05/12)
+
+Lệnh `python -m src.labeling.human_mentions --phieu <phiếu> --comments <file tầng 2> --output <file mention>` đổi nhãn chuẩn cấp bình luận thành `aspect_mentions` theo contract v3, để nạp MongoDB (`load_db --mentions`) và xem trên dashboard như mọi phiên bản nhãn khác. Phiên bản: hằng `PHIEN_BAN` trong `src/labeling/human_mentions.py` (hiện `human-test-v1`), ghi vào `model_version`.
+
+- Mọi người gán của một bình luận phải khớp nhau (so như lệnh `gop`). Còn ca lệch thì lệnh dừng, không ghi gì; phân xử trước theo mục 8.
+- Không tạo mention cho bình luận người gán ghi không phải tiếng Việt hay có mục đích `quang_cao`.
+- Mỗi phần của `noi_ve_thai_do` và mỗi thái độ của phần đó là một mention: `label_source = "human"`, `confidence = null`, `is_owner` từ `da_dung`, `purposes` từ `muc_dich`, `model_mention` từ `may_nhac`. `compare_with`, `compare_winner` lấy từ `@a>b`, `@a~b` và chỉ ghi ở mention có thái độ `so_sanh`.
+- `target_model` theo `@mã máy`, không có `@` thì theo mã duy nhất ở `ten_may` (`target_model_source = "nguoi_gan"`). Phần ghi `@?`, bình luận không gọi tên máy, hay mã ngoài danh mục máy thì để `null` (`khong_ro`).
+- Cờ `--doan-may-video`: phần có `target_model = null` lấy máy của video khi video chỉ về một máy (`target_model_source = "video"`), và `model_version` thêm đuôi `-video`. Đây là quyết định 2 đang chờ ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); cờ chỉ để so ngang với `rule-v1.1` vốn đoán như vậy, không phải lựa chọn của nhóm.
+- Nhãn người không chỉ mệnh đề, nên `clause_idx` là mệnh đề bằng chứng **ước đoán**: mệnh đề đầu tiên có từ khóa của khía cạnh (`src/models/aspect/keywords.py`), không có thì mệnh đề đầu; trùng `mention_id` (vd vừa khen vừa chê một khía cạnh) thì lấy mệnh đề kế tiếp chưa dùng. Hết mệnh đề thì mention bị bỏ và được đếm trong manifest. Đừng dùng `clause_idx` của nhãn người để chấm vị trí bằng chứng.
+- Bước này không thay `gold_labels` (vẫn chưa có code) và không đổi cách chấm của `evaluate.py`, vốn đọc thẳng `noi_ve`.
+
 ## 9. Ước lượng và đo từ mẫu gộp
 
 **Ước lượng tỷ lệ cho cả dữ liệu** (tỷ lệ spam, không liên quan, không phải tiếng Việt, có nhắc ít nhất một nhãn chiều 2). Ý tưởng: tính tỷ lệ trong từng tầng, rồi cộng lại theo độ lớn thật của tầng:
@@ -227,6 +239,7 @@ khoảng tin cậy 95%: p̂ ± 1,96 · √Var(p̂)
 | `src/labeling/estimate.py`, `weighted_metrics.py` | Ước lượng và đo luật ở mục 9 | Công thức dùng được; phải đổi file đầu vào |
 | `src/labeling/clean_llm.py` | Đọc nhãn LLM đã gộp bằng bộ kiểm của `check_sheet.py`, làm sạch, ghi `nhan_sach.jsonl` và báo cáo (mục 3) | Có (02/12) |
 | Script ghi `gold_labels` | Từ `nhan_binh_luan.jsonl` | Chưa có |
+| `src/labeling/human_mentions.py` | Nhãn người thành `aspect_mentions` cho dashboard (mục 8.1) | Có (05/12) |
 | `src/labeling/full_sheets.py` | Xuất phiếu của toàn bộ dữ liệu cho 11 người (mục 10.1) | Có (01/12) |
 
 ### 10.1 Phiếu toàn bộ dữ liệu
