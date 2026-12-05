@@ -162,6 +162,7 @@ Notebook không ghi file nào. Trước khi commit, xóa output (*Clear All Outp
 | `2_1_clean.ipynb`, `2_2_normalize.ipynb`, `2_3_clauses.ipynb` | Tầng 2: từng bước làm sạch, chuẩn hóa, tách mệnh đề, trước → sau; tự kiểm file khớp code |
 | `3_eda_labeled_data.ipynb` | Tầng 3: EDA nhãn LLM (nguồn nhãn, lỗi, nhất quán, độ dài, phân bố, nhãn theo video). Đọc file nhãn gộp (tự giải nén bản zip); chạy được trên Colab |
 | `3_aspect_keywords.ipynb` | Khía cạnh theo từ khóa của luật mốc |
+| `4_absa_tfidf_colab.ipynb` | Tầng 4 (độc lập trên Google Colab): đọc `train_valid.zip`, tiền xử lý tầng 2, chạy 5 vòng CV chọn 56 ngưỡng, train bản chốt 100% lưu `model.joblib`, chấm chính thức trên `test_labelled.xlsx` theo `eval-1.0`, kèm ô test tay bình luận |
 
 ### `tests/`
 
