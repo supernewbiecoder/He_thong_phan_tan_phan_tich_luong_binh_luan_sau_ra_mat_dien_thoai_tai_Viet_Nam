@@ -105,6 +105,8 @@ Sau khi có file tiền xử lý tầng 2 (`data/processed/comments.jsonl`), ch�
 
 ```powershell
 python -m src.models.run --absa-dir artifacts/absa/full_train/phobert
+# hoặc chạy cả chuỗi (tiền xử lý → suy luận → phân tích) bằng mô hình này:
+python -m src.run --absa-dir artifacts/absa/full_train/phobert
 ```
 
 Đầu ra `data/aspect_mentions.jsonl` tuân thủ đầy đủ `contracts/aspect-mention.schema.json` (v3) với `label_source = "model"`, xác suất `confidence` thật và `purposes`.

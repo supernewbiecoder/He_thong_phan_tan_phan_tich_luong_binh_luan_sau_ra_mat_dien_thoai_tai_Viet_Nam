@@ -1,4 +1,4 @@
-"""Mục đích: Lệnh chạy cả chuỗi xử lý theo lô (docs/0-chung/luong-xu-ly.md mục 2): tầng 2 → suy luận → aggregates và Q1–Q5, và tùy chọn nạp MongoDB cho dashboard; cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Lệnh chạy cả chuỗi xử lý theo lô (docs/0-chung/luong-xu-ly.md mục 2): tầng 2 → suy luận → aggregates và Q1–Q5, và tùy chọn nạp MongoDB cho dashboard; cập nhật lần cuối: 2026-12-05.
 
 Chạy từ gốc repo, mỗi ngày một lần sau khi crawler đã lấy thêm dữ liệu (hoặc bất cứ khi nào cần số mới):
     python -m src.run                          # cả 3 bước
@@ -6,16 +6,20 @@ Chạy từ gốc repo, mỗi ngày một lần sau khi crawler đã lấy thêm
     python -m src.run --den suy_luan           # dừng trước bước phân tích
     python -m src.run --den nap_db             # thêm bước nạp MongoDB (MONGO_URI, MONGO_DB) cho dashboard
     python -m src.run --tu nap_db --den nap_db # chỉ nạp lại DB từ kết quả đã có
+    python -m src.run --absa-dir artifacts/absa/full_train/phobert   # suy luận bằng mô hình ABSA đã lưu thay luật mốc
 
 Mặc định dừng sau bước phân tích, để máy không có MongoDB vẫn chạy được chuỗi; bước nap_db phải gọi rõ.
 
 Mỗi bước ghi đè kết quả của lần chạy trước (không cộng dồn), nên chạy lại bao nhiêu lần cũng ra cùng kết quả
-với cùng dữ liệu vào. Bước phân tích là code của Công việc 12, đọc bộ 4 máy ở config/analysis.yaml.
+với cùng dữ liệu vào. Bước phân tích là code của Công việc 12, đọc bộ 4 máy ở config/analysis.yaml, và chỉ đếm
+mention của phiên bản ghi trong manifest của file mention (luật mốc: MODEL_VERSION; mô hình: phiên bản trong
+metadata.json của mô hình), nên chạy --tu phan_tich sau một lần suy luận bằng mô hình vẫn đếm đúng phiên bản đó.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -62,12 +66,32 @@ def nap_db() -> int:
     return 0
 
 
-def chay(tu: str = CAC_BUOC[0], den: str = MAC_DINH_DEN) -> int:
-    """Chạy các bước từ `tu` tới `den`; trả mã thoát (0 là xong)."""
+def phien_ban_mention(mention: Path = MENTION) -> str:
+    """`model_version` của file mention đang có, đọc ở manifest bước suy luận ghi cạnh file. Không có manifest (file
+    cũ) thì là `MODEL_VERSION` của luật mốc. Bước phân tích chỉ đếm mention của phiên bản này."""
+    from src.models.run import MODEL_VERSION
+    man = mention.with_suffix(".manifest.json")
+    if man.exists():
+        phien_ban = json.loads(man.read_text(encoding="utf-8")).get("model_version")
+        if phien_ban:
+            return phien_ban
+    return MODEL_VERSION
+
+
+def chay(tu: str = CAC_BUOC[0], den: str = MAC_DINH_DEN, absa_dir: Path | None = None) -> int:
+    """Chạy các bước từ `tu` tới `den`; trả mã thoát (0 là xong). `absa_dir`: thư mục mô hình ABSA đã lưu, bước
+    suy luận dùng mô hình này thay luật mốc."""
     buoc = CAC_BUOC[CAC_BUOC.index(tu):CAC_BUOC.index(den) + 1]
     if not buoc:
         print(f"--tu {tu} đứng sau --den {den}: không có bước nào để chạy", file=sys.stderr)
         return 2
+    if absa_dir is not None:
+        if "suy_luan" not in buoc:
+            print("--absa-dir chỉ dùng cho bước suy_luan, mà các bước sắp chạy không có bước này", file=sys.stderr)
+            return 2
+        if not (Path(absa_dir) / "metadata.json").exists():   # dừng trước khi chạy tầng 2 hàng phút
+            print(f"Không thấy mô hình ABSA: thiếu {Path(absa_dir) / 'metadata.json'}", file=sys.stderr)
+            return 2
     for ten in buoc:
         t0 = time.time()
         print(f"== {ten} ==", file=sys.stderr)
@@ -83,18 +107,20 @@ def chay(tu: str = CAC_BUOC[0], den: str = MAC_DINH_DEN) -> int:
             if not DA_XU_LY.exists():
                 print(f"Không thấy file tầng 2: {DA_XU_LY}. Chạy bước tien_xu_ly trước.", file=sys.stderr)
                 return 2
-            man = suy_luan.chay(DA_XU_LY, MENTION)
-            print(f"   {man['ra']['so_mention']:,} mention từ {man['ra_binh_luan']['so_binh_luan']:,} bình luận → {MENTION}",
-                  file=sys.stderr)
+            man = suy_luan.chay(DA_XU_LY, MENTION, absa_dir=absa_dir)
+            print(f"   {man['ra']['so_mention']:,} mention ({man['model_version']}) từ "
+                  f"{man['ra_binh_luan']['so_binh_luan']:,} bình luận → {MENTION}", file=sys.stderr)
         elif ten == "nap_db":
             ma = nap_db()
             if ma != 0:
                 return ma
         else:
             from src.analysis import build_aggregates
-            from src.models.run import MODEL_VERSION, file_binh_luan_cv12
+            from src.models.run import file_binh_luan_cv12
+            phien_ban = phien_ban_mention(MENTION)
+            print(f"   đếm mention của phiên bản {phien_ban}", file=sys.stderr)
             ma = build_aggregates.main(["--mentions", str(MENTION), "--comments", str(file_binh_luan_cv12(MENTION)),
-                                        "--model-version", MODEL_VERSION])
+                                        "--model-version", phien_ban])
             if ma != 0:
                 print("Bước phân tích dừng. Hay gặp nhất: bộ 4 máy trong config/analysis.yaml không có mention nào. "
                       "Đọc thông báo lỗi JSON ở trên.", file=sys.stderr)
@@ -108,8 +134,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tu", choices=CAC_BUOC, default=CAC_BUOC[0], help="bắt đầu từ bước nào")
     p.add_argument("--den", choices=CAC_BUOC, default=MAC_DINH_DEN,
                    help=f"dừng sau bước nào (mặc định {MAC_DINH_DEN}; nap_db cần MongoDB)")
+    p.add_argument("--absa-dir", type=Path, default=None,
+                   help="thư mục mô hình ABSA đã lưu (vd artifacts/absa/full_train/phobert); mặc định suy luận bằng luật mốc")
     a = p.parse_args(argv)
-    return chay(a.tu, a.den)
+    return chay(a.tu, a.den, a.absa_dir)
 
 
 if __name__ == "__main__":

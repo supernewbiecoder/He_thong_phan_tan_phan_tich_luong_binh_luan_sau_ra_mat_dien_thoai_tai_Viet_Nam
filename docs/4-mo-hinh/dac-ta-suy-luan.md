@@ -153,7 +153,7 @@ Mỗi phần thay riêng được, miễn là định dạng đầu ra giữ ngu
 Khi thay (hiện đã hỗ trợ qua tham số `--absa-dir <thư-mục>` của `src/models/run.py`, hàm `suy_luan_lo_mo_hinh`):
 - khi chốt chính thức trên tập test người gán thì đổi hằng mặc định `MODEL_VERSION`; đầu ra ghi `label_source` thành `model`, điền `confidence` và `purposes`;
 - mô hình đọc cả bình luận thì vẫn phải chỉ ra mệnh đề bằng chứng (`_chon_menh_de_bang_chung`): ưu tiên mệnh đề chứa từ khóa của khía cạnh đó và khớp chiều thái độ, chưa dùng cho thái độ khác của cùng khía cạnh (bảo đảm khóa `mention_id` duy nhất); bình luận chỉ có một mệnh đề thì giữ thái độ có độ tin cậy cao nhất cho khía cạnh đó;
-- chạy lại cả bước suy luận và Công việc 12; sửa test và đặc tả này.
+- chạy lại cả bước suy luận và Công việc 12 (`python -m src.run --absa-dir <thư-mục>`; bước phân tích đếm mention theo `model_version` trong manifest của file mention); sửa test và đặc tả này.
 
 Muốn so luật với mô hình thì chấm cả hai trên cùng tập test người gán của Công việc 7.
 

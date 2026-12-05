@@ -38,7 +38,7 @@ Sửa các file này là đổi hành vi của code.
 
 | File | Để làm gì |
 |---|---|
-| `run.py` | Lệnh chạy cả chuỗi theo lô: tầng 2 → suy luận → aggregates và Q1–Q5, tùy chọn nạp MongoDB (`--tu`, `--den`) |
+| `run.py` | Lệnh chạy cả chuỗi theo lô: tầng 2 → suy luận → aggregates và Q1–Q5, tùy chọn nạp MongoDB (`--tu`, `--den`); `--absa-dir` suy luận bằng mô hình ABSA đã lưu |
 | `io_utils.py` | Hàm đọc, ghi file dùng chung: gốc repo (`GOC`), SHA-256, đọc và ghi CSV có BOM qua file tạm, ghi zip chạy lại ra cùng byte, nén và giải nén file dữ liệu để trong git dạng zip (`nen`, `giai_nen`). Lệnh: `python -m src.io_utils nen|giai-nen <file.csv>` |
 
 ### `src/ingest/`: tầng 1, crawler YouTube
@@ -189,6 +189,7 @@ Chạy hết: `python -m pytest tests -q` (480 test, khoảng 2 phút). Mọi te
 | `test_models_absa_dataset.py`, `test_models_absa_tfidf.py`, `test_models_absa_eval.py` | Mô hình mốc ABSA TF-IDF + LR (`split-2.0`): ghép 5 phần & khử trùng từng vòng, giới hạn minigame, `rare_balanced` + `quang_cao`, dự đoán `confidence ∈ [0, 1]`, lưu/nạp `model.joblib`, đánh giá OOF & bootstrap CI (dữ liệu tự soạn) |
 | `test_models_absa.py` | Mô hình đa đầu ra (`absa-1.0`): chống rò rỉ video test và câu trùng, bộ chấm validation, `tfidf-lr`, BERT đa đầu ra chạy offline, suy luận `--absa-dir` khớp contract v3 |
 | `test_models_run.py`, `test_models_external_absa.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates; chuẩn hóa UIT-ViSD4SA |
+| `test_run.py` | Lệnh chạy cả chuỗi: `--absa-dir` đi xuống bước suy luận, bước phân tích đếm theo phiên bản trong manifest, dừng sớm khi thiếu mô hình |
 | `test_analysis_*.py` + `fixtures/` | Tầng 5: kiểm đầu vào, đếm aggregates, khoảng tin cậy, Holm; chế độ chỉ đếm mọi máy (`test_analysis_all_models.py`). `fixtures/` cũng là dữ liệu cho `--demo` |
 | `test_serving_api.py` | Tầng 6–7: nạp DB và API; chạy bằng mongomock, hay MongoDB thật khi có `TEST_MONGO_URI` |
 | `test_storage_load_xlsx.py` | Nạp từ Excel: đổi giờ Việt Nam về UTC, bỏ `author_name`, giữ chữ mở đầu bằng `=`, ra giống tầng 2 chạy trên raw, nạp lại không trùng, báo lỗi khi sai cột, không in chữ bình luận |
