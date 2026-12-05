@@ -114,7 +114,7 @@ Code khám phá nhãn (22–26/11: lấy mẫu chia lô, HAC, mã hóa mở, lô
 | `external_absa.py` | Công việc 5: chuẩn hóa UIT-ViSD4SA về bộ nhãn chốt (thí nghiệm phụ) |
 | `absa/dataset.py` | Ghép 5 phần học dùng chung (`split-2.0`) qua `train_data.doc_phan_hoc`, gắn `text_clean`/`text_norm`/`parent_text` tầng 2 và cờ `la_minigame`, `la_quang_cao`; cung cấp `loc_trung_vong` khử trùng từng vòng (không lưu PII) |
 | `absa/tfidf.py` | Mô hình mốc ABSA TF-IDF + 56 bộ hồi quy logistic (+ chiều 1 `dien_thoai` & `quang_cao`), chạy 5 vòng CV trên `phan_hoc`, chọn `C`, xử lý nhãn hiếm/minigame, tối ưu 56 ngưỡng, xuất `confidence ∈ [0, 1]`, train bản chốt trên cả 5 phần (`ABSA_TFIDF_VERSION` ở `absa/__init__.py`) |
-| `absa/evaluate_val.py`, `absa/make_figures.py`, `absa/predict_cli.py` | Đánh giá OOF 5 vòng (14 khía cạnh, 4 thái độ, ma trận 4×4, 95% CI bootstrap theo video, calibration `confidence`, so với `rule-v1.1`, learning curve, `val_errors.csv`), sinh 4 biểu đồ vào `docs/4-mo-hinh/hinh-absa-tfidf/`, và CLI thử tay bình luận. [Báo cáo](../4-mo-hinh/bao-cao-absa-tfidf.md) |
+| `absa/evaluate_val.py`, `absa/make_figures.py`, `absa/predict_cli.py`, `absa/predict_test.py` | Đánh giá OOF 5 vòng (14 khía cạnh, 4 thái độ, ma trận 4×4, 95% CI bootstrap theo video, calibration `confidence`, so với `rule-v1.1`, learning curve, `val_errors.csv`), sinh 4 biểu đồ vào `docs/4-mo-hinh/hinh-absa-tfidf/`, CLI thử tay bình luận, và xuất dự đoán tập test cho `evaluate.py`. [Báo cáo](../4-mo-hinh/bao-cao-absa-tfidf.md) |
 
 Mô hình ABSA (Công việc 8, 9) chưa có trên `main`; hai nhánh `xhquan/absa-bert` và `kien/absa-tfidf` đẩy lên ngày 02/12 đang chờ review.
 

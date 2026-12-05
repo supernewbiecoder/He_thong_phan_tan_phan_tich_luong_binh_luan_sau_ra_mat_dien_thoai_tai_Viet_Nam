@@ -1,9 +1,11 @@
 # Báo cáo mô hình mốc ABSA: TF-IDF + Hồi quy Logistic (`split-2.0`)
 
-> Mục đích: Tổng hợp quy trình chuẩn bị dữ liệu 5 phần dùng chung theo `split-2.0`, thiết kế kiến trúc, chọn cấu hình và 56 ngưỡng bằng 5 vòng CV, huấn luyện bản chốt trên cả 5 phần, hiệu chỉnh trường `confidence`, kết quả Out-Of-Fold và phân tích lỗi cho mô hình mốc ABSA TF-IDF + hồi quy logistic (Công việc 8, 9 — GĐ3.2); cập nhật lần cuối: 2026-12-03.
+> Mục đích: Tổng hợp quy trình chuẩn bị dữ liệu 5 phần dùng chung theo `split-2.0`, thiết kế kiến trúc, chọn cấu hình và 56 ngưỡng bằng 5 vòng CV, huấn luyện bản chốt trên cả 5 phần, hiệu chỉnh trường `confidence`, kết quả Out-Of-Fold (số liệu minh họa) và **kết quả chấm chính thức 1 lần trên tập Test người gán** (`eval-1.0`, 1.002 câu) kèm phân tích lỗi cho mô hình mốc ABSA TF-IDF + hồi quy logistic (Công việc 8, 9 — GĐ3.2); cập nhật lần cuối: 2026-12-04.
 
 > [!IMPORTANT]
-> **Số liệu minh họa:** Toàn bộ điểm 5 vòng CV (Out-Of-Fold trên 149.398 câu hợp lệ từ 1.355 video) được tính so với **nhãn LLM** (`nhan_sach.jsonl`). Theo quy trình chốt ngày 03/12 ([đặc tả mô hình mục 5](dac-ta.md#5-chia-tập-và-chấm-điểm)), điểm ở bước này chỉ là **số liệu minh họa** dùng để chọn siêu tham số, phương án xử lý nhãn hiếm và 56 ngưỡng — **không thay thế** cho điểm thi đúng 1 lần trên tập Test người gán (~1.002 bình luận ở GĐ2).
+> **Phân biệt rõ hai loại số liệu trong báo cáo này:**
+> - **Mục 3–5 (5 vòng CV / Out-Of-Fold trên 149.398 câu):** chấm so với **nhãn LLM** (`nhan_sach.jsonl`), là **số liệu minh họa** chỉ dùng để chọn siêu tham số (`C`), phương án xử lý nhãn hiếm/minigame và 56 ngưỡng.
+> - **Mục 6 (Tập Test người gán — 1.002 câu, 185 video, 23 tầng):** chấm đúng **1 lần duy nhất** bằng khung chung `src/models/evaluate.py` (`eval-1.0`) trên đáp án người gán (`nhan_binh_luan.jsonl`, không chỉnh lại tham số hay ngưỡng). Đây là **số liệu chính thức** dùng để đối chiếu giữa `rule-v1.1`, `absa-tfidf-2.0`, BERT và nhãn LLM.
 
 ---
 
@@ -19,6 +21,9 @@ Mô hình ABSA đọc **cả bình luận** (kèm bình luận cha nếu là rep
 | Bình luận tầng 2 (`processing-2.0`) | `data/processed/comments.jsonl` | 473.786 | `34190efabcf8` |
 | Phần học 5 phần (`absa-dataset-2.0`, khớp 100% `train_valid.csv`) | `data/models/absa_tfidf/phan_hoc.jsonl` | 154.690 (1.474 video) | `7fe84b481eab` |
 | Bản chốt train trên cả 5 phần (`absa-tfidf-2.0`) | `artifacts/absa_tfidf/model.joblib` | 77,7 MB | `30ae32fd479e` |
+| Mẫu người gán theo tầng (`mau-gop-1.0`) | `data/labels/mau_gop.jsonl` | 1.002 (185 video, 23 tầng) | `e870c174386d` |
+| Đáp án tập test người gán (`check_sheet gop`) | `data/labels/nhan_binh_luan.jsonl` | 1.002 (`label_source="human"`) | `6e4e6eea6b1d` |
+| Dự đoán tập test (`absa-tfidf-2.0`, `predict_test.py`) | `data/models/absa_tfidf/test_predictions.jsonl` | 1.002 (650 câu có nhãn) | `283dda29b856` |
 
 ---
 
@@ -140,7 +145,7 @@ Trên **72.223 cặp `(bình luận, nhãn chiều 2)`** đơn thái độ khớ
 
 ---
 
-## 5. Phân tích lỗi (24 ví dụ tiêu biểu, đã che tên `@[người dùng]`)
+## 5. Phân tích lỗi trên OOF 5 vòng (24 ví dụ, số liệu minh họa — đã che tên `@[người dùng]`)
 
 Qua đọc các ca sai trong `artifacts/absa_tfidf/val_errors.csv`, các lỗi tập trung vào **5 nhóm nguyên nhân**:
 
@@ -173,18 +178,95 @@ Qua đọc các ca sai trong `artifacts/absa_tfidf/val_errors.csv`, các lỗi t
 
 ---
 
-## 6. Bảng điểm chốt trên tập Test người gán (~1.002 câu — chờ GĐ2)
+## 6. Kết quả chấm chính thức trên tập Test người gán (`eval-1.0`, 1.002 câu)
 
-| Mô hình | 14 khía cạnh Micro-F1 | 14 khía cạnh Macro-F1 | 4 thái độ Macro-F1 | 56 nhãn Micro-F1 | Ghi chú |
-|---|---:|---:|---:|---:|---|
-| Luật mốc `rule-v1.1` | ___ | ___ | ___ | ___ | chờ tập test người gán & `evaluate.py` |
-| **TF-IDF + LR (`absa-tfidf-2.0`)** | ___ | ___ | ___ | ___ | chờ thi đúng 1 lần bằng `artifacts/absa_tfidf/model.joblib` |
-| PhoBERT / ViSoBERT | ___ | ___ | ___ | ___ | chờ huấn luyện & chấm |
-| Nhãn LLM (theo từng nguồn) | ___ | ___ | ___ | ___ | chờ chấm |
+Chấm **đúng 1 lần** bằng khung chung [`src/models/evaluate.py`](../../src/models/evaluate.py) (`eval-1.0`, bootstrap 1.000 lần phân tầng theo video, seed `42`, kiểm chống rò rỉ theo `split-2.0`: `0` bình luận bị bỏ, `0` video rò rỉ). Toàn bộ bản chốt `artifacts/absa_tfidf/model.joblib` và 56 ngưỡng được giữ cố định từ 5 vòng CV, **không tinh chỉnh lại trên tập test**.
+
+### 6.1 Bảng tổng hợp 3 mốc bắt buộc (có trọng số tầng `N_h/n_h` & không trọng số)
+
+| Mô hình | Cặp khớp khía cạnh | Nhãn chiều 2 Macro-F1 (có TS) | Nhãn chiều 2 Micro-F1 (có TS) | Thái độ 4 lớp Macro-F1 (có TS) | Thái độ 4 lớp Micro-F1 (có TS) | Ghi chú |
+|---|---:|---:|---:|---:|---:|---|
+| Luật mốc `rule-v1.1` | 523 | `0.531` `[0.497; 0.567]` | `0.533` `[0.502; 0.567]` | `0.399` `[0.359; 0.439]` | `0.539` `[0.491; 0.590]` | Không bắt `may_chung`, `hang_nguoi_dung`, `so_sanh` |
+| **TF-IDF + LR (`absa-tfidf-2.0`)** | **712** | **`0.624`** `[0.589; 0.655]` | **`0.624`** `[0.595; 0.652]` | **`0.607`** `[0.571; 0.637]` | **`0.636`** `[0.609; 0.662]` | Vượt `rule-v1.1` ở cả 4 chỉ số (CI tách rời); đạt **~92% trần LLM** |
+| PhoBERT / ViSoBERT | ___ | ___ | ___ | ___ | ___ | Chờ chấm bằng `evaluate.py` (GĐ3.3) |
+| Nhãn LLM (`llm-gemini-clean`, mốc trần) | 743 | `0.639` `[0.612; 0.665]`* | `0.681` `[0.652; 0.708]` | `0.648` `[0.603; 0.686]` | `0.690` `[0.652; 0.729]` | 22 câu không có nhãn LLM sạch (tính rỗng) |
+
+*\*Lưu ý về nhãn `khac`: tập test có `0` câu dương cho `khac`. Cả `rule-v1.1` và `absa-tfidf-2.0` đều không đoán nhầm `khac` nên Macro-F1 chiều 2 chia cho 13 nhãn; `llm-gemini-clean` có dương giả `khac` nên `evaluate.py` tính `F1(khac) = 0.000` và chia cho 14 nhãn (nếu tính riêng trên 13 nhãn có dương thì Macro-F1 chiều 2 của LLM là `0.688`).*
+
+Bản **không trọng số** trên đúng 1.002 câu:
+- `rule-v1.1`: Chiều 2 Macro-F1 `0.553` / Micro-F1 `0.554` · Thái độ Macro-F1 `0.409` / Micro-F1 `0.544`.
+- **`absa-tfidf-2.0`**: Chiều 2 Macro-F1 **`0.635`** `[0.604; 0.660]` / Micro-F1 **`0.624`** `[0.599; 0.646]` · Thái độ Macro-F1 **`0.584`** `[0.552; 0.611]` / Micro-F1 **`0.626`** `[0.602; 0.652]`.
+- `llm-gemini-clean`: Chiều 2 Macro-F1 `0.642` / Micro-F1 `0.659` · Thái độ Macro-F1 `0.638` / Micro-F1 `0.689`.
+
+### 6.2 Chi tiết 14 nhãn chiều 2 trên tập Test (có trọng số tầng)
+
+| Nhãn chiều 2 | Dương (số câu) | P (`absa-tfidf-2.0`) | R (`absa-tfidf-2.0`) | F1 `absa-tfidf-2.0` [CI 95%] | F1 `rule-v1.1` | F1 `llm-gemini-clean` |
+|---|---:|---:|---:|---:|---:|---:|
+| `pin_sac` | 66 | 0.843 | 0.632 | `0.722` `[0.585; 0.829]` | 0.817 | 0.895 |
+| `man_hinh` | 72 | 0.731 | 0.644 | `0.685` `[0.552; 0.821]` | 0.769 | 0.835 |
+| `hieu_nang` | 96 | 0.671 | 0.815 | `0.736` `[0.651; 0.813]` | 0.727 | 0.812 |
+| `camera` | 72 | 0.777 | 0.748 | `0.762` `[0.670; 0.837]` | 0.768 | 0.787 |
+| `thiet_ke` | 89 | 0.550 | 0.614 | `0.580` `[0.474; 0.685]` | 0.498 | 0.757 |
+| `do_ben` | 31 | 0.594 | 0.616 | `0.604` `[0.409; 0.755]` | 0.582 | 0.632 |
+| `phan_mem` | 105 | 0.592 | 0.436 | `0.502` `[0.396; 0.603]` | 0.577 | 0.673 |
+| `phan_cung_khac` | 71 | 0.442 | 0.634 | `0.521` `[0.397; 0.616]` | 0.524 | 0.666 |
+| `gia` | 106 | 0.807 | 0.735 | **`0.770`** `[0.688; 0.843]` | 0.681 | 0.801 |
+| `mua_ban` | 146 | 0.643 | 0.596 | **`0.619`** `[0.523; 0.694]` | 0.372 | 0.560 |
+| `bao_hanh_sua_chua` | 37 | 0.930 | 0.364 | `0.523` `[0.306; 0.730]` | 0.588 | 0.555 |
+| `may_chung` | 173 | 0.555 | 0.529 | **`0.542`** `[0.456; 0.624]` | 0.000 | 0.526 |
+| `hang_nguoi_dung` | 101 | 0.582 | 0.516 | **`0.547`** `[0.438; 0.644]` | 0.000 | 0.452 |
+| `khac` | 0 | — | — | — | — | 0.000 |
+
+### 6.3 Chi tiết 4 lớp thái độ trên cặp khớp khía cạnh (có trọng số tầng)
+
+| Thái độ | Dương (số câu, TF-IDF) | P (`absa-tfidf-2.0`) | R (`absa-tfidf-2.0`) | F1 `absa-tfidf-2.0` [CI 95%] | F1 `rule-v1.1` | F1 `llm-gemini-clean` |
+|---|---:|---:|---:|---:|---:|---:|
+| `tich_cuc` (Khen) | 177 | 0.438 | 0.845 | `0.577` `[0.511; 0.635]` | 0.477 | 0.696 |
+| `tieu_cuc` (Chê) | 187 | 0.451 | 0.804 | `0.578` `[0.515; 0.634]` | 0.445 | 0.705 |
+| `so_sanh` (So sánh) | 104 | 0.562 | 0.495 | **`0.526`** `[0.405; 0.629]` | 0.000 | 0.442 |
+| `khong_danh_gia` (Không đánh giá) | 331 | 0.681 | 0.829 | `0.748` `[0.703; 0.791]` | 0.675 | 0.749 |
+| **Macro-F1 / Micro-F1** | **712 cặp** | | | **`0.607` / `0.636`** | `0.399` / `0.539` | `0.648` / `0.690` |
+
+**Đọc nhanh bảng kết quả & ma trận nhầm lẫn tập test (`data/danh_gia/absa-tfidf-2.0/`):**
+1. **Không bị quá khớp (overfit):** điểm trên tập test người gán (`Macro-F1 14 = 0.624`, `Thái độ Macro-F1 = 0.607`) cao hơn hẳn OOF 5 vòng trên nhãn LLM (`0.532` và `0.556`), không có nhãn nào trong 13 nhãn có mặt bị sập về 0.
+2. **Vượt trội luật mốc ở các nhãn ngữ nghĩa mở & câu so sánh:** `absa-tfidf-2.0` giải quyết nhóm nhãn luật bỏ trắng (`may_chung` `0.542`, `hang_nguoi_dung` `0.547`, `so_sanh` `0.526`) và thậm chí nhỉnh hơn nhãn LLM ở 4 nhãn (`mua_ban`, `may_chung`, `hang_nguoi_dung`, `so_sanh`) nhờ học gom thống kê ổn định qua nhiều lô LLM khác nhau.
+3. **Điểm yếu rõ nhất để đối chiếu với BERT ở GĐ3.3:** trong 712 cặp khớp khía cạnh, Precision của `tich_cuc` (`0.438`) và `tieu_cuc` (`0.451`) thấp hơn đáng kể so với trần LLM (`0.628` / `0.656`) dù Recall rất cao (`0.845` / `0.804`). Ma trận tổ hợp thái độ cho thấy 50 cặp `khong_danh_gia` bị đoán thành `tich_cuc+khong_danh_gia` và 43 cặp bị đoán thành `tich_cuc+tieu_cuc+khong_danh_gia` — hậu quả đặc trưng của 56 bộ phân loại độc lập trên đặc trưng túi từ khi bình luận có nhiều vế.
+4. **Ma trận theo máy × khía cạnh** để phục vụ phép kiểm sai số mô hình ở Q2–Q4 được xuất đầy đủ tại `data/danh_gia/absa-tfidf-2.0/nham_lan_may_khia_canh.csv` (ngoài git).
+
+### 6.4 Phân tích 24 ví dụ đoán sai trên tập Test người gán (đã che tên `@[người dùng]`)
+
+Trên 1.002 câu tập test, `absa-tfidf-2.0` khớp tuyệt đối toàn bộ tập nhãn ở **283/1.002 câu (28,2%)** và có sai khác ít nhất 1 cặp `(khía cạnh, thái độ)` ở **719 câu**. Dưới đây là **24 ví dụ thật tiêu biểu** chia theo 5 nhóm nguyên nhân (theo [đặc tả mô hình mục 5](dac-ta.md#5-chia-tập-và-chấm-điểm)):
+
+| Nhóm nguyên nhân | Số ví dụ | Ví dụ thật trên tập test (rút gọn, đã che tên) | Đáp án người (`gold`) | Dự đoán `absa-tfidf-2.0` | Giải thích |
+|---|---:|---|---|---|---|
+| **1. Phủ định & 2 vế đối lập** | 5 | *"note 5 rất tốt nhưng màn hình tràn ra viền ko thix chút nào :3"* | `man_hinh:-, may_chung:+` | `man_hinh:0, man_hinh:+` | Từ *"rất tốt"* ở vế 1 lây sang `man_hinh:+`, mất phủ định *"ko thix"*. |
+| | | *"iphone 7 mà zị thoii ko mua đâu... xấu tệ... có cấu hình mạnh hơn cũng ko mua"* | `mua_ban:0, thiet_ke:-` | `hieu_nang:+, mua_ban:-` | Giả định *"cấu hình mạnh hơn cũng ko mua"* bị đọc nhầm thành khen hiệu năng. |
+| | | *"re hn dc xu nao ko anh hay tien ve may bay lo luon"* | `gia:0` | *(trống)* | Viết không dấu *"re hn"* kèm câu hỏi tu từ, mất tín hiệu `gia`. |
+| | | *"Công nhận SS dạo này lười update cấu hình cho Note thật :3 chắc để dồn nguyên 1 series..."* | `hang:-, hieu_nang:-` | *(trống)* | Chê gián tiếp bằng *"lười update cấu hình"*, không dùng từ chê quen thuộc. |
+| | | *"@[người dùng] 1280 ra lâu r nhưng vẫn quá tốt k có hiện tượng giật lag gì... 1 like cho nokia :v"* | `hang:+, hieu_nang:+, may_chung:+` | `hieu_nang:+, may_chung:+` | Bắt đúng phủ định kép *"k có giật lag"* nhưng sót `hang_nguoi_dung:+`. |
+| **2. Mỉa mai, đùa, câu ngoài điện thoại** | 5 | *"mua nhiu đó có 2ngan đô rẻ vãi"* | *(không xác định)* | `gia:0/+/−` | Mỉa mai *"2 ngàn đô rẻ vãi"*, bật đồng thời cả 3 thái độ của `gia`. |
+| | | *"Chỉ có ưu điểm là bám vân tay còn lại là hoàn hảo !!!!"* | *(không xác định)* | `may_chung:+` | Đảo nghĩa châm biếm *"ưu điểm là bám vân tay"*. |
+| | | *"@[người dùng] đâj là í kiến của 1 ifan đâj s kkkkkk"* | *(người bình luận)* | `hang:0` | Cà khịa người bình luận khác nhưng từ *"ifan"* vẫn kích hoạt `hang_nguoi_dung`. |
+| | | *"vãi màu vàng viền mà bạc có nhầm ko v..."* | `thiet_ke:0` | `thiet_ke:0, thiet_ke:-` | Câu hỏi ngạc nhiên có từ cảm thán *"vãi"* kéo thêm nhãn chê. |
+| | | *"Sao có cái ứng dụng 1.1.1.1 dị ta"* | *(ngữ cảnh)* | `phan_mem:0` | Nhắc ứng dụng trong video, không phải đánh giá phần mềm máy. |
+| **3. So sánh ngầm & trộn túi từ** | 4 | *"khong con nao qua con 1100"* | `may_chung:=` | *(trống)* | So sánh nhất không dấu *"khong con nao qua"*. |
+| | | *"cũng như iphone lock thôi"* (cha: *"tuột nhanh vậy :(("*) | `pin_sac:=` | *(trống)* | Vừa so sánh *"cũng như"* vừa lệ thuộc ngữ cảnh pin ở câu cha. |
+| | | *"mat du iphone 7 plus mat hon samsung galaxy s8... nhung iphone 7 plus no chay nhanh hon, muot ma hon..."* | `gia:=, hieu_nang:=` | `hang:0, hieu_nang:=/+, may_chung:0/=/+, thiet_ke:=` | Câu so sánh dài không dấu kích hoạt tràn 4 khía cạnh và 7 nhãn. |
+| | | *"quan trọng ip nó dùng ổn định hơn anroid phần mềm tối ưu hơn. thiết kế cao cấp. linh kiện phụ tùng nó đại trà"* | `bao_hanh:+, hieu_nang:=, phan_mem:=, thiet_ke:+` | `hieu_nang:+, phan_mem:+, thiet_ke:+` | Bắt từ khen *"ổn định, tối ưu"* thay vì `so_sanh`, bỏ sót `bao_hanh`. |
+| **4. Reply lệ thuộc bình luận cha** | 4 | *"@[người dùng] của bác dark phải ko :v"* (cha: *"note 3 lên 6.0.1 rồi nhé"*) | `phan_mem:0` | *(trống)* | `P(điện thoại) = 0.09`; nhánh `parent_text` chưa đủ kéo qua cổng `0.30`. |
+| | | *"@[người dùng] ios là độc quyền của nhà táo rồi thì thế méo nào chạy được.."* | `phan_mem:0` | `hang:0` | Cụm *"nhà táo"* lấn át tín hiệu *"ios"* trong ngữ cảnh tranh luận. |
+| | | *"Mở bằng passcode, không thích thì đem sửa"* (cha hỏi *"nhỡ camera bị hư"*) | `bao_hanh:0, phan_mem:0` | *(trống)* | Câu con ngắn, từ *"passcode"* ít gặp trong tập học. |
+| | | *"@[người dùng] uk mà ở hàn giá note 7 củg chác lắm ."* (cha hỏi giá bên Hàn) | `gia:-` | *(trống)* | Teencode/sai chính tả *"củg chác"* (ý *"cũng chát"*). |
+| **5. Bật thừa đa thái độ & nhãn hiếm `bao_hanh`** | 6 | *"ae đừng mua hàng của Click buy ko sẽ hối hận đó"* | `mua_ban:-` | `may_chung:-, mua_ban:0, mua_ban:-` | Đúng `mua_ban:-` nhưng bật thừa `mua_ban:0` và `may_chung:-`. |
+| | | *"giờ e mới biết độ phân giải màn hình có thể thay đổi tuỳ thích được ất =)))"* | `man_hinh:0` | `man_hinh:0, man_hinh:+` | Biểu cảm `=)))` kéo thêm `man_hinh:+` trên câu thuần nhận xét. |
+| | | *"vậy tính ra Samsung cũng thương VN mình chút chút."* | `hang:+` | `hang:0, hang:+` | Bật đồng thời `0` và `+` — nguyên nhân trực tiếp kéo Precision Khen xuống `0.438`. |
+| | | *"ở VN bán là chính hãng bạn à, có galaxy gift BH rơi vỡ này nọ..."* | `bao_hanh:+, gia:0, mua_ban:0` | `hang:0, mua_ban:0` | Viết tắt *"BH rơi vỡ"* bị sót do mẫu dương `bao_hanh_sua_chua` rất ít. |
+| | | *"apple đổi trả 12 tháng mà, clickbuy ra chương trình đó thì được đổi 2 con không :))" * | `bao_hanh:0` | `mua_ban:0` | Chính sách *"đổi trả 12 tháng"* nhầm sang `mua_ban`. |
+| | | *"bóc được cái kính camera của iphone là cả vấn đề rồi. T thợ thay lưng còn chối vãi chưởng ra"* | `bao_hanh:-` | `camera:+, camera:-, thiet_ke:-` | Ngữ cảnh thợ sửa máy bị từ khóa *"kính camera"* kéo sang `camera`/`thiet_ke`. |
 
 ---
 
-## 7. Hướng dẫn chạy tái lập từ đầu (`split-2.0`)
+## 7. Hướng dẫn chạy tái lập từ đầu (`split-2.0` + `eval-1.0`)
 
 Chạy từ thư mục gốc repo (môi trường `conda activate khdl`):
 
@@ -198,15 +280,21 @@ python -m src.models.absa.dataset
 # 3. Chạy 5 vòng CV chọn C, xử lý nhãn hiếm/minigame, tối ưu 56 ngưỡng & train bản chốt 100% -> artifacts/absa_tfidf/
 python -m src.models.absa.tfidf --cs 0.3,1.0,3.0 --cap-minigame 30 --n-jobs 4
 
-# 4. Đánh giá OOF 5 vòng, so sánh rule-v1.1, bootstrap CI 95%, learning curve & xuất val_errors.csv
+# 4. Đánh giá OOF 5 vòng (số liệu minh họa), bootstrap CI 95%, learning curve & xuất val_errors.csv
 python -m src.models.absa.evaluate_val --learning-curve --n-boot 500
 
-# 5. Vẽ lại 4 biểu đồ vào docs/4-mo-hinh/hinh-absa-tfidf/
+# 5. Vẽ lại 4 biểu đồ OOF vào docs/4-mo-hinh/hinh-absa-tfidf/
 python -m src.models.absa.make_figures
 
-# 6. Thử tay mô hình bản chốt trên bình luận bất kỳ
-python -m src.models.absa.predict_cli
+# 6. Xuất dự đoán của absa-tfidf-2.0 (và rule-v1.1) trên 1.002 câu tập test -> data/models/absa_tfidf/
+python -m src.models.absa.predict_test
 
-# 7. Chạy toàn bộ test
+# 7. Chấm chính thức trên tập test người gán bằng khung chung eval-1.0 -> data/danh_gia/
+python -m src.models.evaluate --gold data/labels/nhan_binh_luan.jsonl --mau data/labels/mau_gop.jsonl \
+  --split data/labels/split.json --pred data/models/absa_tfidf/test_predictions.jsonl \
+  --model-version absa-tfidf-2.0 --output data/danh_gia/absa-tfidf-2.0
+
+# 8. Thử tay mô hình bản chốt trên bình luận bất kỳ & chạy toàn bộ test
+python -m src.models.absa.predict_cli
 python -m pytest tests -q
 ```

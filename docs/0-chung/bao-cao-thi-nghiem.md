@@ -1,6 +1,6 @@
-# Báo cáo thí nghiệm: nhật ký dự án từ ngày đầu tới 03/12/2026
+# Báo cáo thí nghiệm: nhật ký dự án từ ngày đầu tới 04/12/2026
 
-> Mục đích: Kể lại theo ngày dự án đã làm gì, ra kết quả gì, kết quả đó nghĩa là gì, gặp vấn đề gì và xử lý ra sao, để người mới vào (và người chấm) hiểu vì sao dự án có hình dạng như hiện nay; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Kể lại theo ngày dự án đã làm gì, ra kết quả gì, kết quả đó nghĩa là gì, gặp vấn đề gì và xử lý ra sao, để người mới vào (và người chấm) hiểu vì sao dự án có hình dạng như hiện nay; cập nhật lần cuối: 2026-12-04.
 
 Dự án muốn biết người Việt Nam khen gì, chê gì ở một chiếc điện thoại vừa ra mắt, bằng cách đọc bình luận tiếng Việt dưới các video review trên YouTube. Đọc tay vài trăm nghìn bình luận thì không ai làm nổi, nên phải dạy máy đọc. Báo cáo này ghi lại con đường đi tới đó: lúc đầu nhóm nghĩ gì, đo được gì, chỗ nào sai, và vì sao kế hoạch đổi hai lần.
 
@@ -290,6 +290,26 @@ Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng mộ
 
 **Giải thích.** "Giống hệt từng byte" nghĩa là việc sắp xếp lại không đổi kết quả nào; số trong các báo cáo trước vẫn đúng với code hiện tại.
 
+### 04/12 tối. Huấn luyện lại theo `split-2.0` và chấm mô hình mốc ABSA TF-IDF + hồi quy logistic trên tập test người gán
+
+**Làm gì.** Xây dựng lại toàn bộ mô hình mốc ABSA TF-IDF + 56 bộ hồi quy logistic (`absa-tfidf-2.0`, Công việc 8–9) trên 5 phần học dùng chung của `split-2.0` (154.690 câu, 1.474 video, khớp 100% `train_valid.zip`, khử trùng văn bản từng vòng CV), huấn luyện bản chốt trên cả 5 phần (`artifacts/absa_tfidf/model.joblib`, 147.822 câu sau giới hạn ≤ 30 câu minigame/video, `C = 1.0`, `P(dien_thoai) >= 0.30`), rồi chấm đúng 1 lần bằng khung chung `src/models/evaluate.py` (`eval-1.0`) trên 1.002 câu tập test người gán (`nhan_binh_luan.jsonl`, 185 video, 23 tầng, bootstrap 1.000 lần theo video) cùng hai mốc bắt buộc `rule-v1.1` và `llm-gemini-clean` ([báo cáo chi tiết](../4-mo-hinh/bao-cao-absa-tfidf.md)).
+
+**Kết quả (có trọng số tầng `N_h/n_h`, CI 95%):**
+
+| Mô hình | Nhãn chiều 2 Macro-F1 | Nhãn chiều 2 Micro-F1 | Thái độ 4 lớp Macro-F1 | Thái độ 4 lớp Micro-F1 | Cặp khớp khía cạnh |
+|---|---:|---:|---:|---:|---:|
+| Luật mốc `rule-v1.1` | 0,531 [0,497; 0,567] | 0,533 [0,502; 0,567] | 0,399 [0,359; 0,439] | 0,539 [0,491; 0,590] | 523 |
+| **TF-IDF + LR (`absa-tfidf-2.0`)** | **0,624 [0,589; 0,655]** | **0,624 [0,595; 0,652]** | **0,607 [0,571; 0,637]** | **0,636 [0,609; 0,662]** | **712** |
+| Nhãn LLM (`llm-gemini-clean`) | 0,639 [0,612; 0,665]* | 0,681 [0,652; 0,708] | 0,648 [0,603; 0,686] | 0,690 [0,652; 0,729] | 743 |
+
+*\*`khac` có 0 câu dương trong tập test; `llm-gemini-clean` có dương giả nên chia 14 nhãn (13 nhãn có dương là 0,688).*
+
+**Giải thích.** Mô hình mốc tuyến tính vượt rõ `rule-v1.1` ở cả 4 chỉ số tổng (khoảng tin cậy 95% tách rời hoàn toàn; riêng thái độ Macro-F1 tăng `+0,208`), đạt ~92% trần LLM mà chạy trên CPU dưới 1 giây, không quá khớp so với 5 vòng CV và xuất trường `confidence` hiệu chuẩn tốt (`ECE = 0,0019` trên OOF).
+
+**Vấn đề.** Precision của thái độ `tich_cuc` (`0,438`) và `tieu_cuc` (`0,451`) vẫn thấp hơn nhiều so với trần LLM (`0,628` / `0,656`) do đặc trưng túi từ hay bật đồng thời nhiều thái độ trên bình luận nhiều vế, phủ định hoặc mỉa mai; nhãn hiếm `bao_hanh_sua_chua` có Recall thấp (`0,364`, Precision `0,930`).
+
+**Hướng giải quyết.** Giữ nguyên điểm chấm 1 lần của `absa-tfidf-2.0` (không chỉnh ngưỡng theo tập test) làm mốc đối chiếu trực tiếp cho mô hình BERT tiếng Việt (GĐ3.3) trên cùng `evaluate.py`.
+
 ## 6. Đang ở đâu, làm gì tiếp
 
 **Đã có:** dữ liệu v4 và file tiền xử lý chung; bộ nhãn chốt và hướng dẫn gán; 181.290 câu nhãn LLM đã làm sạch; tập test đã chọn (270 video) và phiếu trống cho 11 người; gói train/valid chia 5 phần; chuỗi chạy theo lô từ dữ liệu thô tới dashboard; 445 test.
@@ -335,4 +355,5 @@ Mọi số trong báo cáo chạy lại được từ code trong repo; riêng s�
 | Chọn tập test | `data/labels/split.json` (trường `tong_ket`) | `split-2.0`, seed `20261203` |
 | Mẫu người gán | `data/labels/mau_gop.manifest.json` (ngoài git, để người gán không thấy tầng) | `mau-gop-1.0` |
 | Gói train/valid | `manifest.json` trong `data/labels/train_valid/train_valid.zip` | |
+| Chấm tập test (`absa-tfidf-2.0`, `rule-v1.1`, `llm-gemini-clean`) | `data/danh_gia/<mô hình>/tom_tat.md`, [báo cáo ABSA TF-IDF](../4-mo-hinh/bao-cao-absa-tfidf.md) | `eval-1.0`, `gold` SHA-256 `6e4e6eea…22ac`, `mau` SHA-256 `e870c174…dad5` |
 | Lịch sử làm việc | `git log` | |
