@@ -1,4 +1,4 @@
-# Mục đích: File không đưa lên git: dữ liệu, file mô hình, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-12-03.
+# Mục đích: File không đưa lên git: dữ liệu, file mô hình, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-12-05.
 # Danh sách file dữ liệu có trong git và lý do: AGENTS.md mục 3. Mở thêm file thì sửa cả hai chỗ.
 
 # ---- Dữ liệu ---------------------------------------------------------------------------------------------------------
@@ -38,6 +38,8 @@ data/labels/train_valid/*
 !data/labels/train_valid/train_valid.zip
 
 # ---- File mô hình đã huấn luyện (artifacts/): sinh lại bằng code, file BERT nặng hàng trăm MB ----------------------------
+# Cả thư mục: ngoài trọng số còn có val_eval.json chứa câu bình luận mẫu (phan_tich_loi.vi_du_sai)
+artifacts/
 *.pkl
 *.joblib
 *.pt

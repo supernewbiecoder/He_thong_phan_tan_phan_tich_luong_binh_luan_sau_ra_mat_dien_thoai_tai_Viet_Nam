@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-> Mục đích: Danh sách mọi tài liệu của dự án, nên đọc gì trước, và quy tắc đặt tên khi thêm tài liệu hay code mới; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Danh sách mọi tài liệu của dự án, nên đọc gì trước, và quy tắc đặt tên khi thêm tài liệu hay code mới; cập nhật lần cuối: 2026-12-05.
 
 Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử lý, gán nhãn, mô hình, phân tích, lưu trữ, hiển thị. Mỗi bước một thư mục, đánh số theo thứ tự đó và ứng với một thư mục code trong `src/`. Thư mục `0-chung/` chứa những gì cả nhóm cùng dùng.
 
@@ -35,7 +35,9 @@ Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử 
 
 **`4-mo-hinh/`: mô hình** (code: `src/models/`)
 - [dac-ta.md](4-mo-hinh/dac-ta.md): mô hình ABSA, dữ liệu huấn luyện, chia tập, cách chấm.
-- [dac-ta-suy-luan.md](4-mo-hinh/dac-ta-suy-luan.md): bước biến bình luận thành bảng `aspect_mentions`; luật từ khóa tạm thời `rule-v1.1`.
+- [dac-ta-suy-luan.md](4-mo-hinh/dac-ta-suy-luan.md): bước biến bình luận thành bảng `aspect_mentions`; luật từ khóa tạm thời `rule-v1.1` và cách chạy bằng mô hình đã lưu (`--absa-dir`).
+- [huong-dan.md](4-mo-hinh/huong-dan.md): lệnh huấn luyện mô hình ABSA đa đầu ra (TF-IDF + LR, ViSoBERT, PhoBERT), chấm trên validation và chạy suy luận bằng mô hình đã lưu.
+- [bao-cao-absa.md](4-mo-hinh/bao-cao-absa.md): kết quả huấn luyện và so sánh `rule-v1.1`, `tfidf-lr`, `visobert`, `phobert` trên phần validation (số liệu minh họa), phân tích lỗi.
 - [dac-ta-spam.md](4-mo-hinh/dac-ta-spam.md): đo luật lọc spam, so với mô hình học máy.
 - [bao-cao-absa-tfidf.md](4-mo-hinh/bao-cao-absa-tfidf.md): mô hình mốc ABSA TF-IDF + hồi quy logistic theo `split-2.0` (CV8, CV9), kết quả 5 vòng CV minh họa, hiệu chỉnh `confidence`, đường cong học và phân tích lỗi; hình ở `hinh-absa-tfidf/`.
 
