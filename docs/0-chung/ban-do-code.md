@@ -1,6 +1,6 @@
 # Bản đồ code: file nào để làm gì
 
-> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-12-04.
+> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-12-05.
 
 Code chia theo các bước dữ liệu đi qua, mỗi bước một thư mục trong `src/`, đánh số giống thư mục tài liệu trong `docs/`. Đọc mục 1 để thấy bức tranh chung, mục 3 để tra một file cụ thể, mục 5 khi cần sửa một thứ mà không biết sửa ở đâu. Tài liệu có mục lục riêng ở [docs/README.md](../README.md).
 
@@ -86,6 +86,7 @@ Chạy từ `src/ingest/` bằng `python -m crawler.main <lệnh>`. [Đặc tả
 | `label_coverage.py` | Bảng phân bố nhãn, lệch nhãn và độ phủ của nhãn LLM so với cả kho; ghi `phan_bo_do_phu.md`, `.json` ([cách tính](../3-gan-nhan/huong-dan-bang-phan-bo.md)) |
 | `human_sample.py` | Mẫu người gán: khoảng 1.000 câu của video test theo 23 tầng, mỗi video tối đa 15 câu, trọng số theo tầng; đợt hiệu chỉnh 50 câu; mỗi câu giao cho hai người; xuất phiếu trống. Không ghi đè phiếu đã có người điền |
 | `check_sheet.py` | `kiem`: kiểm phiếu theo luật tự kiểm của hướng dẫn gán. `gop`: gộp phiếu thành nhãn chuẩn, ghi ca lệch vào sổ phân xử, tính đồng thuận |
+| `human_mentions.py` | Nhãn người cấp bình luận (phiếu đã khớp hay đã phân xử) thành `aspect_mentions` contract v3, `label_source = "human"`, để nạp DB và xem trên dashboard; cờ `--doan-may-video` (quyết định 2 đang chờ). Lệnh: `python -m src.labeling.human_mentions --phieu … --comments … --output …` |
 | `sheet.py` | Hàm xuất phiếu dùng chung (cột phiếu, che tên, Excel có danh sách thả xuống, danh sách nhãn, danh mục máy); còn giữ cách lấy mẫu A cũ cho tới khi Công việc 11 sửa `estimate.py` và mô hình spam |
 | `full_sheets.py` | Chia toàn bộ bình luận có chữ cho 11 người theo video, xuất mỗi người một phiếu Excel (để LLM gán), kèm `chia_viec.json` |
 | `estimate.py`, `weighted_metrics.py` | Ước lượng tỉ lệ spam, không phải tiếng Việt… kèm khoảng tin cậy; precision, recall có trọng số tầng, bootstrap theo video, McNemar. `estimate.py --gemini` so luật với nhãn Gemini (số liệu minh họa); phần nhãn người còn đọc mẫu A cũ |
@@ -172,6 +173,7 @@ Chạy hết: `python -m pytest tests -q` (480 test, khoảng 2 phút). Mọi te
 | `test_labeling.py` | Làm sạch nhẹ, che tên, công thức thống kê, nhận phiếu đã có người điền |
 | `test_labeling_sheet.py` | Bộ nhãn chốt khớp contract v3; phiếu, kiểm và gộp phiếu, ước lượng; mô hình spam từ chối khi thiếu nhãn |
 | `test_labeling_clean_llm.py` | Làm sạch nhãn LLM: sửa chỗ chắc chắn, kiểm lại sau khi bỏ phần máy, lý do bỏ dòng, cờ nghi vấn, chạy lại ra cùng kết quả |
+| `test_labeling_human_mentions.py` | Nhãn người thành mention: đúng contract v3, máy theo `@mã` và `ten_may`, cờ đoán máy của video, so sánh, chọn mệnh đề bằng chứng, bỏ spam và câu không phải tiếng Việt, dừng khi hai người gán lệch |
 | `test_labeling_label_coverage.py` | Bảng phân bố và độ phủ: đếm theo câu, mức đủ để train, lệch theo nguồn, hệ số đại diện, file ra không có chữ bình luận |
 | `test_labeling_human_sample.py` | Mẫu người gán: thứ tự tầng, trọng số, tối đa 15 câu mỗi video, hai người mỗi câu, phiếu không lộ nhãn LLM, chạy lại ra cùng mẫu |
 | `test_labeling_full_sheets.py` | Phiếu toàn bộ dữ liệu: mỗi video một phiếu, chia đều, che tên, không ghi đè |
