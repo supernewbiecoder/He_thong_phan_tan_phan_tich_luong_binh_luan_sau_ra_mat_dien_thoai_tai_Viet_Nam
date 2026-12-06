@@ -1,5 +1,6 @@
-// Mục đích: Lấy số liệu từ API (/api/*) và vẽ 4 tab của dashboard. Không có số liệu nào nhúng sẵn trong file này.
-// Cập nhật lần cuối: 2026-12-02.
+// Mục đích: Lấy số liệu từ API (/api/*) và vẽ các tab của dashboard (tab "Khai thác thêm" ở explore.js, nạp sau file
+// này và dùng các hàm chung ở đây). Không có số liệu nào nhúng sẵn trong file này.
+// Cập nhật lần cuối: 2026-12-06.
 "use strict";
 
 const ROLE_COLOR = { X: "var(--series-1)", P: "var(--series-2)", R1: "var(--series-3)", R2: "var(--series-4)" };
@@ -431,7 +432,7 @@ async function loadQ6() {
 
 // ---------------------------------------------------------------- Tab 3 và 4
 
-const COLLECTION_NAME = { models: "Máy", videos: "Video", comments: "Bình luận", aspect_mentions: "Mention", aggregates: "Dòng aggregates", alerts: "Cảnh báo", gold_labels: "Nhãn vàng", analysis_results: "Kết quả phân tích" };
+const COLLECTION_NAME = { models: "Máy", videos: "Video", comments: "Bình luận", aspect_mentions: "Mention", aggregates: "Dòng aggregates", alerts: "Cảnh báo", gold_labels: "Nhãn vàng", analysis_results: "Kết quả phân tích", explore_results: "Kết quả khai thác thêm" };
 // Mã lý do spam của luật gắn cờ src/processing/flags.py (docs/2-tien-xu-ly/dac-ta-gan-co.md)
 const REASON_NAME = { lien_ket: "Có link", so_dien_thoai: "Có số điện thoại", moi_lien_he: "Mời liên hệ (Zalo, inbox…)", co_bac_lua_dao: "Cờ bạc, lừa đảo" };
 
@@ -514,7 +515,11 @@ async function loadTab() {
     const data = state.data[key];
     RENDER[tab](data);
     if (SCOPED.has(tab)) showBanner(data.data_status, data.scope);
-    else { $("#status-banner").hidden = true; $("#scope-line").textContent = "Số liệu đếm trực tiếp từ DB, không qua mô hình."; }
+    else {
+      // Tab không theo máy X vẫn có thể có số liệu minh họa và dòng phạm vi riêng (tab "Khai thác thêm").
+      showBanner(data.data_status);
+      $("#scope-line").textContent = data.scope_line || "Số liệu đếm trực tiếp từ DB, không qua mô hình.";
+    }
     $("#loaded-at").textContent = "Tải lúc " + new Date().toLocaleTimeString("vi-VN");
   } catch (error) {
     const banner = $("#status-banner");

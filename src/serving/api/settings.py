@@ -1,15 +1,25 @@
-"""Mục đích: Cấu hình của API dashboard: biến môi trường (cùng tên với src/storage), tên khía cạnh lấy từ bộ nhãn chốt, ngưỡng "ít dữ liệu" (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-11-26."""
+"""Mục đích: Cấu hình của API dashboard: biến môi trường (cùng tên với src/storage), tên khía cạnh và nhãn chiều 2 lấy từ bộ nhãn chốt, tên mục đích, ngưỡng "ít dữ liệu" (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-12-06."""
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.labeling.final_labels import ASPECTS as FINAL_ASPECTS, NAMES
+from src.labeling.final_labels import ASPECTS as FINAL_ASPECTS, DIM2_LABELS, NAMES
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DASHBOARD_DIR = REPO_ROOT / "src" / "serving" / "dashboard"
 
 # 11 khía cạnh của bộ nhãn chốt, theo thứ tự hiển thị (src/labeling/final_labels.py)
 ASPECTS = {aspect: NAMES[aspect] for aspect in FINAL_ASPECTS}
+# Mọi nhãn chiều 2 (11 khía cạnh và các nhãn ngoài khía cạnh), cho tab khai thác thêm
+LABEL_NAMES = {label: NAMES[label] for label in DIM2_LABELS}
+# Tên mục đích (chiều 3) để hiển thị, theo bảng chiều 3 của docs/3-gan-nhan/dac-ta-bo-nhan.md.
+# Mã phải trùng PURPOSES của src/labeling/final_labels.py (tests/test_serving_explore.py kiểm).
+PURPOSE_NAMES = {
+    "danh_gia": "Đánh giá", "hoi": "Hỏi", "thong_tin": "Cung cấp thông tin", "de_nghi": "Đề nghị",
+    "ban_than": "Kể chuyện bản thân", "bao_loi": "Báo lỗi", "tranh_luan": "Tranh luận", "dua": "Đùa",
+    "cong_kich": "Công kích", "minigame": "Minigame", "quang_cao": "Quảng cáo", "xa_giao": "Xã giao",
+    "khong_xac_dinh": "Không xác định",
+}
 # Nhãn từ các nguồn này chưa qua mô hình đã đánh giá: số liệu chỉ để minh họa.
 UNVERIFIED_LABEL_SOURCES = {"rule": "Nhãn sinh từ luật từ khóa, chưa qua mô hình đã đánh giá",
                             "llm": "Nhãn do AI gán, chưa có người duyệt",

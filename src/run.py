@@ -1,15 +1,16 @@
-"""Mục đích: Lệnh chạy cả chuỗi xử lý theo lô (docs/0-chung/luong-xu-ly.md mục 2): tùy chọn một lượt crawler, tầng 2 → suy luận → aggregates và Q1–Q5, và tùy chọn nạp MongoDB cho dashboard; cập nhật lần cuối: 2026-12-05.
+"""Mục đích: Lệnh chạy cả chuỗi xử lý theo lô (docs/0-chung/luong-xu-ly.md mục 2): tùy chọn một lượt crawler, tầng 2 → suy luận → aggregates và Q1–Q5 → khai thác thêm, và tùy chọn nạp MongoDB cho dashboard; cập nhật lần cuối: 2026-12-06.
 
 Chạy từ gốc repo, mỗi ngày một lần sau khi crawler đã lấy thêm dữ liệu (hoặc bất cứ khi nào cần số mới):
-    python -m src.run                          # cả 3 bước
+    python -m src.run                          # cả 4 bước, từ tầng 2 tới khai thác thêm
     python -m src.run --tu suy_luan            # bỏ qua tầng 2 (file tầng 2 đã có và không đổi)
     python -m src.run --den suy_luan           # dừng trước bước phân tích
     python -m src.run --den nap_db             # thêm bước nạp MongoDB (MONGO_URI, MONGO_DB) cho dashboard
+    python -m src.run --tu kham_pha --den nap_db   # chỉ tính lại khai thác thêm rồi nạp DB
     python -m src.run --tu nap_db --den nap_db # chỉ nạp lại DB từ kết quả đã có
     python -m src.run --absa-dir artifacts/absa/full_train/phobert   # suy luận bằng mô hình ABSA đã lưu thay luật mốc
     python -m src.run --tu thu_thap --den nap_db --absa-dir artifacts/absa/full_train/phobert   # trọn vòng, có crawler
 
-Mặc định bắt đầu từ tầng 2 và dừng sau bước phân tích, để máy không có MongoDB vẫn chạy được chuỗi; bước nap_db
+Mặc định bắt đầu từ tầng 2 và dừng sau bước khai thác thêm, để máy không có MongoDB vẫn chạy được chuỗi; bước nap_db
 phải gọi rõ. Bước thu_thap (crawler một lượt: discover rồi crawl, chạy trong src/ingest như hướng dẫn tầng 1) cũng
 phải gọi rõ bằng --tu thu_thap: nó gọi YouTube API bằng khóa trong src/ingest/.env và tốn hạn mức. Crawler chỉ ghi
 nối vào src/ingest/data/raw/ và giữ khóa ghi, nên không chạy chồng lên `python -m crawler.main run` đang chạy.
@@ -18,6 +19,8 @@ Mỗi bước ghi đè kết quả của lần chạy trước (không cộng d�
 với cùng dữ liệu vào. Bước phân tích là code của Công việc 12, đọc bộ 4 máy ở config/analysis.yaml, và chỉ đếm
 mention của phiên bản ghi trong manifest của file mention (luật mốc: MODEL_VERSION; mô hình: phiên bản trong
 metadata.json của mô hình), nên chạy --tu phan_tich sau một lần suy luận bằng mô hình vẫn đếm đúng phiên bản đó.
+Bước kham_pha tính lại các phép đo khai thác thêm (docs/5-phan-tich/dac-ta-kham-pha.md) trên chính file tầng 2 và
+file mention vừa ghi, để tab Khai thác thêm của dashboard theo cùng dữ liệu với các tab khác.
 """
 
 from __future__ import annotations
@@ -35,9 +38,10 @@ DA_XU_LY = GOC_REPO / "data" / "processed" / "comments.jsonl"
 MENTION = GOC_REPO / "data" / "aspect_mentions.jsonl"
 AGG_DIR = GOC_REPO / "data" / "aggregates" / "current"
 DANH_MUC = GOC_REPO / "config" / "pipeline.yaml"
-CAC_BUOC = ("thu_thap", "tien_xu_ly", "suy_luan", "phan_tich", "nap_db")
+KHAM_PHA = GOC_REPO / "data" / "kham_pha" / "kham_pha.json"   # kết quả bước kham_pha; manifest nằm cạnh
+CAC_BUOC = ("thu_thap", "tien_xu_ly", "suy_luan", "phan_tich", "kham_pha", "nap_db")
 MAC_DINH_TU = "tien_xu_ly"   # thu_thap gọi YouTube API, chỉ chạy khi ghi rõ --tu thu_thap
-MAC_DINH_DEN = "phan_tich"
+MAC_DINH_DEN = "kham_pha"    # nap_db cần MongoDB, chỉ chạy khi ghi rõ --den nap_db
 LENH_THU_THAP = ("discover", "crawl")   # tìm video mới theo kênh, rồi cào bình luận (docs/1-thu-thap/huong-dan.md mục 2)
 
 
@@ -58,8 +62,25 @@ def thu_thap() -> int:
     return 0
 
 
+def kham_pha() -> int:
+    """Chạy các phép đo khai thác thêm trên đúng file tầng 2, file mention và danh mục máy của chuỗi. Ghi đè
+    kham_pha.json, mau_duyet.json và kham_pha.manifest.json trong data/kham_pha/. Trả 2 nếu thiếu file vào."""
+    from src.analysis import explore_run
+    thieu = [str(p) for p in (DA_XU_LY, MENTION, DANH_MUC) if not p.exists()]
+    if thieu:
+        print(f"Thiếu file cho bước khai thác thêm: {thieu}. Chạy các bước trước.", file=sys.stderr)
+        return 2
+    kq = explore_run.run(DA_XU_LY, MENTION, DANH_MUC, KHAM_PHA.parent)
+    so = kq.get("data") or {}
+    print(f"   {kq.get('explore_version')}: {so.get('comments', 0):,} bình luận ({so.get('valid_comments', 0):,} hợp lệ), "
+          f"{so.get('opinion_units', 0):,} lượt khen chê của nhãn {kq.get('model_version')} → {KHAM_PHA.parent}",
+          file=sys.stderr)
+    return 0
+
+
 def nap_db() -> int:
-    """Tạo collection, index (init_db) rồi nạp danh mục máy, bình luận tầng 2, mention, aggregates, Q1–Q5."""
+    """Tạo collection, index (init_db) rồi nạp danh mục máy, bình luận tầng 2, mention, aggregates, Q1–Q5, và kết quả
+    khai thác thêm nếu đã có `data/kham_pha/kham_pha.json`, kèm giờ tính trong manifest (docs/6-luu-tru/huong-dan.md mục 4.2)."""
     import os
 
     from pymongo import MongoClient
@@ -72,13 +93,17 @@ def nap_db() -> int:
     if thieu:
         print(f"Thiếu kết quả để nạp: {thieu}. Chạy các bước trước.", file=sys.stderr)
         return 2
+    file_kham_pha = KHAM_PHA if KHAM_PHA.exists() else None
+    if file_kham_pha is None:
+        print(f"   Chưa có {KHAM_PHA.relative_to(GOC_REPO).as_posix()}: tab Khai thác thêm sẽ trống "
+              "(chạy python -m src.run --tu kham_pha --den nap_db).", file=sys.stderr)
     try:
         client = MongoClient(uri, serverSelectionTimeoutMS=5000)
         client.admin.command("ping")   # không có MongoDB thì dừng, không âm thầm ghi vào bộ nhớ
         init_db.init_database(client, db_name=ten_db)
         for dong in load_db.load_all(client[ten_db], models=DANH_MUC, comments=DA_XU_LY, mentions=MENTION,
                                      aggregates=AGG_DIR / "aggregates.jsonl",
-                                     analysis=AGG_DIR / "business_questions.json"):
+                                     analysis=AGG_DIR / "business_questions.json", explore=file_kham_pha):
             print(f"   {dong}", file=sys.stderr)
     except PyMongoError as loi:
         print(f"Không nạp được MongoDB ({type(loi).__name__}). Kiểm MONGO_URI và MongoDB đã chạy chưa.",
@@ -138,6 +163,10 @@ def chay(tu: str = MAC_DINH_TU, den: str = MAC_DINH_DEN, absa_dir: Path | None =
             man = suy_luan.chay(DA_XU_LY, MENTION, absa_dir=absa_dir)
             print(f"   {man['ra']['so_mention']:,} mention ({man['model_version']}) từ "
                   f"{man['ra_binh_luan']['so_binh_luan']:,} bình luận → {MENTION}", file=sys.stderr)
+        elif ten == "kham_pha":
+            ma = kham_pha()
+            if ma != 0:
+                return ma
         elif ten == "nap_db":
             ma = nap_db()
             if ma != 0:
@@ -162,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--tu", choices=CAC_BUOC, default=MAC_DINH_TU,
                    help=f"bắt đầu từ bước nào (mặc định {MAC_DINH_TU}; thu_thap gọi YouTube API, cần src/ingest/.env)")
     p.add_argument("--den", choices=CAC_BUOC, default=MAC_DINH_DEN,
-                   help=f"dừng sau bước nào (mặc định {MAC_DINH_DEN}; nap_db cần MongoDB)")
+                   help=f"dừng sau bước nào (mặc định {MAC_DINH_DEN}, tức khai thác thêm; nap_db cần MongoDB)")
     p.add_argument("--absa-dir", type=Path, default=None,
                    help="thư mục mô hình ABSA đã lưu (vd artifacts/absa/full_train/phobert); mặc định suy luận bằng luật mốc")
     a = p.parse_args(argv)

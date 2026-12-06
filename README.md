@@ -1,6 +1,6 @@
 # Phân tích bình luận sau ra mắt điện thoại tại Việt Nam
 
-> Mục đích: Giới thiệu dự án cho người mới vào: làm gì, đang ở đâu, dữ liệu đi qua những bước nào, bắt đầu thế nào và đọc gì tiếp; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Giới thiệu dự án cho người mới vào: làm gì, đang ở đâu, dữ liệu đi qua những bước nào, bắt đầu thế nào và đọc gì tiếp; cập nhật lần cuối: 2026-12-06.
 
 Đồ án môn Khoa học dữ liệu của nhóm 11 người, đề tài "Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam".
 
@@ -61,7 +61,7 @@ Sau đó, tùy việc:
 ```powershell
 python -m src.labeling.clean_llm                   # làm sạch nhãn LLM (file gộp trong git dạng zip, tự giải nén)
 python -m src.models.train_data                    # kiểm nhãn sạch khớp cách chia train, validation, test
-python -m src.run                                  # cả chuỗi: tiền xử lý → suy luận → Q1–Q5 (cần dữ liệu v4)
+python -m src.run                                  # cả chuỗi: tiền xử lý → suy luận → Q1–Q5 → khai thác thêm (cần dữ liệu v4)
 python -m src.run --den nap_db                     # thêm bước nạp MongoDB
 python -m src.serving.api.app --port 8000          # dashboard ở http://localhost:8000/
 ```

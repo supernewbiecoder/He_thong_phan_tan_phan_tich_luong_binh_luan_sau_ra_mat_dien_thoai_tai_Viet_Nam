@@ -1,6 +1,6 @@
 # Hướng dẫn chạy cả chuỗi bằng PhoBERT bản chốt
 
-> Mục đích: Cách cài thư viện, lấy mô hình PhoBERT bản chốt, chạy cả chuỗi theo lô bằng mô hình này (từ crawler tới MongoDB), xem trên dashboard và quay lại luật mốc, kèm lỗi hay gặp; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Cách cài thư viện, lấy mô hình PhoBERT bản chốt, chạy cả chuỗi theo lô bằng mô hình này (từ crawler tới MongoDB), xem trên dashboard và quay lại luật mốc, kèm lỗi hay gặp; cập nhật lần cuối: 2026-12-06.
 
 ## Bối cảnh
 
@@ -66,7 +66,7 @@ So mã SHA-256 của trọng số với trường `weights_sha256` trong `metada
 python -m src.run --absa-dir artifacts/absa/full_train/phobert
 ```
 
-Lệnh chạy ba bước nối nhau và in tiến độ ra màn hình. Chạy **trọn vòng**, từ cào bình luận mới tới nạp MongoDB, thì thêm bước đầu và bước cuối:
+Lệnh chạy bốn bước nối nhau và in tiến độ ra màn hình (bước thứ tư, khai thác thêm, có từ 06/12). Chạy **trọn vòng**, từ cào bình luận mới tới nạp MongoDB, thì thêm bước đầu và bước cuối:
 
 ```powershell
 python -m src.run --tu thu_thap --den nap_db --absa-dir artifacts/absa/full_train/phobert
@@ -78,11 +78,12 @@ python -m src.run --tu thu_thap --den nap_db --absa-dir artifacts/absa/full_trai
 | `tien_xu_ly` | Làm sạch, tách mệnh đề, gắn cờ spam và tiếng Việt | `data/processed/comments.jsonl` | 3 phút |
 | `suy_luan` | PhoBERT đọc từng bình luận không spam, là tiếng Việt; ghi mỗi (máy, nhãn, thái độ) một dòng kèm mệnh đề bằng chứng | `data/aspect_mentions.jsonl`, `.comments.jsonl`, `.manifest.json` | 46 phút |
 | `phan_tich` | Đếm aggregates và trả lời Q1–Q5 cho bộ 4 máy ở `config/analysis.yaml` | `data/aggregates/current/` | 5 phút |
+| `kham_pha` (từ 06/12) | Các phép đo khai thác thêm trên file tầng 2 và file nhận xét vừa ghi ([đặc tả](../5-phan-tich/dac-ta-kham-pha.md)) | `data/kham_pha/` | 85 giây (đo ngày 06/12 khi chạy riêng, không dùng GPU) |
 
 Một vài điều nên biết:
 - Mention ghi `label_source = "model"`, `model_version = "absa-phobert-v1.0"` và `confidence` là xác suất của mô hình. Manifest của file mention cũng ghi phiên bản này. Bước phân tích đọc manifest để chỉ đếm đúng phiên bản đó.
 - Crawler không bao giờ ghi đè dữ liệu thô, chỉ ghi nối. Nó giữ khóa ghi, nên nếu `python -m crawler.main run` (crawler chạy theo lịch) đang chạy thì bước `thu_thap` dừng, và cả chuỗi dừng theo.
-- Mỗi lần chạy, các bước từ tiền xử lý trở đi **ghi đè** kết quả lần trước. Muốn giữ bản của luật mốc để so, hãy chép ba file `data/aspect_mentions*` sang chỗ khác trước khi chạy.
+- Mỗi lần chạy, các bước từ tiền xử lý trở đi **ghi đè** kết quả lần trước. Muốn giữ bản của luật mốc để so, hãy chép ba file `data/aspect_mentions*` (và thư mục `data/kham_pha/`) sang chỗ khác trước khi chạy.
 - File tầng 2 đã có và không đổi thì bỏ bước đầu: `python -m src.run --tu suy_luan --absa-dir artifacts/absa/full_train/phobert`.
 - Chạy thử trên 2.000 bình luận để kiểm máy trước: `python -m src.models.run --absa-dir artifacts/absa/full_train/phobert --limit 2000 --output data/thu/aspect_mentions.jsonl`.
 - Bộ 4 máy ở `config/analysis.yaml` đã bỏ từ 26/11, nên Q1–Q5 của bước `phan_tich` chỉ để thử chuỗi. Muốn có số đếm của **mọi máy** cho dashboard thì chạy thêm lệnh dưới. Thư mục ra để riêng, khỏi đè số đếm của luật mốc ở `data/aggregates/all_models/`:
@@ -101,7 +102,7 @@ Trong DB, khóa `mention_id` không chứa phiên bản mô hình. Một mention
 
 ```powershell
 $env:MONGO_DB = "smartphone_analytics_phobert"
-python -m src.run --tu nap_db --den nap_db                                    # danh mục máy, bình luận, mention, aggregates, Q1–Q5
+python -m src.run --tu nap_db --den nap_db                                    # danh mục máy, bình luận, mention, aggregates, Q1–Q5, khai thác thêm
 python -m src.storage.load_db --aggregates data/aggregates/all_models_phobert/aggregates.jsonl   # số đếm mọi máy
 python -m src.serving.api.app --port 8000                                      # mở http://localhost:8000/#version=absa-phobert-v1.0
 ```
@@ -151,7 +152,7 @@ Thời gian của lần này: nạp DB mất khoảng 14 phút, phần lớn là
 
 ## 6. Quay lại luật mốc
 
-Chạy lại không có `--absa-dir`. Chuỗi dùng lại `rule-v1.1` và ghi đè kết quả của PhoBERT:
+Chạy lại không có `--absa-dir`. Chuỗi dùng lại `rule-v1.1` và ghi đè kết quả của PhoBERT, kể cả `data/kham_pha/` (khai thác thêm tính lại theo nhãn luật mốc; luật mốc không gán mục đích bình luận, nên thẻ "Mục đích bình luận" của dashboard sẽ ghi "Chưa đủ dữ liệu"):
 
 ```powershell
 python -m src.run

@@ -206,15 +206,17 @@ Báo:
 
 ## 4. Đầu ra
 
-Lệnh `python -m src.analysis.explore_run` ghi vào `data/kham_pha/` (nằm ngoài git):
+Phần này là bước `kham_pha` của chuỗi theo lô (`python -m src.run`, sau bước phân tích, trước bước nạp DB; [luồng xử lý](../0-chung/luong-xu-ly.md)). Bước đó chạy trên đúng file tầng 2 và file nhận xét của chuỗi. Chạy riêng thì dùng `python -m src.analysis.explore_run`. Cả hai cách ghi vào `data/kham_pha/` (nằm ngoài git):
 
 | File | Có gì |
 |---|---|
 | `kham_pha.json` | Mọi số ở mục 3. Chỉ có số đếm, mã và tên máy, hãng, nhãn, cụm từ. Không có chữ bình luận, `author_hash` hay `comment_id` |
 | `mau_duyet.json` | Danh sách `comment_id` để duyệt tay: mẫu giá, mẫu lên đời, mẫu của từng cụm lời chê, các lời chê nhiều like nhất |
-| `kham_pha.manifest.json` | File vào (số dòng, SHA-256), phiên bản, tham số, phiên bản thư viện |
+| `kham_pha.manifest.json` | Giờ tính (`run_at`), file vào (số dòng, SHA-256), SHA-256 của hai file ra, phiên bản, tham số (`limit`), phiên bản thư viện |
 
 Lệnh `python -m src.analysis.explore_figures` vẽ hình từ `kham_pha.json` vào `docs/5-phan-tich/hinh-kham-pha/`. Hình chỉ chứa số tổng hợp, nên được commit.
+
+`kham_pha.json` được nạp vào collection `explore_results` của MongoDB, bằng bước `nap_db` của `python -m src.run` (khi file đã có) hay `python -m src.storage.load_db --explore …` ([tầng 6 mục 4.9](../6-luu-tru/dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-0612)). Bộ nạp đọc thêm manifest cạnh file, nếu SHA-256 của `kham_pha.json` ghi trong manifest khớp với file, để dashboard ghi giờ tính, số dòng đầu vào và cờ chạy thử (`limit`). Tab "Khai thác thêm" của dashboard hiện nguyên các số đó ([tầng 7](../7-hien-thi/huong-dan.md)). Trường `number_kinds` của file quyết định thẻ nào mang chip "Số liệu minh họa".
 
 Chạy lại cùng đầu vào thì ra cùng kết quả, trừ thời điểm chạy ghi trong manifest.
 
@@ -225,12 +227,13 @@ Chạy lại cùng đầu vào thì ra cùng kết quả, trừ thời điểm c
   - File mẫu duyệt chỉ có `comment_id`. Người duyệt tự tra chữ trong file tầng 2.
   - Muốn đưa bình luận mẫu vào báo cáo thì phải có người duyệt trước, như Q2.
 - Cụm từ đặc trưng của cụm lời chê là thống kê trên ít nhất 5 tài liệu, không phải câu của một người.
+- Chỉ `kham_pha.json` được nạp vào MongoDB. `mau_duyet.json` không được nạp. Bộ nạp từ chối file có trường chữ bình luận hay định danh (`comment_id`, `author_hash`, `text`…).
 
 ## 6. Ngoài phạm vi
 
 - Không tính Q1–Q5, không sửa `config/analysis.yaml` hay code Công việc 12 (quyết định 5 đang chờ).
 - Không gắn cờ Q6. Ba cờ trùng câu, dán nhiều video và đăng dồn đã có ở PR #2 (`/api/q6`).
-- Chưa đưa lên dashboard. Muốn đưa lên thì cần thêm collection, API và tab; nên làm khi nhóm đã chọn phép đo nào dùng chính thức.
+- Dashboard không tính thêm phép đo nào ngoài các phép đo ở mục 3. Nhóm chưa chọn phép đo nào dùng chính thức, nên tab "Khai thác thêm" hiện đủ cả.
 - Không dùng thông tin kênh hay lượt xem, vì `videos.jsonl` chưa có trong kho chung.
 
 ## 7. Phiên bản
@@ -257,3 +260,4 @@ Hằng `EXPLORE_VERSION` nằm trong `src/analysis/explore_run.py`, hiện là `
 | 3.13 | `src/analysis/explore_text.py` | `defect_clusters` |
 | 3.14 | `src/analysis/explore_text.py` | `emoji_summary` |
 | 4 | `src/analysis/explore_run.py`, `src/analysis/explore_figures.py` | `run`, `main`; `draw_all` |
+| 4 (bước trong chuỗi) | `src/run.py` | `chay`, bước `kham_pha` |

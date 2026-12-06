@@ -1,8 +1,10 @@
 # Tài liệu Thiết kế Cơ sở Dữ liệu (Database Design Document)
 
-> Mục đích: Thiết kế các collection MongoDB, quan hệ giữa chúng, index và chiến lược ghi chống trùng; cập nhật lần cuối: 2026-11-30.
+> Mục đích: Thiết kế các collection MongoDB, quan hệ giữa chúng, index và chiến lược ghi chống trùng; cập nhật lần cuối: 2026-12-06.
 
 **Dự án:** Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam. **Người thực hiện:** Việt (Công việc 3: Thiết kế DB). **Hệ quản trị CSDL:** MongoDB.
+
+**Cập nhật 06/12:** thêm collection thứ 9 `explore_results` (mục 4.9). Collection này giữ kết quả khai thác thêm (`kham_pha.json`, [đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md)) cho tab "Khai thác thêm" của dashboard. Nó chỉ chứa số tổng hợp.
 
 **Cập nhật 30/11:** sửa các đoạn còn theo bản 28/10 cho khớp [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) và [muc-tieu.md](../0-chung/muc-tieu.md): 8 collection; `aspect_mentions` theo cả bình luận (phương án A); `gold_labels` là nhãn của mẫu người gán; kiểm định do Công việc 12 tính (bootstrap theo video, Holm), không dùng Mann-Kendall hay Z-test Bonferroni; `launch_date` là ngày công bố đầu tiên. Ví dụ dùng `s23u` chỉ để minh họa định dạng: phạm vi máy chờ [quyết định 5 của kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm).
 
@@ -64,7 +66,7 @@ flowchart LR
 
 ---
 
-## 2. Danh sách 8 collection
+## 2. Danh sách 9 collection
 
 | STT | Tên Collection | Mục đích nghiệp vụ | Khóa chính (Unique Key) | Index Phụ Trọng yếu |
 |:---:|:---|:---|:---|:---|
@@ -76,6 +78,7 @@ flowchart LR
 | 6 | `alerts` | Lịch sử các đợt phát hiện tiêu cực bất thường (Spike detection) | `alert_id` | `target_model` + `status` + `created_at` |
 | 7 | `gold_labels` | Nhãn người của mẫu người gán (tập test, đợt hiệu chỉnh); nhãn LLM nếu nạp thì `label_source = "llm"`, không bao giờ `split = "test"` | `clause_id` / `gold_id` | `split` + `target_model` + `aspects` |
 | 8 | `analysis_results` | Kết quả Q1–Q5 của Công việc 12 (khoảng tin cậy, kiểm định) cho dashboard | `analysis_id` | |
+| 9 | `explore_results` | Kết quả khai thác thêm (`kham_pha.json`) cho tab "Khai thác thêm": chỉ số tổng hợp | `explore_id` | |
 
 ---
 
@@ -471,6 +474,22 @@ Lưu nhãn người của mẫu người gán (tập test khoảng 1.000 bình l
 Mỗi document là toàn bộ `business_questions.json` của Công việc 12 cho một máy X và một phiên bản nhãn. Khóa `analysis_id = "<target_model>|<model_version>"`; `load_db.py` ghi kèm `loaded_at` và SHA-256 của file nguồn. Dashboard chỉ gắn khoảng tin cậy, kiểm định vào số liệu khi số đếm trong document khớp số đếm trong `aggregates`.
 
 * **Index:** `{"analysis_id": 1}` (Unique).
+
+---
+
+### 4.9. Collection `explore_results` (kết quả khai thác thêm, thêm 06/12)
+Mỗi document là toàn bộ `kham_pha.json` của một lần chạy bước `kham_pha` của chuỗi, hay của `python -m src.analysis.explore_run` ([đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md) mục 4). Khóa là `explore_id = "<explore_version>|<model_version>"`. Nạp lại cùng phiên bản thì ghi đè. Đổi phiên bản phép đo hay phiên bản nhãn thì có thêm document mới.
+
+`load_db.py` ghi kèm `explore_version`, `model_version`, `pipeline_version`, `loaded_at` và SHA-256 của file nguồn (`source_sha256`). Nội dung file nằm nguyên trong trường `result`.
+
+Nếu cạnh file có `kham_pha.manifest.json` và SHA-256 của `kham_pha.json` ghi trong manifest khớp với file đang nạp, `load_db.py` ghi thêm ba trường lấy từ manifest. Không có manifest, hay manifest không khớp, thì cả ba là `null`:
+- `computed_at`: giờ tính (`run_at`), khác `loaded_at` là giờ nạp;
+- `limit`: số dòng đầu mỗi file đã đọc khi chạy thử, `null` nếu đọc hết;
+- `inputs`: số dòng đã đọc và SHA-256 của file tầng 2, file nhận xét, danh mục máy.
+
+* **Chỉ số tổng hợp.** `load_db.py` không ghi gì khi file thiếu `explore_version`, `model_version` hay `number_kinds`. Nó cũng không ghi gì khi ở bất kỳ mức nào của file có một trong các trường `comment_id`, `parent_id`, `author_hash`, `author_name`, `author_channel_id`, `text`, `text_clean`, `text_norm`, `clauses`, `clause_text` ([AGENTS.md mục 3](../../AGENTS.md)). `mau_duyet.json` không được nạp.
+* **Dashboard đọc** document có `loaded_at` mới nhất ([tầng 7](../7-hien-thi/huong-dan.md), tab "Khai thác thêm").
+* **Index:** `{"explore_id": 1}` (Unique).
 
 ---
 

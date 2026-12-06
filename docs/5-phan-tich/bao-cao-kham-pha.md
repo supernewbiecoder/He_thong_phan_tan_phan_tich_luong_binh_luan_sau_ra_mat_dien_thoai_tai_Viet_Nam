@@ -186,7 +186,7 @@ Phép đo xét các cặp (reply, bình luận gốc) mà cả hai bên cùng kh
 
 ![Tỷ lệ reply phản bác bình luận gốc, theo nhãn](hinh-kham-pha/05_phan_bac.png)
 
-Có 41.183 cặp như vậy: 13.140 phản bác, 22.573 đồng tình, 8.816 lẫn. Tỷ lệ phản bác (phản bác chia cho phản bác cộng đồng tình) là 36,8%. Phần mềm và pin & sạc gây tranh cãi nhiều nhất (41%), mua bán ít nhất (25%), rồi độ bền (30%). Theo hãng của video, tỷ lệ chỉ dao động từ 35,2% (Apple) tới 39,2% (Vivo).
+Có 41.183 cặp (reply, bình luận gốc) như vậy. Một cặp có thể được so ở nhiều (máy, nhãn), nên tổng cộng có 44.529 lượt so: 13.140 phản bác, 22.573 đồng tình, 8.816 lẫn. Tỷ lệ phản bác (phản bác chia cho phản bác cộng đồng tình) là 36,8%. Phần mềm và pin & sạc gây tranh cãi nhiều nhất (41%), mua bán ít nhất (25%), rồi độ bền (30%). Theo hãng của video, tỷ lệ chỉ dao động từ 35,2% (Apple) tới 39,2% (Vivo).
 
 **Mục đích bình luận** là nhãn cấp bình luận của PhoBERT. Một bình luận có thể có nhiều mục đích. Trong 289.758 bình luận có nhãn mục đích:
 - đánh giá chiếm 70,4%;
@@ -338,4 +338,4 @@ Vài cụm lẫn chữ đùa: cụm "pin yếu" có "yếu sinh lý", và các t
 2. Quyết định 5: dùng bảng độ đủ dữ liệu (mục 5) và bảng hàng xóm (mục 3) để chọn bộ máy và cặp so sánh.
 3. Việc 4.4: lấy các cụm lời chê (mục 11) làm điểm xuất phát cho bộ loại lỗi của Q5.
 4. Phép thử độ nhạy cho Q1–Q5: Net theo like, mỗi người một phiếu, bỏ tài khoản mới. Muốn thêm thì sửa đặc tả Q1–Q5 trước, cần trưởng nhóm đồng ý.
-5. Dashboard chưa có các số này. Muốn đưa lên thì cần thêm chỗ lưu trong cơ sở dữ liệu, API và tab trên dashboard, nên làm khi nhóm đã chọn phép đo nào dùng chính thức.
+5. Các số này đã lên dashboard ngày 06/12, ở tab "Khai thác thêm" ([hướng dẫn dashboard](../7-hien-thi/huong-dan.md)). Nhóm chưa chọn phép đo nào dùng chính thức nên tab hiện đủ cả. Số dựa trên nhãn mô hình hay luật trên chữ mang chip "Số liệu minh họa".

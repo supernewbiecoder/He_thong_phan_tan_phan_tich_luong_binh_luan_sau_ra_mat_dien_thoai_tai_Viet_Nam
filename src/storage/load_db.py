@@ -1,4 +1,4 @@
-"""Mục đích: Nạp đầu ra của chuỗi theo lô (bình luận tầng 2, aspect_mentions contract v3, aggregates và kết quả Q1–Q5 của Công việc 12, danh mục máy) vào MongoDB cho API và dashboard đọc (docs/6-luu-tru/huong-dan.md); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Nạp đầu ra của chuỗi theo lô (bình luận tầng 2, aspect_mentions contract v3, aggregates và kết quả Q1–Q5 của Công việc 12, danh mục máy) và kết quả khai thác thêm vào MongoDB cho API và dashboard đọc (docs/6-luu-tru/huong-dan.md); cập nhật lần cuối: 2026-12-06.
 
 Thường chạy qua bước `nap_db` của `python -m src.run --den nap_db`. Chạy riêng thì mỗi phần là tùy chọn; phần nào
 truyền đường dẫn thì nạp phần đó:
@@ -8,7 +8,8 @@ truyền đường dẫn thì nạp phần đó:
       --comments data/processed/comments.jsonl \
       --mentions data/aspect_mentions.jsonl \
       --aggregates data/aggregates/current/aggregates.jsonl \
-      --analysis data/aggregates/current/business_questions.json
+      --analysis data/aggregates/current/business_questions.json \
+      --explore data/kham_pha/kham_pha.json
 
 Chạy lại bao nhiêu lần cũng cho cùng một trạng thái DB: mọi bản ghi được upsert
 theo khóa. Với mentions và aggregates, file được coi là toàn bộ dữ liệu của từng
@@ -39,6 +40,15 @@ AGGREGATE_KEY = ("target_model", "aspect", "week_since_launch", "video_id", "sou
 COUNT_FIELDS = ("n_pos", "n_neg", "n_neu", "n_cmp")   # tich_cuc, tieu_cuc, khong_danh_gia, so_sanh
 # Không đưa vào DB: tên người bình luận (AGENTS.md mục 3)
 COMMENT_FIELDS_DROPPED = ("author_name",)
+# Kết quả khai thác thêm (docs/6-luu-tru/dac-ta.md mục 4.9): trường bắt buộc, và các trường mang chữ bình luận hay
+# định danh, có ở bất kỳ mức nào thì không nạp (AGENTS.md mục 3)
+EXPLORE_REQUIRED = ("explore_version", "model_version", "number_kinds")
+EXPLORE_FORBIDDEN_KEYS = frozenset({"comment_id", "parent_id", "author_hash", "author_name", "author_channel_id",
+                                    "text", "text_clean", "text_norm", "clauses", "clause_text"})
+# File vào ghi trong kham_pha.manifest.json và các trường lấy của mỗi file (mục 4.9). Không lấy đường dẫn: chạy ngoài
+# repo thì đó là đường dẫn tuyệt đối trên máy chạy, dashboard không cần
+EXPLORE_MANIFEST_INPUTS = ("comments", "mentions", "catalog")
+EXPLORE_MANIFEST_FIELDS = ("lines_read", "sha256")
 BRAND_PREFIXES = (
     ("iphone", "Apple"), ("apple", "Apple"), ("samsung", "Samsung"), ("galaxy", "Samsung"),
     ("xiaomi", "Xiaomi"), ("redmi", "Xiaomi"), ("poco", "Xiaomi"), ("mi ", "Xiaomi"),
@@ -268,6 +278,69 @@ def load_analysis(db, path: Path) -> str:
     return f"analysis_results: {document['analysis_id']} từ {path.name}"
 
 
+def forbidden_fields(value, where: str = "") -> List[str]:
+    """Đường dẫn của mọi trường thuộc EXPLORE_FORBIDDEN_KEYS, ở mọi mức lồng nhau."""
+    found: List[str] = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            path = f"{where}.{key}" if where else str(key)
+            if key in EXPLORE_FORBIDDEN_KEYS:
+                found.append(path)
+            found.extend(forbidden_fields(child, path))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            found.extend(forbidden_fields(child, f"{where}[{index}]"))
+    return found
+
+
+def explore_manifest(path: Path, sha: str) -> Dict[str, object]:
+    """Giờ tính, `limit` và file vào của lần chạy đã ghi `path`, đọc ở `kham_pha.manifest.json` nằm cạnh file
+    (src/analysis/explore_run.py ghi). Chỉ dùng khi SHA-256 của kham_pha.json ghi trong manifest bằng `sha`: không có
+    manifest, manifest hỏng hay của lần chạy khác thì cả ba là None, để dashboard không ghi một giờ tính sai."""
+    found: Dict[str, object] = {"computed_at": None, "limit": None, "inputs": None}
+    try:
+        manifest = json.loads(path.with_suffix(".manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return found
+    outputs = manifest.get("outputs") if isinstance(manifest, dict) else None
+    output = outputs.get("kham_pha.json") if isinstance(outputs, dict) else None
+    if not isinstance(output, dict) or output.get("sha256") != sha:
+        return found
+    run_at, limit, inputs = manifest.get("run_at"), manifest.get("limit"), manifest.get("inputs")
+    found["computed_at"] = run_at if isinstance(run_at, str) else None
+    found["limit"] = limit if isinstance(limit, int) and not isinstance(limit, bool) else None
+    found["inputs"] = {name: {key: value[key] for key in EXPLORE_MANIFEST_FIELDS if key in value}
+                       for name, value in (inputs.items() if isinstance(inputs, dict) else [])
+                       if name in EXPLORE_MANIFEST_INPUTS and isinstance(value, dict)}
+    return found
+
+
+def load_explore(db, path: Path) -> str:
+    """Nạp `kham_pha.json` của src/analysis/explore_run.py: một document mỗi (explore_version, model_version), kèm
+    giờ tính đọc ở manifest cạnh file (explore_manifest). Thiếu trường bắt buộc, hay có trường chữ bình luận, định
+    danh thì ném ValueError và không ghi gì."""
+    raw = path.read_bytes()
+    result = json.loads(raw.decode("utf-8"))
+    if not isinstance(result, dict):
+        raise ValueError(f"{path}: không phải object JSON")
+    missing = [key for key in EXPLORE_REQUIRED if not result.get(key)]
+    if missing:
+        raise ValueError(f"{path}: thiếu {', '.join(missing)}")
+    forbidden = forbidden_fields(result)
+    if forbidden:
+        raise ValueError(f"{path}: có trường chữ bình luận hay định danh, không nạp ({', '.join(forbidden[:5])})")
+    version, label_version, sha = result["explore_version"], result["model_version"], hashlib.sha256(raw).hexdigest()
+    run = explore_manifest(path, sha)
+    document = {
+        "explore_id": f"{version}|{label_version}", "explore_version": version, "model_version": label_version,
+        "pipeline_version": result.get("pipeline_version"), "loaded_at": datetime.now(timezone.utc).isoformat(),
+        "source_sha256": sha, **run, "result": result,
+    }
+    db.explore_results.update_one({"explore_id": document["explore_id"]}, {"$set": document}, upsert=True)
+    when = f"tính lúc {run['computed_at']}" if run["computed_at"] else "chưa rõ giờ tính (không có manifest khớp với file)"
+    return f"explore_results: {document['explore_id']} từ {path.name}, {when}"
+
+
 def ensure_indexes(db) -> None:
     """Index tối thiểu để upsert và truy vấn của API không quét toàn bộ collection.
 
@@ -280,22 +353,22 @@ def ensure_indexes(db) -> None:
 
     for collection, key in (("models", "model_id"), ("comments", "comment_id"),
                             ("aspect_mentions", "mention_id"), ("aggregates", "agg_id"),
-                            ("analysis_results", "analysis_id")):
+                            ("analysis_results", "analysis_id"), ("explore_results", "explore_id")):
         ensure(collection, [(key, 1)], unique=True)
     ensure("aggregates", [("model_version", 1), ("target_model", 1)])
     ensure("aspect_mentions", [("model_version", 1), ("target_model", 1), ("aspect", 1)])
 
 
 def load_all(db, *, models: Optional[Path] = None, comments: Optional[Path] = None, mentions: Optional[Path] = None,
-             aggregates: Optional[Path] = None, analysis: Optional[Path] = None,
+             aggregates: Optional[Path] = None, analysis: Optional[Path] = None, explore: Optional[Path] = None,
              schema: Path = REPO_ROOT / "contracts" / "aspect-mention.schema.json",
              replace_other_versions: bool = False) -> List[str]:
-    """Nạp các phần có đường dẫn, theo thứ tự danh mục máy, bình luận, mention, aggregates, kết quả Q1–Q5.
-    Lỗi dữ liệu thì ném ValueError; phần đã nạp trước đó giữ nguyên (mỗi phần tự upsert, chạy lại được)."""
+    """Nạp các phần có đường dẫn, theo thứ tự danh mục máy, bình luận, mention, aggregates, kết quả Q1–Q5, kết quả
+    khai thác thêm. Lỗi dữ liệu thì ném ValueError; phần đã nạp trước đó giữ nguyên (mỗi phần tự upsert, chạy lại được)."""
     ensure_indexes(db)
     steps = [(models, load_models), (comments, load_comments),
              (mentions, lambda d, p: load_mentions(d, p, schema, replace_other_versions)),
-             (aggregates, load_aggregates), (analysis, load_analysis)]
+             (aggregates, load_aggregates), (analysis, load_analysis), (explore, load_explore)]
     return [loader(db, Path(path)) for path, loader in steps if path]
 
 
@@ -310,13 +383,14 @@ def main() -> int:
     parser.add_argument("--mentions", type=Path, help="aspect_mentions.jsonl đúng contract v3")
     parser.add_argument("--aggregates", type=Path, help="aggregates.jsonl")
     parser.add_argument("--analysis", type=Path, help="business_questions.json của Công việc 12")
+    parser.add_argument("--explore", type=Path, help="kham_pha.json của bước kham_pha (manifest cạnh file được đọc kèm)")
     parser.add_argument("--schema", type=Path,
                         default=REPO_ROOT / "contracts" / "aspect-mention.schema.json")
     parser.add_argument("--replace-other-versions", action="store_true",
                         help="cho phép --mentions thay hẳn mention của phiên bản nhãn khác đang có trong DB")
     args = parser.parse_args()
 
-    paths = [args.models, args.comments, args.mentions, args.aggregates, args.analysis]
+    paths = [args.models, args.comments, args.mentions, args.aggregates, args.analysis, args.explore]
     if not any(paths):
         parser.error("chưa chọn phần nào để nạp")
     for path in paths:
@@ -327,7 +401,8 @@ def main() -> int:
     db.command("ping")
     try:
         for line in load_all(db, models=args.models, comments=args.comments, mentions=args.mentions,
-                             aggregates=args.aggregates, analysis=args.analysis, schema=args.schema,
+                             aggregates=args.aggregates, analysis=args.analysis, explore=args.explore,
+                             schema=args.schema,
                              replace_other_versions=args.replace_other_versions):
             print(line)
     except ValueError as error:

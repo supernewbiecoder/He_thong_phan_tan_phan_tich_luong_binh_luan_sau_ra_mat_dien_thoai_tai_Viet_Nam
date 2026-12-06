@@ -344,7 +344,7 @@ Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng mộ
 Số liệu minh họa:
 - 43 trong 137 máy đủ cho Q1 khi gộp 4 tuần; 25 máy đủ từ 6 khía cạnh, và cả 25 đều là iPhone hay Samsung;
 - tính theo like thì Net lệch trung vị 8,2 điểm (71 trong 100 máy lệch từ 5 điểm); đếm mỗi người một phiếu thì lệch 1,0 điểm, bỏ tài khoản mới thì lệch 0,4 điểm;
-- 36,8% reply phản bác bình luận gốc;
+- ở những (máy, nhãn) mà reply và bình luận gốc cùng nói tới, 36,8% lượt so là phản bác (tính trên phản bác và đồng tình);
 - người đã dùng máy có Net +19, người còn lại +7;
 - cụm lời chê tách được các loại lỗi như sạc chậm, tụt pin, sọc màn, bung nắp lưng, sóng yếu, lag, nóng máy.
 
@@ -365,6 +365,40 @@ Bộ test có 549 test, trong đó 37 test mới cho phần này, tất cả đ�
 - Duyệt tay mẫu trong `data/kham_pha/mau_duyet.json` (file chỉ có `comment_id`), đo tỷ lệ đúng của hai luật trước khi dùng các số đó.
 - Trưởng nhóm quyết hai việc: có dùng bảng độ đủ dữ liệu cho quyết định 5 không, và có thêm Net theo like, mỗi người một phiếu, bỏ tài khoản mới làm phép thử độ nhạy cho Q1–Q5 không.
 - Khi có mô hình chính thức, chạy lại `explore_run` và `explore_figures`.
+
+### 06/12, phần 2. Đưa số khai thác thêm lên dashboard
+
+**Làm gì.** Sau mục trên, số khai thác thêm mới chỉ nằm trong `kham_pha.json` và trong báo cáo, người xem dashboard không thấy. Phần này đưa các số đó lên dashboard thành tab thứ 6, "Khai thác thêm". File được nạp vào MongoDB thành collection thứ 9 là `explore_results`, mỗi cặp (phiên bản phép đo, phiên bản nhãn) một document ([đặc tả lưu trữ mục 4.9](../6-luu-tru/dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-0612)). Bước `nap_db` của chuỗi tự nạp file khi có. Lệnh riêng là `python -m src.storage.load_db --explore data/kham_pha/kham_pha.json`. API `/api/explore` trả nguyên số trong file, không tính lại, chỉ gắn thêm tên nhãn, tên mục đích và các phiên bản ([hướng dẫn dashboard](../7-hien-thi/huong-dan.md)).
+
+**Kết quả.** Tab chia thẻ thành hai nhóm theo trường `number_kinds` của file. Nhóm số đếm trực tiếp có 7 thẻ, không gắn chip. Nhóm số liệu minh họa có 11 thẻ, mỗi thẻ gắn chip "Số liệu minh họa", và đầu trang có băng nêu lý do. Chưa nạp gì thì tab hiện lệnh cần chạy. Đã nạp file thật vào mongomock (bản MongoDB giả lập chạy trong bộ nhớ) rồi xem trang ở cả giao diện sáng và tối. Bộ test có 567 test, trong đó 18 test mới cho phần này, tất cả đều qua.
+
+**Giải thích.** Người xem không phải mở báo cáo mới thấy các số này. Họ cũng luôn biết số nào đếm thẳng, số nào dựa trên nhãn mô hình hay luật chưa duyệt. Bộ nạp từ chối file có trường chữ bình luận hay định danh (`comment_id`, `author_hash`, `text`…) ở mọi mức lồng nhau, nên `mau_duyet.json`, file chứa `comment_id` để duyệt tay, không lọt vào DB được.
+
+**Vấn đề.**
+- Lúc soát chữ cho thẻ phản bác, thấy mục 7 của báo cáo khai thác thêm viết "41.183 cặp: 13.140 phản bác, 22.573 đồng tình, 8.816 lẫn". Ba số sau cộng lại là 44.529, không phải 41.183. Lý do: một cặp (reply, bình luận gốc) có thể được so ở nhiều (máy, nhãn). Đã sửa câu trong báo cáo, và câu "36,8% reply phản bác" ở mục trên. Không số nào đổi.
+- Chưa chạy tab trên MongoDB thật, vì Docker chưa bật trên máy làm.
+
+**Hướng giải quyết.** Chạy `python -m src.run --tu nap_db --den nap_db` trên MongoDB thật, mở tab và so số với báo cáo khai thác thêm.
+
+### 06/12, phần 3. Khai thác thêm chạy trong chuỗi, tab báo khi dữ liệu ít
+
+**Làm gì.** Sau phần 2 còn hai chỗ hở. Thứ nhất, `explore_run` là lệnh riêng, không nằm trong chuỗi theo lô. Bước `nap_db` nạp lại `kham_pha.json` đang có và ghi giờ nạp mới. Vì vậy sau khi cào thêm dữ liệu, tab có thể trông như mới mà số vẫn là số cũ. Thứ hai, với kho nhỏ (vd máy mới ra được vài ngày), nhiều phần không có hàng nào vượt ngưỡng: tab vẽ bảng chỉ có tiêu đề, viết "gồm 0 máy", và hiện "100% phản bác" tính trên 1 lượt mà không cảnh báo gì. Phần này sửa cả hai:
+- Chuỗi `python -m src.run` có thêm bước `kham_pha`, đứng giữa phân tích và nạp DB. Bước này chạy trên đúng file tầng 2 và file nhận xét mà các bước trước vừa ghi. Lệnh mặc định giờ dừng sau bước này, thay vì sau bước phân tích ([luồng xử lý](luong-xu-ly.md#2-giai-đoạn-1-theo-lô)).
+- Bộ nạp đọc thêm `kham_pha.manifest.json` cạnh file. Nó chỉ lấy giờ tính, cờ chạy thử (`limit`) và số dòng đầu vào khi SHA-256 của `kham_pha.json` ghi trong manifest khớp với file ([đặc tả lưu trữ mục 4.9](../6-luu-tru/dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-0612)). Tab ghi "Tính lúc … trên N dòng tầng 2 và M dòng nhận xét". Lần tính là chạy thử thì băng cảnh báo ghi thêm một lý do.
+- Tỷ lệ, trung bình hay trung vị tính trên dưới 30 đơn vị mang chip "ít dữ liệu", cùng ngưỡng với các tab khác. Phần không có hàng nào vượt ngưỡng thì ghi "Chưa đủ dữ liệu" kèm ngưỡng ([hướng dẫn dashboard mục 3](../7-hien-thi/huong-dan.md#3-quy-tắc-hiển-thị)).
+
+**Kết quả.** Bộ test có 583 test, tất cả đều qua. Trong đó có 16 test mới: 5 cho bước `kham_pha`, 11 cho bộ nạp, API và cách vẽ tab. Hai test vẽ tab chạy thật `app.js` và `explore.js` bằng Node.js; máy không có Node.js thì hai test này được bỏ qua. Đã nạp `kham_pha.json` thật vào mongomock và xem trang. Tab ghi "Tính lúc 2026-12-06 01:21 UTC trên 473.786 dòng tầng 2 và 485.487 dòng nhận xét". Trang không có chip "ít dữ liệu" hay dòng "Chưa đủ dữ liệu" nào, vì mọi số đếm nền đều từ 30 trở lên. Với 6 bình luận tự soạn về 2 máy không có thật, mọi phần trống đều ghi rõ ngưỡng, và các tỷ lệ tính trên vài bình luận đều mang chip. Thẻ phản bác giờ ghi tỷ lệ chung "trên 35.713 lượt phản bác hay đồng tình", đúng mẫu số của tỷ lệ, thay cho "trên 44.529 lượt so" như trước.
+
+**Giải thích.** Lệnh mặc định dừng sau khai thác thêm vì bước này không cần MongoDB hay khóa API, và chỉ tốn 85 giây trên v4 (theo manifest ngày 06/12). Lịch chạy mỗi ngày dùng lệnh mặc định, nên số khai thác thêm luôn theo cùng dữ liệu với các bước khác. Giờ tính lấy từ manifest chứ không lấy giờ nạp: nạp lại một file cũ thì giờ nạp mới, nhưng giờ tính vẫn cũ, nhìn vào là biết. Phải kiểm SHA-256 để manifest của một lần chạy khác không gán nhầm giờ tính cho file này.
+
+**Vấn đề.**
+- Bước `kham_pha` mới chạy trong test với hàm giả, chưa chạy trong cả chuỗi trên dữ liệu thật. Phép đo bên trong thì đã chạy riêng trên v4 sáng 06/12.
+- Chạy lệnh mặc định bằng luật mốc sẽ tính lại và ghi đè `data/kham_pha/`. Số trong báo cáo khai thác thêm là của lần chạy bằng nhãn PhoBERT lúc 01:21 UTC ngày 06/12 (SHA-256 của `kham_pha.json` bắt đầu bằng `620add16b7bb`). Luật mốc không gán mục đích bình luận, nên lần chạy đó sẽ để thẻ "Mục đích bình luận" ghi "Chưa đủ dữ liệu". Hướng dẫn chạy PhoBERT đã ghi lời nhắc chép thư mục này ra trước khi chạy.
+- Một số ngưỡng không có trong `kham_pha.json` (1.000 bình luận cho bảng theo máy và theo hãng, 30 cặp cho độ nâng, 100 tài liệu cho cụm lời chê). `explore.js` phải chép các ngưỡng này từ đặc tả vào hằng `SPEC_MIN`. Đổi ngưỡng ở đặc tả thì phải sửa cả hằng này.
+
+**Hướng giải quyết.**
+- Khi bật được MongoDB thật, chạy `python -m src.run --tu kham_pha --den nap_db`. Lệnh này không gọi lại mô hình: bước `kham_pha` đọc file nhận xét đang có (hiện là của PhoBERT, chạy ngày 05/12). Không thêm `--absa-dir`, vì lệnh sẽ dừng khi các bước sắp chạy không có bước suy luận.
+- Lần tới tăng `EXPLORE_VERSION`, ghi các ngưỡng còn thiếu vào `kham_pha.json` để bỏ hằng `SPEC_MIN`.
 
 ## 6. Đang ở đâu, làm gì tiếp
 
