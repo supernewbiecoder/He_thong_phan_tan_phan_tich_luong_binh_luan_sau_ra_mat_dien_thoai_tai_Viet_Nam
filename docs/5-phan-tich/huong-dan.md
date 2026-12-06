@@ -1,8 +1,10 @@
 # Hướng dẫn tầng 5: tính aggregates và trả lời Q1–Q5
 
-> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-12-04.
+> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-12-06.
 
-Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 20/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 26/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7. Ngày 04/12 thêm chế độ chỉ đếm, mọi máy (`--all-models`, mục 2).
+Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 20/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 26/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7. Ngày 04/12 thêm chế độ chỉ đếm, mọi máy (`--all-models`, mục 2). Ngày 06/12 thêm phần khai thác thêm (mục 8).
+
+Thư mục này còn có phần **khai thác thêm từ dữ liệu**, tách khỏi Q1–Q5: các phép đo trên like, chuỗi trả lời, người viết, tuổi tài khoản, thời gian, giá, lên đời, cụm lời chê. Luật ở [đặc tả khai thác thêm](dac-ta-kham-pha.md), kết quả ở [báo cáo khai thác thêm](bao-cao-kham-pha.md), cách chạy ở mục 8.
 
 ## 1. Chuẩn bị đầu vào
 
@@ -187,3 +189,22 @@ Tám khía cạnh còn lại có 0 lượt trong demo. Các dòng đều có `pr
 ### 7.6. CI, kiểm định và kết luận dùng báo cáo
 
 **Q1–Q5 đều có trạng thái `insufficient_data`.** CI 95%, `p_value` và `p_adjusted` đều là `null`; chưa thực hiện được phép nào trong 92 phép kiểm định dự kiến. Vì vậy chưa có p-value hợp lệ để hiệu chỉnh Holm. Mẫu chỉ có 4 cụm nguồn/video, dưới ngưỡng suy luận ở mục 5; thêm giới hạn dữ liệu nhân tạo, nhãn luật và chất lượng nhãn chưa được xác nhận.
+
+## 8. Khai thác thêm từ dữ liệu
+
+Phần này không tính Q1–Q5 và không đọc `config/analysis.yaml`. Nó đọc file tầng 2, file nhận xét của bước suy luận và danh mục máy, rồi ghi số tổng hợp ra `data/kham_pha/` (ngoài git):
+
+```powershell
+.\.venv\Scripts\python.exe -m src.analysis.explore_run       # khoảng 2 phút trên kho v4
+.\.venv\Scripts\python.exe -m src.analysis.explore_figures   # vẽ hình vào docs/5-phan-tich/hinh-kham-pha/
+```
+
+Thêm `--limit 20000` vào lệnh đầu để chạy thử trên 20.000 dòng đầu. Đổi file vào bằng `--comments`, `--mentions`, `--catalog`; đổi thư mục ra bằng `--output`.
+
+| File ra | Có gì |
+|---|---|
+| `kham_pha.json` | Mọi số của đặc tả mục 3. Không có chữ bình luận, `author_hash` hay `comment_id` |
+| `mau_duyet.json` | `comment_id` để duyệt tay: mẫu giá, mẫu lên đời, mẫu của từng cụm lời chê, lời chê nhiều like nhất. Không đưa lên git, không trích vào báo cáo khi chưa duyệt |
+| `kham_pha.manifest.json` | SHA-256 và số dòng của file vào, phiên bản, thời gian chạy, phiên bản thư viện |
+
+Code: `explore_metadata.py` (số đếm trực tiếp), `explore_opinions.py` (số dựa trên nhãn), `explore_text.py` (luật trên chữ, gom cụm), `explore_run.py` (chạy cả luồng), `explore_figures.py` (vẽ hình). Test: `tests/test_analysis_explore.py`, toàn câu tự soạn.

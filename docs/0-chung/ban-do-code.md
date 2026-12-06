@@ -1,6 +1,6 @@
 # Bản đồ code: file nào để làm gì
 
-> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-12-06.
 
 Code chia theo các bước dữ liệu đi qua, mỗi bước một thư mục trong `src/`, đánh số giống thư mục tài liệu trong `docs/`. Đọc mục 1 để thấy bức tranh chung, mục 3 để tra một file cụ thể, mục 5 khi cần sửa một thứ mà không biết sửa ở đâu. Tài liệu có mục lục riêng ở [docs/README.md](../README.md).
 
@@ -14,7 +14,7 @@ Mọi lệnh chạy từ **gốc repo** bằng `python -m <module>`, trừ crawl
 | 2. Tiền xử lý | Làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam | `src/processing/` | file thô | `data/processed/comments.jsonl` | `processing-2.0`, đã chạy trên v4 (01/12) |
 | 3. Gán nhãn | Bộ nhãn chốt dạng code; làm sạch nhãn LLM; lấy mẫu và xuất phiếu người gán; kiểm, gộp phiếu, đo đồng thuận | `src/labeling/` | nhãn LLM gộp, file tầng 2, phiếu | `data/labels/` | Nhãn LLM đã làm sạch; phiếu tập test đã xuất, chưa ai gán |
 | 4. Mô hình, suy luận | Chia video train/test; ghép train/valid; chấm trên tập test người gán; mô hình ABSA (TF-IDF, BERT); suy luận theo cả bình luận → `aspect_mentions` | `src/models/` | file tầng 2, nhãn sạch, nhãn người | `data/labels/split.json`, `train_valid.zip`, `data/danh_gia/`, `artifacts/absa/`, `data/aspect_mentions.jsonl` | Suy luận mặc định bằng luật mốc `rule-v1.1`; chạy được bằng mô hình ABSA đã lưu (`--absa-dir`); chưa chốt mô hình |
-| 5. Phân tích | Đếm khen chê, khoảng tin cậy, kiểm định Q1–Q5 | `src/analysis/` | `aspect_mentions` | `data/aggregates/` | Chạy được; chỉ nhận bộ 4 máy cũ (chờ quyết định 5) |
+| 5. Phân tích | Đếm khen chê, khoảng tin cậy, kiểm định Q1–Q5; khai thác thêm từ dữ liệu (like, chuỗi trả lời, người viết, giá, cụm lời chê) | `src/analysis/` | `aspect_mentions`, file tầng 2 | `data/aggregates/`, `data/kham_pha/` | Q1–Q5 chạy được nhưng chỉ nhận bộ 4 máy cũ (chờ quyết định 5); khai thác thêm đã chạy trên v4 (06/12, số liệu minh họa) |
 | 6. Lưu trữ | MongoDB 8 collection, nạp đầu ra chuỗi | `src/storage/` | đầu ra tầng 2, 4, 5 | MongoDB | Theo contract v3 |
 | 7. Hiển thị | API chỉ đọc và dashboard 5 tab (tab đầu trả lời câu hỏi Q1–Q6) | `src/serving/` | MongoDB | trang web | Chạy được; mọi số là số liệu minh họa |
 
@@ -126,7 +126,7 @@ Mô hình ABSA (Công việc 8, 9) có hai bộ code trong `src/models/absa/`, g
 
 ### `src/analysis/`: tầng 5, aggregates và Q1–Q5
 
-[Hướng dẫn](../5-phan-tich/huong-dan.md). Lệnh: `python -m src.analysis.build_aggregates` (thêm `--demo` để chạy bằng dữ liệu mẫu trong `tests/fixtures/`; thêm `--all-models --model-version …` để chỉ đếm mọi máy, không tính Q1–Q5).
+[Hướng dẫn](../5-phan-tich/huong-dan.md). Lệnh: `python -m src.analysis.build_aggregates` (thêm `--demo` để chạy bằng dữ liệu mẫu trong `tests/fixtures/`; thêm `--all-models --model-version …` để chỉ đếm mọi máy, không tính Q1–Q5). Khai thác thêm: `python -m src.analysis.explore_run`, rồi `python -m src.analysis.explore_figures` ([đặc tả](../5-phan-tich/dac-ta-kham-pha.md), [báo cáo](../5-phan-tich/bao-cao-kham-pha.md)).
 
 | File | Để làm gì |
 |---|---|
@@ -134,6 +134,11 @@ Mô hình ABSA (Công việc 8, 9) có hai bộ code trong `src/models/absa/`, g
 | `aggregation.py` | Đếm theo máy × khía cạnh × tuần × video × nguồn × phiên bản (`n_pos`, `n_neg`, `n_neu`, `n_cmp`) |
 | `questions.py` | Q1–Q5: tỉ lệ, khoảng tin cậy bootstrap theo cụm video, kiểm định, hiệu chỉnh Holm, điều kiện được kết luận |
 | `build_aggregates.py` | Chạy cả luồng, ghi `aggregates.jsonl`, `business_questions.json`, `aggregation_manifest.json`. `--all-models`: chỉ đếm mọi máy, ghi `data/aggregates/all_models/` (không có `business_questions.json`) |
+| `explore_metadata.py` | Khai thác thêm, số đếm trực tiếp: hãng của máy, bình luận hợp lệ, mức tập trung người viết và video, khán giả chung (Jaccard, chỉ video một máy), tuổi tài khoản, kênh của người viết, nhịp thời gian, chủ kênh trả lời, độ phủ reply |
+| `explore_opinions.py` | Khai thác thêm, số dựa trên nhãn: độ đủ dữ liệu theo ngưỡng Q1–Q5, Net bốn cách đếm, like theo nhãn, phản bác trong chuỗi trả lời, mục đích và độ nâng, người đã dùng so với người còn lại |
+| `explore_text.py` | Khai thác thêm, luật trên chữ và gom cụm: giá được nhắc, lên đời, máy được nhắc cùng nhau, cụm lời chê (TF-IDF + NMF), emoji |
+| `explore_run.py` | Chạy cả phần khai thác thêm (`explore-1.0`), ghi `data/kham_pha/kham_pha.json` (chỉ số tổng hợp), `mau_duyet.json` (`comment_id` để duyệt tay), manifest |
+| `explore_figures.py` | Vẽ 8 hình từ `kham_pha.json` vào `docs/5-phan-tich/hinh-kham-pha/` |
 
 ### `src/storage/`: tầng 6, MongoDB
 
@@ -172,7 +177,7 @@ Notebook không ghi file nào. Trước khi commit, xóa output (*Clear All Outp
 
 ### `tests/`
 
-Chạy hết: `python -m pytest tests -q` (512 test, khoảng 3 phút). Mọi test dùng câu tự soạn, không dùng dữ liệu thật.
+Chạy hết: `python -m pytest tests -q` (549 test, khoảng 2–3 phút). Mọi test dùng câu tự soạn, không dùng dữ liệu thật.
 
 | File | Kiểm tra gì |
 |---|---|
@@ -192,7 +197,7 @@ Chạy hết: `python -m pytest tests -q` (512 test, khoảng 3 phút). Mọi te
 | `test_models_absa.py` | Mô hình đa đầu ra (`absa-1.0`): chống rò rỉ video test và câu trùng, bộ chấm validation, `tfidf-lr`, BERT đa đầu ra chạy offline, suy luận `--absa-dir` khớp contract v3 |
 | `test_models_run.py`, `test_models_external_absa.py` | Bước suy luận: từng luật mốc, quy tắc gộp, đúng contract v3, chạy thông tới aggregates; chuẩn hóa UIT-ViSD4SA |
 | `test_run.py` | Lệnh chạy cả chuỗi: `--absa-dir` đi xuống bước suy luận, bước phân tích đếm theo phiên bản trong manifest, dừng sớm khi thiếu mô hình; bước crawler chỉ chạy khi ghi rõ, gọi discover rồi crawl, lỗi thì dừng cả chuỗi |
-| `test_analysis_*.py` + `fixtures/` | Tầng 5: kiểm đầu vào, đếm aggregates, khoảng tin cậy, Holm; chế độ chỉ đếm mọi máy (`test_analysis_all_models.py`). `fixtures/` cũng là dữ liệu cho `--demo` |
+| `test_analysis_*.py` + `fixtures/` | Tầng 5: kiểm đầu vào, đếm aggregates, khoảng tin cậy, Holm; chế độ chỉ đếm mọi máy (`test_analysis_all_models.py`); khai thác thêm (`test_analysis_explore.py`: từng phép đo, luật giá, luật lên đời, cụm lời chê, chạy cả luồng không lộ chữ hay mã người viết, chạy lại ra cùng file, vẽ hình). `fixtures/` cũng là dữ liệu cho `--demo` |
 | `test_serving_api.py` | Tầng 6–7: nạp DB và API; chạy bằng mongomock, hay MongoDB thật khi có `TEST_MONGO_URI` |
 | `test_storage_load_xlsx.py` | Nạp từ Excel: đổi giờ Việt Nam về UTC, bỏ `author_name`, giữ chữ mở đầu bằng `=`, ra giống tầng 2 chạy trên raw, nạp lại không trùng, báo lỗi khi sai cột, không in chữ bình luận |
 
@@ -210,6 +215,7 @@ Chạy hết: `python -m pytest tests -q` (512 test, khoảng 3 phút). Mọi te
 | `data/processed/` | Đầu ra tầng 2 và manifest | Được, chạy lại lệnh (nhưng bản phát hành chung thì giữ) |
 | `data/danh_gia/` | Kết quả chấm từng mô hình trên tập test | Được, chạy lại `python -m src.models.evaluate` |
 | `data/aspect_mentions*.jsonl`, `data/aggregates/` | Đầu ra suy luận và phân tích | Được, chạy lại `python -m src.run --tu suy_luan` |
+| `data/kham_pha/` | Kết quả khai thác thêm: số tổng hợp, `comment_id` để duyệt tay, manifest | Được, chạy lại `python -m src.analysis.explore_run`. `mau_duyet.json` không đưa lên git |
 | `data/labels/llm/lam_sach/nhan_sach.*` | Nhãn sạch | Được, chạy lại `python -m src.labeling.clean_llm` |
 | `data/labels/phieu_toan_bo_labelled/*.csv`, `nguon/` | File gộp đã giải nén; các file nguồn của lần gộp 03/12 | `.csv` được (giải nén lại từ zip); `nguon/` giữ làm chứng |
 | `data/labels/mau_gop.*`, `hieu_chinh_50.jsonl`, `phieu/` | Mẫu người gán (có tầng, lộ nhãn LLM) và phiếu trống | **Không**: tập test đã chọn; người gán không được thấy tầng |
@@ -232,4 +238,5 @@ Chạy hết: `python -m pytest tests -q` (512 test, khoảng 3 phút). Mọi te
 | Gộp thêm nhãn LLM | File gộp `.csv` + `gop.json`, rồi `python -m src.io_utils nen …` | Chạy lại `clean_llm`, `split`, `train_data --xuat`, `label_coverage` ([cài đặt mục 3](cai-dat.md#3-dữ-liệu)) |
 | Chấm một mô hình trên tập test | `python -m src.models.evaluate --gold … --pred … --output data/danh_gia/<phiên bản>` | Mỗi mô hình đã chốt chấm đúng một lần; đổi cách chấm thì sửa [đặc tả mô hình mục 5](../4-mo-hinh/dac-ta.md#cách-chấm) và tăng `EVAL_VERSION` |
 | Đổi bộ máy cho phân tích | `config/analysis.yaml` (chờ quyết định 5) | Chạy lại `python -m src.run --tu phan_tich` |
+| Thêm, đổi một phép đo khai thác thêm | [Đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md) trước, rồi `src/analysis/explore_*.py` + `tests/test_analysis_explore.py` | Tăng `EXPLORE_VERSION`, chạy lại `explore_run` và `explore_figures`, cập nhật [báo cáo](../5-phan-tich/bao-cao-kham-pha.md) |
 | Nạp DB, xem dashboard | `python -m src.run --den nap_db`, rồi `python -m src.serving.api.app` | [Hướng dẫn dashboard](../7-hien-thi/huong-dan.md) |

@@ -1,6 +1,6 @@
-# Báo cáo thí nghiệm: nhật ký dự án từ ngày đầu tới 05/12/2026
+# Báo cáo thí nghiệm: nhật ký dự án từ ngày đầu tới 06/12/2026
 
-> Mục đích: Kể lại theo ngày dự án đã làm gì, ra kết quả gì, kết quả đó nghĩa là gì, gặp vấn đề gì và xử lý ra sao, để người mới vào (và người chấm) hiểu vì sao dự án có hình dạng như hiện nay; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Kể lại theo ngày dự án đã làm gì, ra kết quả gì, kết quả đó nghĩa là gì, gặp vấn đề gì và xử lý ra sao, để người mới vào (và người chấm) hiểu vì sao dự án có hình dạng như hiện nay; cập nhật lần cuối: 2026-12-06.
 
 Dự án muốn biết người Việt Nam khen gì, chê gì ở một chiếc điện thoại vừa ra mắt, bằng cách đọc bình luận tiếng Việt dưới các video review trên YouTube. Đọc tay vài trăm nghìn bình luận thì không ai làm nổi, nên phải dạy máy đọc. Báo cáo này ghi lại con đường đi tới đó: lúc đầu nhóm nghĩ gì, đo được gì, chỗ nào sai, và vì sao kế hoạch đổi hai lần.
 
@@ -330,6 +330,42 @@ Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng mộ
 - Sau đó so kết luận Q1–Q5 giữa luật mốc, TF-IDF và PhoBERT ([đánh giá PhoBERT mục 4](../4-mo-hinh/bao-cao-danh-gia-phobert.md#4-việc-cần-làm-để-chốt)).
 - Nếu chạy PhoBERT hằng ngày, có thể chỉ suy luận bình luận mới. Việc này phải ghi vào đặc tả trước.
 
+### 06/12. Khai thác thêm từ dữ liệu chưa dùng, không huấn luyện mô hình mới
+
+**Làm gì.** Tối 05/12, nhánh `gop-bert-pipeline` và nhánh `tien/nhan-nguoi-mention` vào `main`. Sang 06/12, nhóm khai thác những thông tin dữ liệu v4 có sẵn mà Q1–Q5 chưa dùng: lượt like, chuỗi trả lời, một người viết dưới video của những máy nào, tuổi tài khoản, số video và người đăng ký của kênh người viết, giờ đăng, giá và chuyện đổi máy trong chữ. Phần này có [đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md) và code `src/analysis/explore_*.py`. Số được rút ra theo ba cách: đếm thẳng, dùng lại nhãn PhoBERT của lần chạy 05/12, hay dùng luật trên chữ và phép gom cụm không cần nhãn. Chạy trên cả kho v4 mất khoảng 2 phút. Kết quả đầy đủ ở [báo cáo khai thác thêm](../5-phan-tich/bao-cao-kham-pha.md).
+
+**Kết quả.** Số đếm trực tiếp:
+- có 160.793 người viết, 1% người viết nhiều nhất làm ra 21,1% số bình luận;
+- tài khoản mới chiếm 2,8% số bình luận, kênh trống (0 video, 0 người đăng ký) chiếm 24,3%;
+- tuần 1 chiếm 39,3% số bình luận của 4 tuần đầu sau ra mắt;
+- reply đến sau bình luận gốc trung vị 5,2 giờ;
+- crawler lấy được 86,5% số reply mà YouTube báo.
+
+Số liệu minh họa:
+- 43 trong 137 máy đủ cho Q1 khi gộp 4 tuần; 25 máy đủ từ 6 khía cạnh, và cả 25 đều là iPhone hay Samsung;
+- tính theo like thì Net lệch trung vị 8,2 điểm (71 trong 100 máy lệch từ 5 điểm); đếm mỗi người một phiếu thì lệch 1,0 điểm, bỏ tài khoản mới thì lệch 0,4 điểm;
+- 36,8% reply phản bác bình luận gốc;
+- người đã dùng máy có Net +19, người còn lại +7;
+- cụm lời chê tách được các loại lỗi như sạc chậm, tụt pin, sọc màn, bung nắp lưng, sóng yếu, lag, nóng máy.
+
+Bộ test có 549 test, trong đó 37 test mới cho phần này, tất cả đều qua.
+
+**Giải thích.** Kết quả giúp ngay ba việc đang chờ:
+- Với ngưỡng hiện tại, phạm vi so được theo khía cạnh là dòng cao cấp Apple và Samsung (quyết định 5).
+- Trên nhãn PhoBERT, Net gần như không đổi khi đếm mỗi người một phiếu hay bỏ tài khoản mới, nhưng đổi nhiều khi tính theo like. Đây là gợi ý cho phép thử độ nhạy của Q1–Q5, chưa phải kết luận.
+- Cụm lời chê của người đã dùng và của bình luận báo lỗi là điểm xuất phát cho bộ loại lỗi của Q5 (việc 4.4).
+
+**Vấn đề.**
+- Lần chạy đầu tính cả video so sánh vào phép đo khán giả chung. Người bình luận dưới video "A vs B" tự thành khán giả của cả hai máy, nên ba cặp đứng đầu đều là cặp của video so sánh. Đã sửa đặc tả và code: khán giả chung và trùng hãng chỉ dùng video một máy.
+- Lúc chạy thử trên 20.000 bình luận, luật lên đời chỉ bắt được 1 câu, vì luật đòi động từ đứng trước "từ" và đòi tên máy có chữ số. Đã nới luật: không bắt buộc động từ, nhận từ chỉ hãng, và bên chỉ ghi số đời thì ghép thêm chữ đầu trong tên máy của bên kia. Dù vậy, cả kho cũng chỉ có 392 lần nhắc có đủ hãng ở hai bên.
+- Giá được nhắc là hỗn hợp: giá máy mới, giá máy cũ, giá sửa, ngân sách. Ví dụ trung vị của iPhone 13 Pro Max chỉ 10 triệu.
+- Luật giá, luật lên đời và các cụm lời chê chưa được duyệt tay.
+
+**Hướng giải quyết.**
+- Duyệt tay mẫu trong `data/kham_pha/mau_duyet.json` (file chỉ có `comment_id`), đo tỷ lệ đúng của hai luật trước khi dùng các số đó.
+- Trưởng nhóm quyết hai việc: có dùng bảng độ đủ dữ liệu cho quyết định 5 không, và có thêm Net theo like, mỗi người một phiếu, bỏ tài khoản mới làm phép thử độ nhạy cho Q1–Q5 không.
+- Khi có mô hình chính thức, chạy lại `explore_run` và `explore_figures`.
+
 ## 6. Đang ở đâu, làm gì tiếp
 
 **Đã có:** dữ liệu v4 và file tiền xử lý chung; bộ nhãn chốt và hướng dẫn gán; 181.290 câu nhãn LLM đã làm sạch; tập test đã chọn (270 video) và phiếu trống cho 11 người; gói train/valid chia 5 phần; chuỗi chạy theo lô từ dữ liệu thô tới dashboard; 445 test.
@@ -377,4 +413,5 @@ Mọi số trong báo cáo chạy lại được từ code trong repo; riêng s�
 | Gói train/valid | `manifest.json` trong `data/labels/train_valid/train_valid.zip` | |
 | Chấm tập test (`absa-tfidf-2.0`, `rule-v1.1`, `llm-gemini-clean`) | `data/danh_gia/<mô hình>/tom_tat.md`, [báo cáo ABSA TF-IDF](../4-mo-hinh/bao-cao-absa-tfidf.md) | `eval-1.0`, `gold` SHA-256 `6e4e6eea…22ac`, `mau` SHA-256 `e870c174…dad5` |
 | Chạy cả chuỗi bằng PhoBERT (05/12) | `data/aspect_mentions.manifest.json`, `data/processed/comments.manifest.json` | `absa-phobert-v1.0`, đầu ra 485.487 dòng, SHA-256 `50703c68…789e9` |
+| Khai thác thêm (06/12) | `data/kham_pha/kham_pha.manifest.json`, [báo cáo khai thác thêm](../5-phan-tich/bao-cao-kham-pha.md) | `explore-1.0`; vào `comments.jsonl` SHA-256 `6fe90cbd…7f8a` (tầng 2 chạy lại 05/12), `aspect_mentions.jsonl` SHA-256 `50703c68…89e9`; ra `kham_pha.json` SHA-256 `620add16…9c1f` |
 | Lịch sử làm việc | `git log` | |

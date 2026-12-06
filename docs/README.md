@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-> Mục đích: Danh sách mọi tài liệu của dự án, nên đọc gì trước, và quy tắc đặt tên khi thêm tài liệu hay code mới; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Danh sách mọi tài liệu của dự án, nên đọc gì trước, và quy tắc đặt tên khi thêm tài liệu hay code mới; cập nhật lần cuối: 2026-12-06.
 
 Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử lý, gán nhãn, mô hình, phân tích, lưu trữ, hiển thị. Mỗi bước một thư mục, đánh số theo thứ tự đó và ứng với một thư mục code trong `src/`. Thư mục `0-chung/` chứa những gì cả nhóm cùng dùng.
 
@@ -43,8 +43,10 @@ Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử 
 - [dac-ta-spam.md](4-mo-hinh/dac-ta-spam.md): đo luật lọc spam, so với mô hình học máy.
 - [bao-cao-absa-tfidf.md](4-mo-hinh/bao-cao-absa-tfidf.md): mô hình mốc ABSA TF-IDF + hồi quy logistic theo `split-2.0` (CV8, CV9), kết quả 5 vòng CV minh họa, hiệu chỉnh `confidence`, đường cong học và phân tích lỗi; hình ở `hinh-absa-tfidf/`.
 
-**`5-phan-tich/`: trả lời Q1–Q5** (code: `src/analysis/`)
+**`5-phan-tich/`: trả lời Q1–Q5, khai thác thêm từ dữ liệu** (code: `src/analysis/`)
 - [huong-dan.md](5-phan-tich/huong-dan.md): cách chạy, cách đọc kết quả. Định nghĩa câu hỏi nằm ở `0-chung/muc-tieu.md`.
+- [dac-ta-kham-pha.md](5-phan-tich/dac-ta-kham-pha.md): các phép đo khai thác thêm mà không huấn luyện mô hình mới (like, chuỗi trả lời, người viết, tuổi tài khoản, kênh người viết, thời gian, giá, lên đời, cụm lời chê): đo gì, tính thế nào, đầu ra, quyền riêng tư.
+- [bao-cao-kham-pha.md](5-phan-tich/bao-cao-kham-pha.md): kết quả lần chạy đầu trên kho v4 với nhãn PhoBERT (phần lớn là số liệu minh họa), ý nghĩa cho quyết định 5, bộ loại lỗi Q5 và phép thử độ nhạy; hình ở `hinh-kham-pha/`.
 
 **`6-luu-tru/`: cơ sở dữ liệu MongoDB** (code: `src/storage/`)
 - [dac-ta.md](6-luu-tru/dac-ta.md): các collection, quan hệ, index, cách ghi chống trùng. [huong-dan.md](6-luu-tru/huong-dan.md): dựng MongoDB, nạp và kiểm DB.
