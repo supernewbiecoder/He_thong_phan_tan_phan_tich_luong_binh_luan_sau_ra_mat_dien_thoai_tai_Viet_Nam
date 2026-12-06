@@ -1,0 +1,174 @@
+% ============================================================================
+% CHƯƠNG 1. GIỚI THIỆU ĐỀ TÀI
+% ============================================================================
+\chapter{Giới thiệu đề tài}
+\label{chap:gioi-thieu}
+
+\section{Đặt vấn đề}
+\label{sec:dat-van-de}
+
+Mỗi khi một dòng điện thoại thông minh mới ra mắt tại thị trường Việt Nam, các video đánh giá, mở hộp và so sánh trên YouTube thường thu hút hàng trăm nghìn lượt bình luận tiếng Việt trong vài tuần đầu. Nguồn phản hồi tự nhiên này phản ánh trực tiếp kỳ vọng của người dùng, các điểm được khen hoặc chê của sản phẩm, sự so sánh với đời máy trước hay đối thủ cùng phân khúc, cũng như các lỗi kỹ thuật xuất hiện sớm sau khi mở bán.
+
+Việc theo dõi và tổng hợp thủ công lượng bình luận lớn, cập nhật liên tục tốn nhiều công sức và dễ bị chi phối bởi cảm tính. Khảo sát dữ liệu YouTube trong đề tài cho thấy bình luận trên mạng xã hội video khác rõ rệt so với đánh giá trên sàn thương mại điện tử: từ $34\%$ đến $45\%$ bình luận không nhắc tới điện thoại mà xoay quanh người làm video, trêu đùa, tranh luận cá nhân hoặc tham gia bốc thăm trúng thưởng; hơn $40\%$ là bình luận trả lời phụ thuộc ngữ cảnh của bình luận cha; và phần lớn bình luận có gọi tên máy cụ thể lại đang nhắc tới một dòng máy khác với dòng máy trong tiêu đề video.
+
+Từ thực tế đó, nhóm xây dựng Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam theo hướng phân tích cảm xúc theo khía cạnh (ABSA). Hệ thống kết hợp quy trình tiền xử lý văn bản tiếng Việt, cơ sở dữ liệu hướng tài liệu MongoDB, kiểm định thống kê và giao diện Dashboard nhằm tổng hợp dữ liệu bình luận thô thành các chỉ số định lượng cho đội ngũ sản phẩm và tiếp thị.
+
+\section{Mục tiêu và phạm vi đề tài}
+\label{sec:muc-tieu-pham-vi}
+
+\subsection{Mục tiêu đầu ra}
+\label{subsec:muc-tieu}
+
+Đề tài được triển khai trong giai đoạn từ ngày 27/09/2026 đến ngày 28/11/2026 với bốn mục tiêu chính:
+\begin{enumerate}
+    \item Xây dựng pipeline dữ liệu và mô hình ABSA cho bình luận tiếng Việt trên YouTube, gồm thu thập, làm sạch, chuẩn hóa, gắn cờ nhiễu và suy luận các bộ \texttt{(bình luận, máy được nhắc, khía cạnh, thái độ cảm xúc)}. Các mô hình học máy và học sâu đều được đối chiếu với luật từ khóa mốc trên cùng tập kiểm thử chuẩn do người thật gán nhãn.
+    \item Trả lời 6 câu hỏi nghiệp vụ Q1--Q6 theo quy ước đo lường tại Bảng~\ref{tab:business-questions}, kèm khoảng tin cậy 95\% ước lượng bằng \textit{Video-level Cluster Bootstrap} (do các bình luận dưới cùng một video không độc lập), hiệu chỉnh đa kiểm định Holm ở mức $\alpha = 0{,}05$, kiểm tra sai số mô hình và kiểm định độ nhạy.
+    \item Thiết kế hệ thống lưu trữ và truy vấn trên MongoDB gồm 9 collection trong cơ sở dữ liệu \texttt{smartphone\_analytics} (hoặc \texttt{smartphone\_analytics\_phobert} cho bản chạy mô hình PhoBERT), lưu số đếm cộng gộp và cập nhật bất biến để hỗ trợ truy vấn nhanh Q1--Q5 cũng như mở rộng phân tán.
+    \item Xây dựng giao diện Dashboard 6 tab phục vụ theo dõi sau ra mắt, so sánh đối thủ, khai thác dữ liệu bổ trợ và giám sát hệ thống. Toàn bộ số liệu trong báo cáo có thể tái lập từ mã nguồn kèm phiên bản dữ liệu, bộ 583 kiểm thử tự động và mã băm kiểm tra toàn vẹn SHA-256.
+\end{enumerate}
+
+Ở bản nộp ngày 28/11/2026, nhóm chốt bộ 4 dòng máy phân tích sâu gồm Samsung Galaxy S23 Ultra ($X$), Samsung Galaxy S22 Ultra ($P$), iPhone 14 Pro Max ($R_1$) và Xiaomi 13 Ultra ($R_2$), sử dụng PhoBERT (\texttt{absa-phobert-v1.0}) làm mô hình chính. Hai phần Q3b (so sánh đối đầu trực tiếp theo \texttt{compare\_winner}) và Q6 (phát hiện seeding) được chuyển sang hướng phát triển tiếp theo do chưa đủ dữ liệu và cờ phụ trợ.
+
+\subsection{Phạm vi nghiên cứu}
+\label{subsec:pham-vi}
+
+Dữ liệu đầu vào là bình luận tiếng Việt thu thập từ YouTube qua YouTube Data API v3. Phiên bản dữ liệu chính thức \texttt{v4} gồm 473.786 bình luận trên 4.682 video có bình luận (trong tổng số 5.167 video siêu dữ liệu), bao phủ 127 trên 139 dòng máy cấu hình từ 44 kênh YouTube công nghệ tại Việt Nam, thu thập trong giai đoạn 19/10/2026 -- 01/11/2026. Khung thời gian phân tích cố định trong 4 tuần đầu $[0, 28)$ ngày tính từ ngày công bố đầu tiên \texttt{launch\_date} của từng dòng máy tại thị trường ra mắt sớm nhất hoặc toàn cầu, không tính bình luận trước ngày ra mắt.
+
+Đơn vị phân tích là toàn bộ bình luận theo phương án A chốt ngày 15/11/2026, đếm theo bộ \texttt{(bình luận, máy được nhắc, khía cạnh)}. Bộ nhãn chính thức chốt ngày 20/11/2026 gồm 6 chiều với 11 khía cạnh cốt lõi (Pin \& sạc, Màn hình, Hiệu năng, Camera, Thiết kế, Độ bền, Phần mềm, Phần cứng khác, Giá, Mua bán, Bảo hành \& sửa chữa) cùng 2 nhãn ngoài khía cạnh là \texttt{may\_chung} và \texttt{hang\_nguoi\_dung}. Để bảo vệ quyền riêng tư, hệ thống không lưu tên hiển thị thật của người bình luận mà dùng mã băm một chiều có muối \texttt{author\_hash}. Hình ảnh, âm thanh trong video, bình luận không phải tiếng Việt và dữ liệu ngoài YouTube nằm ngoài phạm vi đề tài.
+
+Danh mục 6 câu hỏi nghiệp vụ được tổng hợp tại Bảng~\ref{tab:business-questions}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{|c|Y|Y|}
+        \hline
+        \textbf{Mã} & \textbf{Câu hỏi nghiệp vụ} & \textbf{Đầu ra chính \& Tiêu chí kết luận} \\
+        \hline
+        Q1 & Máy mới $X$ được đón nhận tốt hay dở và thay đổi thế nào qua 4 tuần đầu? & Biểu đồ đường Net cảm xúc theo tuần 1--4 kèm dải KTC 95\% của $X$ so với đời trước $P$ và đối thủ $R_1, R_2$. \\
+        \hline
+        Q2 & Người dùng khen gì, chê gì ở máy $X$? & Biểu đồ thanh hai chiều \% khen và \% chê theo 11 khía cạnh với ngưỡng tối thiểu 30 nhận xét có cực tính, kèm bình luận mẫu đã kiểm duyệt. \\
+        \hline
+        Q3 & So với máy đối thủ $R_1, R_2$, máy $X$ mạnh và yếu ở đâu? & Ma trận 11 khía cạnh $\times$ 4 máy theo \% khen (Q3a, đã triển khai); tỷ lệ thắng trong so sánh trực tiếp (Q3b, cắt khỏi bản nộp 28/11). \\
+        \hline
+        Q4 & Điểm bị chê ở đời trước $P$, đời này $X$ đã khắc phục chưa? & Biểu đồ dốc \% chê $P \to X$ theo từng khía cạnh, phân loại Đã cải thiện, Tệ hơn hoặc Chưa đủ bằng chứng, kèm cặp đối chứng. \\
+        \hline
+        Q5 & Người đã dùng máy báo lỗi gì, lỗi nào nên ưu tiên sửa trước? & Bảng xếp hạng ưu tiên lỗi P1, P2, P3 dựa trên lời chê của người đã sở hữu (\texttt{is\_owner = true}) và xu hướng tăng giữa nửa đầu với nửa sau. \\
+        \hline
+        Q6 & Có tài khoản ảo seeding/phối hợp không, và làm lệch kết quả bao nhiêu? & Tỷ lệ bình luận có dấu hiệu phối hợp đã tách riêng minigame và phép kiểm độ nhạy Q1--Q5 (cắt khỏi bản nộp 28/11; dùng \texttt{explore-1.0} kiểm tra độ nhạy sơ bộ). \\
+        \hline
+    \end{tabularx}
+    \caption{Danh mục các câu hỏi nghiệp vụ của đề tài (Q1--Q6)}
+    \label{tab:business-questions}
+\end{table}
+
+\section{Các thang đo sử dụng}
+\label{sec:thang-do}
+
+Để thống nhất hệ quy chiếu định lượng xuyên suốt từ kiểm định dữ liệu, đánh giá mô hình ABSA đến phân tích nghiệp vụ Q1--Q6, toàn bộ các thang đo và phép kiểm thống kê sử dụng trong dự án được định nghĩa tập trung dưới đây và tổng hợp tại Bảng~\ref{tab:metrics-summary}.
+
+Trong báo cáo, KTC là viết tắt của \textit{khoảng tin cậy}. KTC 95\% biểu thị khoảng giá trị ước lượng có thể bao phủ giá trị thực của tổng thể với mức tin cậy 95\% theo phương pháp lấy mẫu được nêu kèm.
+
+Ở khâu gán nhãn và khám phá dữ liệu (Chương~\ref{chap:du-lieu}), mức độ đồng thuận trên các chiều đơn nhãn giữa hai nguồn gán được đo bằng hệ số Cohen's Kappa ($\kappa$), hiệu chỉnh xác suất trùng ngẫu nhiên $p_e$ ra khỏi tỷ lệ đồng ý thô quan sát $p_o$. Với các nhãn nhị phân thưa hoặc đa nhãn, ngoài $\kappa_{\text{gộp}}$, nhóm dùng tỷ lệ đồng ý dương $P_{\text{pos}} = \frac{2a}{2a+b+c}$ (tương đương F1 nhị phân giữa hai bên gán, không bị phóng đại bởi số lượng lớn mẫu âm tính) và độ tương đồng tập hợp Jaccard $J(A, B)$:
+\begin{equation}
+    \kappa = \frac{p_o - p_e}{1 - p_e} \in [-1, 1], \qquad J(A, B) = \frac{|A \cap B|}{|A \cup B|} \in [0, 1]
+    \label{eq:cohen-kappa}
+\end{equation}
+
+Ở khâu đánh giá mô hình học máy và học sâu (\texttt{src/models/evaluate.py}, phiên bản \texttt{eval-1.0}), do tập kiểm thử người gán được chọn theo thiết kế phân tầng 23 tầng, mỗi mẫu thuộc tầng $h$ mang trọng số nghịch đảo xác suất chọn $w_h = N_h / n_h$ khi cộng dồn $\text{TP}_c, \text{FP}_c, \text{FN}_c$. Hiệu năng tổng thể trên 14 nhãn Chiều 2 được đo bằng Micro-F1, còn hiệu năng cân bằng giữa các lớp (đặc biệt trên 4 nhãn thái độ và các khía cạnh ít mẫu) được đo bằng Macro-F1:
+\begin{equation}
+    \text{Micro-F1} = \frac{2 \sum_{c=1}^{C} \text{TP}_c}{2 \sum_{c=1}^{C} \text{TP}_c + \sum_{c=1}^{C} \text{FP}_c + \sum_{c=1}^{C} \text{FN}_c}, \qquad
+    \text{Macro-F1} = \frac{1}{C} \sum_{c=1}^{C} \frac{2 \cdot \text{Precision}_c \cdot \text{Recall}_c}{\text{Precision}_c + \text{Recall}_c}
+    \label{eq:macro-f1}
+\end{equation}
+
+Ở khâu phân tích nghiệp vụ (\texttt{src/analysis/questions.py}), mọi tỷ lệ đều tính theo nguyên tắc \textit{tỷ số của tổng} trên số đếm nguyên cộng gộp qua các cụm video $v \in \{1, \dots, G\}$ (loại trừ trung tính \texttt{n\_neu} và so sánh \texttt{n\_cmp} khỏi mẫu số), đi kèm kiểm tra độ phân tán thực tế bằng số video hiệu dụng $N_{\text{eff}}$:
+\begin{equation}
+    \%\text{Khen} = \frac{\sum_{v=1}^{G} n_{\text{pos},v}}{\sum_{v=1}^{G} (n_{\text{pos},v} + n_{\text{neg},v})} \times 100\%, \quad
+    \text{Net} = \%\text{Khen} - \%\text{Chê}, \quad
+    N_{\text{eff}} = \frac{\left(\sum_{v=1}^{G} n_v\right)^2}{\sum_{v=1}^{G} n_v^2}
+    \label{eq:net-sentiment}
+\end{equation}
+
+\begin{table}[H]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\extrarowheight}{0pt}
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.0cm}|>{\raggedright\arraybackslash}p{5.0cm}|Y|}
+        \hline
+        \textbf{Thang đo / Chỉ số} & \textbf{Cách tính / Phạm vi áp dụng} & \textbf{Ý nghĩa diễn giải} \\
+        \hline
+        Cohen's $\kappa$; $p_o$, $P_{\text{pos}}$ & Gán nhãn và hậu kiểm LLM (Mục~\ref{sec:gan-nhan}, \ref{subsec:ket-qua-dl}). $\kappa$ hiệu chỉnh đồng thuận do ngẫu nhiên; $p_o=(a+d)/N$; $P_{\text{pos}}=2a/(2a+b+c)$. & Đo mức nhất quán giữa người gán. Mốc sử dụng: $\kappa \ge 0{,}60$; theo Landis--Koch, $0{,}61$--$0{,}80$ là khá tốt, trên $0{,}80$ là rất cao. \\
+        \hline
+        Jaccard ($J$) & $J(A,B)=|A\cap B|/|A\cup B|$. Dùng cho gán nhãn đa nhãn và \texttt{explore-1.0}. & Đo mức trùng nhau giữa hai tập nhãn hoặc hai nhóm khán giả. \\
+        \hline
+        Kiểm định $\chi^2$ và nhị thức & EDA, tiền xử lý (Mục~\ref{sec:tien-xu-ly}, \ref{sec:eda}). & Kiểm tra mối liên hệ giữa URL và minigame; kiểm tra tỷ lệ bình luận nhắc máy khác \texttt{may\_video}. \\
+        \hline
+        BCEWithLogitsLoss & Huấn luyện mô hình học sâu ABSA (Mục~\ref{sec:mo-hinh-hoc-sau}); tối ưu 56 đầu ra nhị phân ($14$ nhãn $\times$ $4$ thái độ). & Đo sai lệch dự đoán để mô hình điều chỉnh trong quá trình huấn luyện. \\
+        \hline
+        Weighted Micro-F1 và Macro-F1 & Đánh giá mô hình \texttt{eval-1.0}; dùng trọng số tầng $w_h=N_h/n_h$ (Mục~\ref{sec:mo-hinh-hoc-may}, \ref{sec:mo-hinh-hoc-sau}). & Micro-F1 đo hiệu năng tổng thể; Macro-F1 tính đều giữa các lớp, giảm ảnh hưởng của lớp đông. \\
+        \hline
+        Tỷ lệ khen, chê và Net & Phân tích Q1--Q4; cách tính tại Công thức~\eqref{eq:net-sentiment}. $\text{Net}=\%\text{Khen}-\%\text{Chê}$. & Net dương: nghiêng về khen; Net âm: nghiêng về chê. \\
+        \hline
+        Số video hiệu dụng ($N_{\text{eff}}$) & $N_{\text{eff}}=(\sum_v n_v)^2/\sum_v n_v^2$. Cổng cỡ mẫu Q1--Q5. & Cho biết dữ liệu phân bố trên bao nhiêu video tương đương; chỉ kiểm định khi đủ số nhận xét, số video và $N_{\text{eff}}$ theo ngưỡng đã nêu. \\
+        \hline
+        Video-cluster Bootstrap & Lấy mẫu lại theo cụm \texttt{video\_id}: $B=2.000$ cho Q1--Q5 và $B=1.000$ cho \texttt{eval-1.0}. & Ước lượng KTC 95\% và kiểm định giả thuyết, có xét việc bình luận cùng video có thể liên quan nhau. \\
+        \hline
+        Holm--Bonferroni & Hiệu chỉnh p-value khi có $m$ phép kiểm trong Q1--Q5 (Mục~\ref{sec:phan-tich-q1-q6}). & Hạn chế kết luận dương tính giả khi kiểm định nhiều khía cạnh hoặc nhiều cặp máy; mức ý nghĩa $\alpha=0{,}05$. \\
+        \hline
+    \end{tabularx}
+    \caption{Tổng hợp hệ thống các thang đo, chỉ số đánh giá và kiểm định thống kê sử dụng trong báo cáo}
+    \label{tab:metrics-summary}
+\end{table}
+
+\section{Phân công công việc}
+\label{sec:phan-cong}
+
+Nhóm 1 gồm 11 thành viên cùng thực hiện dự án trong giai đoạn 27/09/2026 -- 28/11/2026, chia phụ trách từ thu thập dữ liệu, tiền xử lý, gán nhãn, xây dựng mô hình ABSA đến lưu trữ MongoDB, phân tích thống kê và trực quan hóa như trình bày ở Bảng~\ref{tab:phan-cong}.
+
+\begin{table}[H]
+    \centering
+    \linespread{1.05}\selectfont
+    \footnotesize
+    \renewcommand{\arraystretch}{1.1}
+    \setlength{\extrarowheight}{0pt}
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{3.1cm}|c|Y|c|}
+        \hline
+        \textbf{STT} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Phân công công việc} & \textbf{\shortstack{Đóng góp\\(\%)}} \\
+        \hline
+        01 & Nguyễn Đức Mạnh & 20235154 & Khám phá nhãn, review và tích hợp nhánh; chốt JSON Schema v3 (\texttt{contracts/}); chuẩn hóa \texttt{src/run.py}, \texttt{eval-1.0}, Q1--Q5 và \texttt{explore-1.0}. & 11\% \\
+        \hline
+        02 & Bùi Trần Đức Việt & 202416402 & Phân tích khám phá dữ liệu EDA (\texttt{notebooks/}) trên tập thô \texttt{v4}, tập huấn luyện và sau gán nhãn; kiểm định chia tập theo cụm video (\texttt{split.py}), thiết kế DB MongoDB, tổng hợp biểu đồ và biên tập báo cáo. & 11\% \\
+        \hline
+        03 & Nguyễn Ngọc Tiến & 202416364 & Điều phối tiến độ, hậu kiểm làm sạch nhãn (\texttt{clean\_llm.py}), kiểm tra độ phủ (\texttt{label\_coverage.py}) và quy đổi nhãn người (\texttt{human-test-v1}). Tạo khung đánh giá chung, tập train/test và script tính điểm dùng chung cho mọi mô hình. Biên tập báo cáo và làm slide. & 11\% \\
+        \hline
+        04 & Nguyễn Lê Quân & 20235199 & Xây dựng mô hình phát hiện spam (\texttt{src/models/spam/}), ước lượng mẫu người gán (\texttt{estimate.py}); thiết kế CSDL MongoDB 9 collections (\texttt{src/storage/}) và phát triển API, Dashboard (\texttt{src/serving/}). & 11\% \\
+        \hline
+        05 & Nguyễn Xuân Hồng Quân & 202416321 & Xây dựng, huấn luyện và tinh chỉnh mô hình học sâu đa đầu ra ABSA (PhoBERT, ViSoBERT) tại \texttt{src/models/absa/}, tối ưu ngưỡng 5-fold và suy luận trên kho \texttt{v4}. & 11\% \\
+        \hline
+        06 & Nguyễn Tùng Lâm & 202416258 & Thiết kế và vận hành bộ thu thập dữ liệu YouTube Data API v3 (\texttt{src/ingest/}), quản lý hạn mức API, lưu trạng thái \texttt{state.db}, ẩn danh \texttt{author\_hash} và tạo kho \texttt{v4} (473.786 bình luận). & 11\% \\
+        \hline
+        07 & Nguyễn Đức Nhẫn & 20235182 & Phụ trách tiền xử lý dữ liệu (\texttt{src/processing/}, \texttt{processing-2.0}): làm sạch văn bản, chuẩn hóa tiếng Việt, tách mệnh đề, gắn cờ spam/ngoại ngữ và viết 39 kiểm thử đơn vị. & 9\% \\
+        \hline
+        08 & Nguyễn Trung Kiên & 202416250 & Xây dựng mô hình học máy truyền thống \texttt{absa-tfidf-2.0} (TF-IDF + Logistic Regression) tại \texttt{src/models/absa/tfidf.py}, đánh giá trên tập test người gán (\texttt{eval-1.0}) và chuẩn hóa đặc tả gán nhãn. & 9\% \\
+        \hline
+        09 & Đàm Phú Đạt & 20235029 & Chuẩn hóa tập dữ liệu ngoài UIT-ViSD4SA (\texttt{external\_absa.py}), quản lý danh mục 139 dòng máy (\texttt{config/pipeline.yaml}), xây dựng \texttt{replay.py} và cấu hình hạ tầng luồng (\texttt{docker-compose.dev.yml}). & 7\% \\
+        \hline
+        10 & Vũ Hải Minh & 20235166 & Phát triển mô-đun nhận diện máy mục tiêu (\texttt{target\_model.py}), phân loại người đã dùng máy (\texttt{owner\_defect.py}), luật mốc \texttt{rule-v1.1} và tiêu chí tách minigame/seeding. & 7\% \\
+        \hline
+        11 & Nguyễn Huy Kiệt & 20235131 & Hỗ trợ crawl data. & 2\% \\
+        \hline
+        \multicolumn{4}{|r|}{\textbf{Tổng cộng}} & \textbf{100\%} \\
+        \hline
+    \end{tabularx}
+    \caption{Phân công công việc và tỷ lệ đóng góp của 11 thành viên Nhóm 1}
+    \label{tab:phan-cong}
+\end{table}
+
+\section{Bố cục báo cáo}
+\label{sec:bo-cuc}
+
+Phần còn lại của báo cáo gồm bốn chương. Chương~\ref{chap:du-lieu} trình bày nguồn dữ liệu YouTube \texttt{v4}, cách thu thập, quy trình tiền xử lý văn bản tiếng Việt kèm ví dụ biến đổi từ dữ liệu thô sang dạng bảng, bộ nhãn 6 chiều, quy trình gán nhãn, phân tích khám phá dữ liệu và cách chia tập chống rò rỉ. Chương~\ref{chap:thuat-toan-ket-qua} mô tả kiến trúc hệ thống, thiết kế MongoDB, các mô hình học máy và học sâu cho bài toán ABSA, kết quả thực nghiệm, luận giải chuyên sâu Q1--Q6 cùng giao diện Dashboard. Chương~\ref{chap:kho-khan} tổng hợp các khó khăn kỹ thuật trong quá trình triển khai. Chương~\ref{chap:ket-luan} đánh giá mức độ hoàn thành mục tiêu và đề xuất hướng mở rộng sang xử lý luồng thời gian thực với Kafka/Spark và dữ liệu đa nền tảng.

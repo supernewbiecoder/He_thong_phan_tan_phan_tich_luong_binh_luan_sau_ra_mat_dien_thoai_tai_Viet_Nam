@@ -1,0 +1,62 @@
+% ============================================================================
+% MỤC 3.2. CÁC MÔ HÌNH HỌC MÁY TRUYỀN THỐNG VÀ LUẬT MỐC (BASELINE)
+% Người phụ trách: Nguyễn Trung Kiên (202416250) & Vũ Hải Minh (20235166)
+% ============================================================================
+\section{Các mô hình học máy và luật mốc (Baseline)}
+\label{sec:mo-hinh-hoc-may}
+
+\subsection{Công nghệ và luật mốc sử dụng}
+\label{subsec:cong-nghe-ml}
+
+Trước khi huấn luyện các mô hình học sâu, nhóm xây dựng hai hệ thống mốc trong \texttt{src/models/} để làm cơ sở so sánh.
+
+Hệ thống đầu tiên là bộ luật từ khóa \texttt{rule-v1.1}, chạy hoàn toàn trên CPU dựa trên từ điển và biểu thức chính quy tiếng Việt: nhận diện khía cạnh (\texttt{src/models/aspect/keywords.py}), phân loại cảm xúc có xét từ phủ định (\texttt{src/models/sentiment/rules.py}), ánh xạ máy mục tiêu theo tên máy xuất hiện trong bình luận hoặc tiêu đề video đơn máy (\texttt{src/models/target\_model.py}) và nhận diện người đã dùng máy (\texttt{src/models/owner\_defect.py}). Đây cũng là cấu hình mặc định của \texttt{src/run.py} khi chạy kiểm thử trên máy không có trọng số học sâu.
+
+Hệ thống thứ hai là mô hình học máy truyền thống \texttt{absa-tfidf-2.0}, cài đặt bằng \texttt{scikit-learn} tại \texttt{src/models/absa/tfidf.py} và \texttt{baselines.py}. Văn bản đầu vào nối ngữ cảnh dạng \texttt{Parent [SEP] Child}, sau đó trích xuất đặc trưng bằng TF-IDF cấp độ từ (Word $n$-gram) kết hợp TF-IDF cấp độ ký tự (Char $n$-gram) để bao phủ cả từ khóa kỹ thuật lẫn biến thể viết tắt, gõ thiếu dấu phổ biến trên YouTube.
+
+\subsection{Các thuật toán đã sử dụng}
+\label{subsec:thuat-toan-ml}
+
+Bài toán phân tích cảm xúc theo khía cạnh được đặt dưới dạng phân loại đa nhãn 56 đầu ra nhị phân, ứng với 14 nhãn chiều 2 nhân với 4 thái độ (\texttt{tich\_cuc}, \texttt{tieu\_cuc}, \texttt{so\_sanh}, \texttt{khong\_danh\_gia}). Với \texttt{absa-tfidf-2.0}, nhóm huấn luyện 56 bộ phân loại Logistic Regression độc lập trên cùng ma trận đặc trưng TF-IDF, đồng thời tinh chỉnh ngưỡng quyết định riêng cho từng cặp (khía cạnh, thái độ) trên tập kiểm định để giảm ảnh hưởng của mất cân bằng lớp. Trong khung thử nghiệm đa đầu ra tại \texttt{src/models/absa/baselines.py}, mô hình TF-IDF + Logistic Regression (\texttt{absa-tfidf-lr-v1.0}) cũng đóng vai trò mốc đối chiếu trực tiếp qua 5-fold với các kiến trúc Transformer.
+
+\subsection{Kết quả thực nghiệm}
+\label{subsec:ket-qua-ml}
+
+Các mô hình được chấm điểm bằng công cụ \texttt{src/models/evaluate.py} (\texttt{eval-1.0}) trên tập kiểm thử chuẩn do người thật gán nhãn gồm 1.002 bình luận thuộc 185 video (23 tầng, gán đôi và phân xử độc lập), sử dụng Micro-F1, Macro-F1 có trọng số tầng $w_h = N_h / n_h$ và 1.000 lần Cluster Bootstrap theo định nghĩa tại Mục~\ref{sec:thang-do}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{|Y|l|c|c|}
+        \hline
+        \textbf{Phương pháp} & \textbf{Phiên bản} & \textbf{\shortstack{Chiều 2: Micro-F1\\{[KTC 95\%]}}} & \textbf{\shortstack{Thái độ: Macro-F1\\{[KTC 95\%]}}} \\
+        \hline
+        Luật từ khóa & \texttt{rule-v1.1} & 0,533 [0,502; 0,567] & 0,399 [0,359; 0,439] \\
+        \hline
+        TF-IDF + Logistic Regression & \texttt{absa-tfidf-2.0} & \textbf{0,624 [0,595; 0,652]} & \textbf{0,607 [0,571; 0,637]} \\
+        \hline
+    \end{tabularx}
+    \caption{Kết quả thực nghiệm của luật mốc và TF-IDF + Logistic Regression trên tập kiểm thử người gán (1.002 bình luận, có trọng số tầng)}
+    \label{tab:ml-results}
+\end{table}
+
+Số liệu tại Bảng~\ref{tab:ml-results} và Hình~\ref{fig:absa-tfidf-eval} cho thấy \texttt{absa-tfidf-2.0} vượt rõ rệt luật từ khóa \texttt{rule-v1.1}, với khoảng tin cậy 95\% tách rời hoàn toàn ở cả hai chiều: Micro-F1 khía cạnh tăng từ $0,533$ lên $0,624$ (Macro-F1 đạt $0,624$), còn Macro-F1 thái độ tăng từ $0,399$ lên $0,607$ (Micro-F1 đạt $0,636$ trên 712 cặp trùng khớp). Xét riêng từng khía cạnh, TF-IDF hoạt động tốt trên các chủ đề có từ vựng đặc trưng như \texttt{gia} ($0,770$), \texttt{camera} ($0,762$), \texttt{hieu\_nang} ($0,736$) và \texttt{pin\_sac} ($0,722$). Tuy vậy, cách biểu diễn túi từ vẫn gặp khó ở các khía cạnh phụ thuộc ngữ cảnh dài như \texttt{phan\_mem} ($0,502$) và \texttt{phan\_cung\_khac} ($0,521$), đồng thời dễ gán thừa thái độ \texttt{tich\_cuc} (precision $0,438$) hoặc \texttt{tieu\_cuc} (precision $0,451$) cho các câu chỉ nêu thông số kỹ thuật.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{absa_tfidf_f1_14_khia_canh.png}
+        \caption{F1 theo 14 nhãn chiều 2 của \texttt{absa-tfidf-2.0}}
+        \label{fig:tfidf-f1-aspects}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{absa_tfidf_cm_4_thai_do.png}
+        \caption{Ma trận nhầm lẫn 4 thái độ của \texttt{absa-tfidf-2.0}}
+        \label{fig:tfidf-cm-sentiment}
+    \end{subfigure}
+    \caption{Đánh giá chi tiết mô hình \texttt{absa-tfidf-2.0} trên tập kiểm thử người gán}
+    \label{fig:absa-tfidf-eval}
+\end{figure}

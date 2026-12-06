@@ -1,0 +1,104 @@
+% ============================================================================
+% MỤC 3.1. KIẾN TRÚC HỆ THỐNG VÀ LƯU TRỮ DỮ LIỆU
+% ============================================================================
+\section{Kiến trúc hệ thống và công nghệ sử dụng}
+\label{sec:kien-truc-he-thong}
+
+\subsection{Tổng quan luồng xử lý dữ liệu}
+\label{subsec:pipeline-tong-quan}
+
+Hệ thống phân tích luồng bình luận sau ra mắt điện thoại được chia thành 7 tầng xử lý tách biệt chức năng, tương ứng với 7 phân hệ mã nguồn trong thư mục \texttt{src/}, đi kèm cấu hình tập trung ở \texttt{config/} và hợp đồng dữ liệu ở \texttt{contracts/}. Sơ đồ tổng thể và luồng dữ liệu giữa các tầng được trình bày trong Hình~\ref{fig:system-architecture}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{kien_truc_he_thong.pdf}
+    \caption{Kiến trúc tổng thể 7 tầng và định hướng mở rộng xử lý luồng phân tán của hệ thống}
+    \label{fig:system-architecture}
+\end{figure}
+
+Đường ống lấy từng bình luận đầy đủ làm đơn vị phân tích, kết hợp tách mệnh đề để trích xuất bộ ba gồm máy được nhắc, khía cạnh và thái độ. Vai trò và đầu ra chuẩn hóa của từng tầng được tóm tắt tại Bảng~\ref{tab:architecture-modules}.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{3.0cm}|Y|}
+        \hline
+        \textbf{Tầng xử lý} & \textbf{Phân hệ} & \textbf{Chức năng chính \& Đầu ra chuẩn hóa} \\
+        \hline
+        1. Thu thập & \texttt{src/ingest/} & Thu thập định kỳ qua YouTube Data API v3 trên 44 kênh công nghệ và 127 dòng máy trong cửa sổ 4 tuần sau \texttt{launch\_date}; băm ẩn danh tác giả bằng SHA-256 tại \texttt{author\_hash} và ghi ra \texttt{raw/comments.jsonl}. \\
+        \hline
+        2. Tiền xử lý & \texttt{src/processing/} & Làm sạch văn bản vào \texttt{text\_clean}, chuẩn hóa từ viết tắt và emoji vào \texttt{text\_norm}, tách mệnh đề vào \texttt{clauses}, gắn cờ tiếng Việt \texttt{is\_vietnamese} và lọc spam theo 4 nhóm lý do trong \texttt{flags.py}; xuất \texttt{data/processed/comments.jsonl}. \\
+        \hline
+        3. Gán nhãn ngoại tuyến & \texttt{src/labeling/} & Quản lý bộ nhãn chốt 6 chiều gồm 11 khía cạnh trong \texttt{final\_labels.py}, sinh phiếu gán, quy đổi nhãn người sang Contract v3 qua \texttt{human\_mentions.py} (\texttt{human-test-v1}) và đo độ đồng thuận. Quy trình tách hai luồng gồm 181.290 bình luận nhãn LLM đã hậu kiểm (154.690 câu train/valid 5-fold) và 1.002 bình luận trên 185 video gán tay làm tập chuẩn \textit{gold test}. \\
+        \hline
+        4. Mô hình ABSA & \texttt{src/models/} & Suy luận khía cạnh, thái độ bằng PhoBERT (\texttt{absa-phobert-v1.0}), TF-IDF (\texttt{absa-tfidf-2.0}) hoặc luật mốc (\texttt{rule-v1.1}), xác định \texttt{target\_model}, phân loại \texttt{is\_owner} và xuất \texttt{data/aspect\_mentions.jsonl} đúng Contract v3. \\
+        \hline
+        5. Phân tích & \texttt{src/analysis/} & Kiểm định đầu vào theo JSON Schema, tổng hợp số đếm \texttt{aggregates} giữ nguyên \texttt{video\_id}, chạy Video-cluster Bootstrap 2.000 lần lấy mẫu lại và hiệu chỉnh Holm--Bonferroni trả lời Q1--Q5 tại \texttt{business\_questions.json}, cùng phân tích khám phá bổ trợ \texttt{explore-1.0} tại \texttt{kham\_pha.json}. \\
+        \hline
+        6. Lưu trữ & \texttt{src/storage/} & Khởi tạo CSDL MongoDB 7.0 gồm 9 collections qua \texttt{init\_db.py} kèm JSON Schema Validator và chỉ mục kết hợp theo quy tắc ESR; nạp dữ liệu bất biến qua \texttt{load\_db.py} và kiểm tra toàn vẹn qua \texttt{verify\_db.py}. \\
+        \hline
+        7. Hiển thị & \texttt{src/serving/} & API chỉ đọc FastAPI tại \texttt{src/serving/api/app.py} phục vụ truy vấn Q1--Q5, khám phá thêm và Dashboard 6 tab không phụ thuộc thư viện ngoài tại \texttt{src/serving/dashboard/}. \\
+        \hline
+    \end{tabularx}
+    \caption{Tổng hợp 7 tầng xử lý và các phân hệ kỹ thuật chính trong mã nguồn}
+    \label{tab:architecture-modules}
+\end{table}
+
+Để giữ nhất quán giữa chạy theo lô và mở rộng xử lý luồng, dữ liệu truyền giữa các tầng được kiểm định bằng hai lược đồ JSON Schema trong \texttt{contracts/}. Tệp \texttt{comment-event.schema.json} chuẩn hóa sự kiện bình luận thu từ YouTube (mã bình luận, mã video, bình luận cha, thời gian đăng UTC và mã băm tác giả). Tệp \texttt{aspect-mention.schema.json} (Contract v3) đặt \texttt{additionalProperties: false}, bắt buộc đủ 26 trường cho mỗi nhận xét, gồm 14 nhãn chiều 2 (11 khía cạnh cốt lõi cùng \texttt{may\_chung}, \texttt{hang\_nguoi\_dung}, \texttt{khac}), 4 thái độ (\texttt{tich\_cuc}, \texttt{tieu\_cuc}, \texttt{so\_sanh}, \texttt{khong\_danh\_gia}), trường truy vết nguồn suy luận máy \texttt{target\_model\_source} và phiên bản mô hình \texttt{model\_version}. Lược đồ này còn áp 4 ràng buộc chéo qua \texttt{allOf}: khi \texttt{compare\_with} khác \texttt{null} thì \texttt{sentiment} phải là \texttt{so\_sanh} và \texttt{compare\_winner} phải khác \texttt{null}; còn khi \texttt{label\_source} là \texttt{human} thì \texttt{confidence} bằng \texttt{null}. Danh mục thiết bị, kênh YouTube và cửa sổ thời gian nằm ở \texttt{config/pipeline.yaml}, còn bộ 4 dòng máy phân tích sâu $X, P, R_1, R_2$ được khai báo riêng tại \texttt{config/analysis.yaml}.
+
+Trong Giai đoạn 1 xử lý theo lô, toàn bộ chuỗi tác vụ chạy qua một điểm vào duy nhất là \texttt{python -m src.run}, hỗ trợ 6 bước \texttt{thu\_thap} $\rightarrow$ \texttt{tien\_xu\_ly} $\rightarrow$ \texttt{suy\_luan} $\rightarrow$ \texttt{phan\_tich} $\rightarrow$ \texttt{kham\_pha} $\rightarrow$ \texttt{nap\_db}. Mặc định lệnh chạy từ \texttt{tien\_xu\_ly} đến \texttt{kham\_pha} (điều chỉnh bằng \texttt{--tu} và \texttt{--den}) để tránh gọi lại YouTube API. Nếu truyền \texttt{--absa-dir} (chẳng hạn \texttt{artifacts/absa/full\_train/phobert}), bước \texttt{suy\_luan} nạp mô hình học sâu đã huấn luyện; nếu bỏ trống, hệ thống dùng luật mốc \texttt{rule-v1.1} để chạy được trên máy không có GPU. Mỗi bước ghi đè theo cơ chế bất biến (\textit{idempotent}), sinh tệp \texttt{manifest} chứa số dòng và mã băm SHA-256, đi kèm bộ 583 kiểm thử tự động trong \texttt{tests/}.
+
+Ở Giai đoạn 2 mở rộng xử lý luồng phân tán (khung nét đứt trong Hình~\ref{fig:system-architecture}), kiến trúc tái sử dụng nguyên vẹn Contract v3 và logic xử lý từng bình luận. Dữ liệu từ bộ thu thập hoặc bộ phát lại \texttt{replay.py} theo \texttt{published\_at} (tốc độ 1x/10x, kèm cờ \texttt{--strip-stats} tránh lộ thông tin tương lai) được đẩy vào Apache Kafka tại topic \texttt{raw\_comments}, phân vùng theo \texttt{video\_id} trên hạ tầng phát triển định nghĩa tại \texttt{src/ingest/docker-compose.dev.yml}. Apache Spark Structured Streaming đọc theo vi lô, kiểm định lược đồ, khử trùng theo \texttt{comment\_id}, suy luận theo \texttt{model\_version} và tính cửa sổ trượt 1 giờ (bước 10 phút) để phát hiện đột biến tiêu cực vượt ngưỡng $\mu + 2\sigma$ trong 24 giờ gần nhất, sau đó ghi cảnh báo sang topic \texttt{alerts} và lưu xuống MongoDB. Thiết kế này giữ ba nguyên tắc: LLM chỉ dùng cho gán nhãn ngoại tuyến và không chạy trên luồng thời gian thực; các kiểm định Bootstrap và Holm vẫn chạy theo lô định kỳ trên \texttt{aggregates}; và mọi thao tác ghi xuống MongoDB đều dùng \textit{upsert} theo khóa định danh duy nhất nhằm bảo đảm tính bất biến khi xử lý lại luồng sự kiện~\cite{kleppmann2017}.
+
+\subsection{Thiết kế cơ sở dữ liệu MongoDB}
+\label{subsec:thiet-ke-mongodb}
+
+Hệ thống dùng MongoDB 7.0+ với cơ sở dữ liệu \texttt{smartphone\_analytics} gồm 9 collections (gồm 8 collections cốt lõi và collection thứ 9 \texttt{explore\_results} phục vụ tab Khai thác thêm), khởi tạo kèm bộ kiểm định \texttt{\$jsonSchema} trong \texttt{src/storage/init\_db.py}. Kiến trúc hướng tài liệu phù hợp với dữ liệu văn bản có trường lồng nhau như mảng mệnh đề \texttt{clauses[]}, danh sách lý do spam và kết quả kiểm định JSON, đồng thời hỗ trợ \textit{Aggregation Pipeline} cho các truy vấn Q1--Q5. Sơ đồ quan hệ logic giữa 9 collections được minh họa ở Hình~\ref{fig:mongodb-erd}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{erd_mongodb.pdf}
+    \caption{Sơ đồ quan hệ dữ liệu logic của 9 collections trong MongoDB \texttt{smartphone\_analytics}}
+    \label{fig:mongodb-erd}
+\end{figure}
+
+Vai trò, khóa chính và các trường quan trọng của 9 collections được tóm tắt tại Bảng~\ref{tab:mongodb-collections}.
+
+\begin{table}[H]
+    \centering
+    \scriptsize
+    \renewcommand{\arraystretch}{1.12}
+    \setlength{\extrarowheight}{1pt}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{2.2cm}|Y|}
+        \hline
+        \textbf{Collection} & \textbf{Khóa chính} & \textbf{Vai trò \& Các trường thiết kế trọng tâm} \\
+        \hline
+        \texttt{models} & \texttt{model\_id} & Danh mục 127 dòng máy gồm \texttt{title}, \texttt{brand}, \texttt{segment}, \texttt{launch\_date}, \texttt{predecessor\_id} (Q4), mảng \texttt{rivals[]} (Q3) và \texttt{aliases[]} chuẩn hóa tên máy. \\
+        \hline
+        \texttt{videos} & \texttt{video\_id} & Metadata video review, đập hộp và so sánh từ YouTube gồm \texttt{video\_model}, \texttt{channel\_id}, \texttt{channel\_name}, \texttt{title}, \texttt{published\_at} và \texttt{source}. \\
+        \hline
+        \texttt{comments} & \texttt{comment\_id} & Bình luận tầng 2 gồm \texttt{text\_clean}, \texttt{text\_norm}, \texttt{clauses[]}, \texttt{is\_spam}, \texttt{is\_vietnamese}; ẩn danh qua \texttt{author\_hash}, tính \texttt{text\_hash} (SHA-256) cùng các cờ dự phòng \texttt{is\_minigame}, \texttt{q6\_flags[]} và \texttt{is\_suspected\_coordinated}. \\
+        \hline
+        \texttt{aspect\_mentions} & \texttt{mention\_id} & Bản ghi ABSA tuân thủ Contract v3 dạng \texttt{<comment\_id>\#<clause\_idx>\#<aspect>}, lưu \texttt{target\_model}, \texttt{video\_model}, \texttt{aspect} (14 nhãn), \texttt{sentiment} (4 nhãn), \texttt{is\_owner}, \texttt{compare\_with}, \texttt{compare\_winner}, \texttt{days\_since\_launch} và \texttt{model\_version}. \\
+        \hline
+        \texttt{aggregates} & \texttt{agg\_id} & Bảng tổng hợp chỉ lưu số đếm nguyên (\texttt{n\_pos}, \texttt{n\_neg}, \texttt{n\_neu}, \texttt{n\_cmp}, \texttt{n\_total}, \texttt{n\_opinionated}) theo khóa SHA-256 của tổ hợp \texttt{target\_model}, \texttt{aspect}, \texttt{week\_since\_launch}, \texttt{video\_id}, \texttt{source} và \texttt{model\_version}. \\
+        \hline
+        \texttt{alerts} & \texttt{alert\_id} & Nhật ký cảnh báo đột biến tiêu cực theo \texttt{target\_model}, \texttt{aspect}, \texttt{severity} và \texttt{created\_at}, kèm \texttt{sample\_mention\_ids[]} cho giai đoạn xử lý luồng. \\
+        \hline
+        \texttt{gold\_labels} & \texttt{clause\_id} + \texttt{annotator} & Tập nhãn chuẩn huấn luyện và đánh giá; tách \texttt{split} gồm \texttt{train} và \texttt{test} theo cụm \texttt{video\_id}, trong đó \texttt{test} chỉ chứa \texttt{label\_source = "human"}. \\
+        \hline
+        \texttt{analysis\_results} & \texttt{analysis\_id} & Kết quả kiểm định Q1--Q5 theo khóa \texttt{<target\_model>|<model\_version>}, lưu KTC 95\%, giá trị $p$ hiệu chỉnh Holm và \texttt{source\_sha256} để đối chiếu với \texttt{aggregates}. \\
+        \hline
+        \texttt{explore\_results} & \texttt{explore\_id} & Kết quả phân tích bổ trợ \texttt{explore-1.0} (độ đủ dữ liệu 137 máy, khán giả chung Jaccard, độ nhạy Net theo tác giả/like, phân bậc người đã dùng) cho tab Khai thác thêm. \\
+        \hline
+    \end{tabularx}
+    \caption{Mô tả chi tiết 9 collections trong cơ sở dữ liệu MongoDB \texttt{smartphone\_analytics}}
+    \label{tab:mongodb-collections}
+\end{table}
+
+Cấu trúc \texttt{smartphone\_analytics} xử lý bốn yêu cầu kỹ thuật chính của bài toán. Về tối ưu truy vấn, hệ thống đánh chỉ mục kết hợp theo quy tắc ESR (Equality--Sort--Range) và đặt \texttt{model\_version} lên đầu trên các bảng lớn nhằm tránh quét toàn bảng (\texttt{COLLSCAN}). Cụ thể, \texttt{aggregates} dùng chỉ mục \texttt{\{model\_version: 1, target\_model: 1, week\_since\_launch: 1, aspect: 1\}} cho Q1, Q2, Q3a và Q4. Collection \texttt{aspect\_mentions} có bốn chỉ mục: \texttt{\{model\_version: 1, target\_model: 1, aspect: 1, days\_since\_launch: 1\}} (trích mẫu Q2), \texttt{\{model\_version: 1, target\_model: 1, is\_owner: 1, sentiment: 1, days\_since\_launch: 1\}} (xếp hạng lỗi Q5), \texttt{\{model\_version: 1, compare\_with: 1, target\_model: 1\}} (đối đầu Q3b) và \texttt{\{model\_version: 1, author\_hash: 1, published\_at: 1\}} (kiểm định độ nhạy một người một phiếu và Q6). Ở bảng \texttt{comments}, bốn chỉ mục được tạo gồm \texttt{\{video\_id: 1, published\_at: 1\}} (phát hiện đột biến 5 phút), \texttt{\{text\_hash: 1, author\_hash: 1\}} (trùng nội dung đa tài khoản), \texttt{\{author\_hash: 1, published\_at: 1\}} (đăng lặp liên video) và \texttt{\{is\_minigame: 1, is\_spam: 1\}}.
+
+Tiếp theo, collection \texttt{aggregates} chỉ lưu số đếm nguyên kèm \texttt{video\_id} và cấm lưu sẵn trường phần trăm; quy định này được kiểm tra bắt buộc trong cả \texttt{load\_db.py} lẫn \texttt{verify\_db.py}. Cách lưu này giữ nguyên tính cộng dồn khi gộp nhiều tuần hoặc nhiều nguồn, tránh sai số do lấy trung bình cộng các tỷ lệ và cung cấp sẵn cụm video cho thuật toán Video-cluster Bootstrap.
+
+Một điểm thiết kế khác là tách rạch ròi \texttt{video\_model} và \texttt{target\_model}. Vì người xem dưới video máy $A$ thường nhắc hoặc so sánh với máy $B$, toàn bộ truy vấn Q1--Q5 đều lọc theo \texttt{target\_model} và loại bình luận chủ kênh bằng điều kiện \texttt{author\_is\_creator = false}. Cuối cùng, khâu nạp dữ liệu ở \texttt{src/storage/load\_db.py} xóa hoàn toàn trường \texttt{author\_name} (chỉ giữ \texttt{author\_hash}), kiểm tra từng bản ghi \texttt{aspect\_mentions} theo JSON Schema v3 và dừng ngay nếu phát hiện bản ghi sai lược đồ, đồng thời \textit{upsert} bất biến theo từng cặp \texttt{(model\_version, target\_model)}.

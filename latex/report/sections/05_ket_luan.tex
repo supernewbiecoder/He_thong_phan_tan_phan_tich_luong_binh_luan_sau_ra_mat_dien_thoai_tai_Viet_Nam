@@ -1,0 +1,25 @@
+% ============================================================================
+% CHƯƠNG 5. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% ============================================================================
+\chapter{Kết luận và hướng phát triển}
+\label{chap:ket-luan}
+
+\section{Kết luận}
+\label{sec:ket-luan}
+
+Trong thời gian thực hiện từ ngày 27/09/2026 đến ngày 28/11/2026, đề tài đã hoàn thiện quy trình khoa học dữ liệu khép kín cho bài toán phân tích luồng bình luận tiếng Việt trên YouTube sau ra mắt điện thoại tại Việt Nam, bao gồm thu thập, tiền xử lý, gán nhãn, huấn luyện mô hình, lưu trữ và trực quan hóa.
+
+Ở phần dữ liệu và tiền xử lý, hệ thống thu thập được kho dữ liệu \texttt{v4} gồm 473.786 bình luận (271.375 bình luận gốc và 202.411 bình luận trả lời) từ 4.682 video thuộc 44 kênh YouTube công nghệ, bao phủ 127 dòng máy trong cửa sổ 4 tuần đầu sau ra mắt. Dữ liệu được ẩn danh qua \texttt{author\_hash} và kiểm tra toàn vẹn bằng SHA-256. Đường ống \texttt{processing-2.0} thực hiện chuẩn hóa văn bản tiếng Việt, lọc trùng, bỏ bình luận rỗng và nhận diện các dạng nhiễu đặc thù trên YouTube, trong đó có việc tách liên kết minigame khỏi quảng cáo.
+
+Ở phần gán nhãn và mô hình hóa, nhóm chốt bộ đặc tả nhãn 6 chiều vào ngày 20/11/2026 kèm hướng dẫn chi tiết và công cụ kiểm phiếu tự động \texttt{check\_sheet.py}. Độ đồng thuận giữa các thành viên trên Mẫu A đạt $\kappa_{\text{lien\_quan}} = 0{,}849$ và $\kappa_{\text{may\_nhac}} = 0{,}975$. Kết hợp gán nhãn bán tự động bằng LLM có hậu kiểm, nhóm thu được 181.290 bình luận sạch (gồm 154.690 câu train/valid 5-fold) và tập kiểm thử chuẩn do người thật gán gồm 1.002 bình luận trên 185 video tách theo \texttt{video\_id}. Trên tập kiểm thử này, PhoBERT (\texttt{absa-phobert-v1.0}) đạt Micro-F1 chiều 2 là $0{,}718$ và Macro-F1 thái độ là $0{,}679$, vượt rõ rệt TF-IDF ($0{,}624$ / $0{,}607$) và luật mốc ($0{,}533$ / $0{,}399$), sinh ra 485.487 nhận xét trên toàn bộ kho \texttt{v4}.
+
+Ở phần kiến trúc, lưu trữ và hiển thị, hệ thống được tổ chức thành 7 tầng theo hợp đồng dữ liệu JSON Schema v3, đi kèm 583 bài kiểm thử tự động và điểm vào chạy theo lô \texttt{python -m src.run}. Cơ sở dữ liệu MongoDB \texttt{smartphone\_analytics} gồm 9 collections đánh chỉ mục ghép theo quy tắc ESR ưu tiên \texttt{model\_version}, lưu số đếm nguyên kèm \texttt{video\_id} trong \texttt{aggregates} để chạy trực tiếp \textit{Video-cluster Bootstrap} (KTC 95\%) cho bộ 4 dòng máy trọng tâm (Galaxy S23 Ultra, Galaxy S22 Ultra, iPhone 14 Pro Max và Xiaomi 13 Ultra). Tầng phục vụ gồm API chỉ đọc bằng FastAPI và Dashboard 6 tab (có thêm tab Khai thác thêm \texttt{explore-1.0}), tự động hiển thị cảnh báo ``SỐ LIỆU MINH HỌA'' khi chưa hoàn tất bước hiệu chỉnh sai số mô hình theo từng cặp máy $\times$ khía cạnh.
+
+\section{Định hướng phát triển}
+\label{sec:dinh-huong}
+
+Từ kiến trúc và hợp đồng dữ liệu hiện tại, hệ thống có thể mở rộng theo bốn hướng chính sau hạn nộp ngày 28/11/2026.
+
+Đầu tiên, luồng xử lý theo lô có thể nâng cấp lên xử lý luồng thời gian thực bằng Apache Kafka (tái sử dụng trực tiếp \texttt{comment-event.schema.json} v3) kết hợp Apache Spark Structured Streaming để tiêu thụ sự kiện, chạy suy luận ABSA và cập nhật bảng tổng hợp theo cửa sổ trượt gần thời gian thực. Cùng với đó, nguồn dữ liệu nên mở rộng sang TikTok, Facebook, diễn đàn Tinh tế và các đánh giá đã xác thực mua hàng từ Shopee, Lazada nhằm tăng tỷ trọng bình luận từ người đã trực tiếp sử dụng sản phẩm.
+
+Về mặt phân tích nghiệp vụ, nhóm dự kiến hoàn thiện hai phần đã tạm cắt khỏi bản nộp 28/11 gồm Q3b (gán đầy đủ cặp so sánh trực tiếp \texttt{compare\_with} và \texttt{compare\_winner}) và Q6 (tích hợp cờ \texttt{is\_minigame} cùng các tín hiệu tuổi tài khoản, kênh trống để phát hiện seeding). Tiếp theo là bổ sung bước hiệu chỉnh sai số mô hình theo ma trận nhầm lẫn từng cặp (máy $\times$ khía cạnh) để chuyển kết quả Q1--Q5 từ mức sơ bộ sang kết luận chính thức, kèm bộ phân loại lỗi kỹ thuật chi tiết cho Q5 (sọc màn hình, quá nhiệt, tụt pin). Cuối cùng, để rút ngắn thời gian suy luận trên toàn kho từ 46 phút xuống ngưỡng đáp ứng xử lý luồng, mô hình PhoBERT cần được tối ưu bằng chưng cất tri thức, lượng tử hóa INT8/FP16 và triển khai qua ONNX Runtime hoặc TensorRT.

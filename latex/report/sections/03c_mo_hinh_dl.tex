@@ -1,0 +1,83 @@
+% ============================================================================
+% MỤC 3.3. CÁC MÔ HÌNH HỌC SÂU (DEEP LEARNING / TRANSFORMER)
+% Người phụ trách: Nguyễn Xuân Hồng Quân (202416321)
+% ============================================================================
+\section{Các mô hình học sâu}
+\label{sec:mo-hinh-hoc-sau}
+
+\subsection{Các thuật toán và kiến trúc đã sử dụng}
+\label{subsec:thuat-toan-dl}
+
+Để khắc phục điểm yếu của mô hình túi từ TF-IDF trước các câu phủ định, mỉa mai hoặc phụ thuộc ngữ cảnh bình luận cha, nhóm xây dựng khung huấn luyện đa đầu ra tại \texttt{src/models/absa/} (\texttt{bert\_model.py}, \texttt{train.py}, \texttt{data.py}) nhằm tinh chỉnh hai mô hình ngôn ngữ tiền huấn luyện tiếng Việt là PhoBERT (\texttt{vinai/phobert-base-v2})~\cite{phobert} --- tiền huấn luyện trên ngữ liệu tiếng Việt chuẩn và dùng bộ tách từ \texttt{pyvi} --- cùng ViSoBERT (\texttt{uitnlp/visobert})~\cite{visobert}, mô hình chuyên biệt cho văn bản mạng xã hội tiếng Việt để so sánh mức độ thích nghi với bình luận YouTube.
+
+Về cấu trúc đầu vào và đầu ra, với các bình luận phản hồi, chuỗi đầu vào được nối theo dạng \texttt{Parent [SEP] Child} ở độ dài tối đa \texttt{max\_length = 256} token, bao phủ trên $99{,}5\%$ độ dài thực tế theo kết quả EDA. Lớp phân loại tuyến tính đặt trên vector biểu diễn \texttt{[CLS]} dự đoán đồng thời 56 xác suất nhị phân ứng với $14$ nhãn chiều 2 $\times$ $4$ thái độ, tối ưu bằng hàm mất mát \texttt{BCEWithLogitsLoss} và đánh giá theo Micro-F1, Macro-F1 có trọng số tầng đã định nghĩa tại Mục~\ref{sec:thang-do} (Công thức~\eqref{eq:macro-f1}). Tập huấn luyện chính thức \texttt{train\_valid.csv} gồm 154.690 câu thuộc 1.474 video có nhãn Gemini, tách biệt hoàn toàn với 270 video giữ lại để kiểm thử (từ đó chọn phân tầng 185 video / 1.002 bình luận cho tập \textit{gold test}). Cả hai mô hình được huấn luyện 3 epoch với \texttt{batch\_size = 64} và đối chiếu qua kiểm định chéo theo cụm video. Theo Quyết định số 14 chốt ngày 27/11/2026, ngưỡng xác suất cho 56 đầu ra của PhoBERT được lấy trung bình từ 3 vòng kiểm định chéo đầu tiên, sau đó huấn luyện lại bản cuối trên toàn bộ 5 phần dữ liệu (hết 69 phút trên GPU, nạp trọng số an toàn bằng \texttt{weights\_only=True}).
+
+\subsection{Kết quả thực nghiệm và phân tích lỗi}
+\label{subsec:ket-qua-dl}
+
+Trên cả 3 vòng kiểm định chéo (Validation, đối chiếu với nhãn Gemini), thứ tự xếp hạng giữ nguyên ở mọi chỉ số: PhoBERT dẫn đầu (Micro-F1 chiều 2 lần lượt là $0{,}609$; $0{,}669$; $0{,}663$), tiếp đến là ViSoBERT ($0{,}593$; $0{,}646$; $0{,}630$), TF-IDF ($0{,}511$; $0{,}572$; $0{,}558$) và luật mốc ($0{,}473$; $0{,}540$; $0{,}527$). Dựa trên kết quả này, nhóm chọn PhoBERT làm đại diện học sâu đưa vào đánh giá chính thức trên tập kiểm thử đóng băng do người thật gán (1.002 bình luận / 185 video), tổng hợp tại Bảng~\ref{tab:dl-results}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{|Y|c|c|c|}
+        \hline
+        \textbf{Mô hình / Nguồn nhãn} & \textbf{\shortstack{Chiều 2: Micro-F1\\{[KTC 95\%]}}} & \textbf{\shortstack{Thái độ: Macro-F1\\{[KTC 95\%]}}} & \textbf{\shortstack{Số cặp\\thái độ}} \\
+        \hline
+        Luật từ khóa \texttt{rule-v1.1} & 0,533 [0,502; 0,567] & 0,399 [0,359; 0,439] & 523 \\
+        \hline
+        TF-IDF + LR (\texttt{absa-tfidf-2.0}) & 0,624 [0,595; 0,652] & 0,607 [0,571; 0,637] & 712 \\
+        \hline
+        Nhãn Gemini (tham chiếu LLM) & 0,681 [0,652; 0,708] & 0,648 [0,603; 0,686] & 743 \\
+        \hline
+        \textbf{PhoBERT (\texttt{absa-phobert-v1.0})} & \textbf{0,718 [0,695; 0,742]} & \textbf{0,679 [0,642; 0,712]} & \textbf{829} \\
+        \hline
+    \end{tabularx}
+    \caption{So sánh kết quả các phương pháp trên tập kiểm thử chuẩn người gán (1.002 bình luận, có trọng số tầng)}
+    \label{tab:dl-results}
+\end{table}
+
+PhoBERT đạt Micro-F1 chiều 2 là $0{,}718$ (Macro-F1 là $0{,}656$ trên cả 14 nhãn và khoảng $0{,}707$ trên 13 nhãn có mặt trong tập test, không tính \texttt{khac}) và Macro-F1 thái độ đạt $0{,}679$ (Micro-F1 đạt $0{,}702$). Khoảng tin cậy 95\% của PhoBERT tách biệt hoàn toàn so với luật mốc và TF-IDF, đồng thời nhỉnh hơn cả nhãn Gemini mà mô hình học theo. Các khía cạnh chính đều đạt F1 trên $0{,}80$, gồm \texttt{pin\_sac} ($0{,}854$), \texttt{hieu\_nang} ($0{,}853$), \texttt{camera} ($0{,}819$), \texttt{gia} ($0{,}810$) và \texttt{man\_hinh} ($0{,}807$).
+
+Khi chạy suy luận trên toàn bộ 473.786 bình luận của kho \texttt{v4} (đã loại spam và ngoại ngữ) bằng GPU GTX 1660 Ti vào ngày 27/11/2026, cả chuỗi xử lý hoàn thành trong 54 phút (tiền xử lý 3 phút, suy luận PhoBERT 46 phút, phân tích 5 phút), tạo ra 485.487 \texttt{aspect\_mentions} từ 294.636 bình luận.
+
+Phân tích lỗi chi tiết chỉ ra ba hạn chế cần lưu ý khi diễn giải số liệu. Đầu tiên là xu hướng dự đoán thừa lời khen: ở thái độ \texttt{tich\_cuc}, PhoBERT bắt được $87{,}1\%$ số câu khen thật (recall $0{,}871$) nhưng precision chỉ đạt $0{,}480$ do hay gán nhầm các câu trung tính (\texttt{khong\_danh\_gia}) thành khen. Bên cạnh đó, khả năng nhận diện thái độ \texttt{so\_sanh} còn thấp (recall $0{,}498$). Cuối cùng, ba nhãn ít mẫu hoặc có ranh giới định nghĩa rộng vẫn đạt điểm chưa cao là \texttt{hang\_nguoi\_dung} (F1 $0{,}511$), \texttt{bao\_hanh\_sua\_chua} (F1 $0{,}518$) và \texttt{do\_ben} (precision $0{,}470$).
+
+Để kiểm chứng thêm chất lượng nguồn nhãn huấn luyện mà mô hình học theo, nhóm đối chiếu mức độ đồng thuận giữa toàn bộ tệp gộp người gán và nhãn Gemini trên 1.970 bình luận theo hệ số Cohen's $\kappa$ và tỷ lệ đồng ý đã quy định tại Mục~\ref{sec:thang-do} (Bảng~\ref{tab:llm-agreement-results}). Các chiều cấp bình luận và khía cạnh cốt lõi đều đạt đồng thuận mức rất cao ($\kappa > 0{,}80$), tiêu biểu là \texttt{may\_nhac} ($\kappa = 0{,}93$; $p_o = 95\%$), Spam \texttt{qc} ($0{,}92$; $P_{\text{pos}} = 92\%$), \texttt{pin\_sac} ($0{,}91$; $92\%$), \texttt{camera} ($0{,}88$; $89\%$), \texttt{da\_dung} ($0{,}87$; $97\%$), \texttt{hieu\_nang} ($0{,}86$; $88\%$) và \texttt{man\_hinh} ($0{,}85$; $86\%$); riêng thái độ khen chê đạt mức khá tốt ($\kappa = 0{,}72$ trên $n = 1.794$ cặp trùng khớp). Ngược lại, hai nhãn dừng ở mức trung bình là \texttt{do\_ben} ($\kappa = 0{,}55$; $57\%$) và \texttt{hang\_nguoi\_dung} ($0{,}57$; $60\%$) cũng trùng khớp trực tiếp với nhóm nhãn mà PhoBERT đạt điểm thấp trên tập kiểm thử; còn \texttt{tieng\_viet} có $p_o = 96\%$ nhưng $\kappa = 0{,}58$ do mất cân bằng lớp mạnh ($98{,}1\%$ tiếng Việt).
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{|Y|c||Y|c|}
+        \hline
+        \textbf{\shortstack[l]{Nhãn (Cấp bình luận\\\& Chiều 2)}} & \textbf{\shortstack{Cả file gộp -- Gemini\\$\kappa$ (Đồng ý / $n$)}} & \textbf{\shortstack[l]{Nhãn (Chiều 2\\\& Thái độ)}} & \textbf{\shortstack{Cả file gộp -- Gemini\\$\kappa$ (Đồng ý / $n$)}} \\
+        \hline
+        \textbf{Số dòng so} & \textbf{1.970} & \texttt{do\_ben}\textsuperscript{(2)} & 0,55 (57\%) \\
+        \hline
+        \texttt{tieng\_viet}\textsuperscript{(1)} & 0,58 (96\%) & \texttt{phan\_mem}\textsuperscript{(2)} & 0,69 (73\%) \\
+        \hline
+        \texttt{lien\_quan}\textsuperscript{(1)} & 0,72 (88\%) & \texttt{phan\_cung\_khac}\textsuperscript{(2)} & 0,74 (76\%) \\
+        \hline
+        \texttt{da\_dung}\textsuperscript{(1)} & 0,87 (97\%) & \texttt{gia}\textsuperscript{(2)} & 0,66 (70\%) \\
+        \hline
+        \texttt{may\_nhac}\textsuperscript{(1)} & 0,93 (95\%) & \texttt{mua\_ban}\textsuperscript{(2)} & 0,67 (72\%) \\
+        \hline
+        Spam (\texttt{qc})\textsuperscript{(2)} & 0,92 (92\%) & \texttt{bao\_hanh\_sua\_chua}\textsuperscript{(2)} & 0,70 (71\%) \\
+        \hline
+        \texttt{pin\_sac}\textsuperscript{(2)} & 0,91 (92\%) & \texttt{may\_chung}\textsuperscript{(2)} & 0,68 (73\%) \\
+        \hline
+        \texttt{man\_hinh}\textsuperscript{(2)} & 0,85 (86\%) & \texttt{hang\_nguoi\_dung}\textsuperscript{(2)} & 0,57 (60\%) \\
+        \hline
+        \texttt{hieu\_nang}\textsuperscript{(2)} & 0,86 (88\%) & \texttt{khac}\textsuperscript{(2,4)} & --- \\
+        \hline
+        \texttt{camera}\textsuperscript{(2)} & 0,88 (89\%) & \textbf{Khen chê}\textsuperscript{(3)} & \textbf{0,72 (1.794)} \\
+        \hline
+        \texttt{thiet\_ke}\textsuperscript{(2)} & 0,75 (77\%) & & \\
+        \hline
+        \multicolumn{4}{|p{\dimexpr\textwidth-2\tabcolsep-2\arrayrulewidth\relax}|}{\scriptsize \textbf{Thang đo \& Ghi chú:} Giá trị ngoài ngoặc là hệ số đồng thuận Cohen's $\kappa \in [-1, 1]$ (ngưỡng đạt chuẩn $\kappa \ge 0{,}60$; theo Landis--Koch: $0{,}41\text{--}0{,}60$ Trung bình, $0{,}61\text{--}0{,}80$ Khá tốt, $0{,}81\text{--}1{,}00$ Rất cao). Giá trị trong ngoặc: \textsuperscript{(1)} tỷ lệ đồng ý thô $p_o$ (\%) cho chiều đơn nhãn; \textsuperscript{(2)} tỷ lệ đồng ý dương / F1 nhị phân (\%) cho Spam và 14 nhãn Chiều 2; \textsuperscript{(3)} số cặp \texttt{(bình luận, khía cạnh)} trùng khớp ($n = 1.794$) dùng tính $\kappa$ thái độ; \textsuperscript{(4)} ``---'' ở nhãn \texttt{khac} do không bên nào gán nhãn này trong quá trình đánh giá.} \\
+        \hline
+    \end{tabularx}
+    \caption{Kết quả kiểm định chất lượng nhãn huấn luyện Gemini so với tệp gộp người gán theo Cohen's $\kappa$ (1.970 bình luận)}
+    \label{tab:llm-agreement-results}
+\end{table}

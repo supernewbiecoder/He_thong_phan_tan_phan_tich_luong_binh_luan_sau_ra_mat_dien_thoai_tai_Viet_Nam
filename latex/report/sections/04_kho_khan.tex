@@ -1,0 +1,23 @@
+% ============================================================================
+% CHƯƠNG 4. KHÓ KHĂN VÀ THÁCH THỨC
+% ============================================================================
+\chapter{Khó khăn và thách thức}
+\label{chap:kho-khan}
+
+Trong quá trình thiết kế kiến trúc, thu thập dữ liệu, xây dựng bộ nhãn, huấn luyện mô hình và phân tích bình luận YouTube tiếng Việt từ ngày 27/09/2026 đến ngày 28/11/2026, nhóm gặp bốn nhóm khó khăn chính.
+
+\section{Thu thập và kiểm soát chất lượng dữ liệu YouTube}
+
+YouTube Data API v3 giới hạn chặt hạn mức truy vấn hằng ngày, buộc bộ thu thập phải xoay vòng nhiều khóa API, tạm nghỉ tăng dần theo hàm mũ và lưu trạng thái vào \texttt{state.db}. Tập dữ liệu \texttt{v4} (473.786 bình luận trên 127 dòng máy và 44 kênh) lệch rất mạnh theo phân bố đuôi dài: 5 kênh lớn nhất chiếm 62,7\% tổng bình luận (riêng Vật Vờ Studio chiếm 22,85\%), và 38,3\% bình luận dồn ngay vào tuần đầu sau ra mắt. Dữ liệu mạng xã hội cũng chứa nhiều nhiễu: khoảng một phần ba bình luận không bàn về điện thoại, 15.998 bình luận tập trung dưới 4 video tặng quà thuộc nhóm đông nhất, và 79,3\% bình luận chứa URL thực chất là link Facebook tham gia minigame chứ không phải quảng cáo. Bên cạnh đó, tiếng lóng công nghệ, tên máy viết tắt, bình luận không dấu (6,04\%) và lối nói mỉa mai khiến các bộ lọc từ khóa đơn giản dễ nhận nhầm.
+
+\section{Xây dựng bộ nhãn 6 chiều và kiểm soát chất lượng nhãn LLM}
+
+Các bộ dữ liệu đánh giá điện thoại tiếng Việt trên sàn thương mại điện tử khác xa thảo luận đa luồng trên YouTube, nên nhóm phải tự thiết kế bộ nhãn 6 chiều gồm 11 khía cạnh chuẩn và các nhãn ngoài khía cạnh. Qua các đợt gán nhãn hiệu chỉnh nhóm và Mẫu A, bất đồng chủ yếu rơi vào ba tình huống: áp dụng nhầm thứ tự ưu tiên Chiều~1 (\texttt{D > N > B > L > X}) với các câu trả lời tranh luận; phân định ranh giới giữa trung tính \texttt{0} với khen, chê hoặc so sánh trong câu điều kiện và câu mỉa mai; và gán các nhãn phụ ở Chiều~3 (\texttt{bt}, \texttt{tl}, \texttt{dua}). Khi mở rộng tập huấn luyện lên 136.473 bình luận bằng nhiều mô hình ngôn ngữ lớn (Gemini 3.5 Flash Lite, Gemini 4 Hydrogen, Gemini 2.5 Flash và Claude), nhóm phải viết thêm bước hậu kiểm để sửa lỗi cú pháp, khôi phục 1.593 đề cập mang hậu tố \texttt{@?} và chuẩn hóa 995 trường hợp mang đa thái độ \texttt{+-}.
+
+\section{Mất cân bằng dữ liệu và sai lệch máy mục tiêu trong bài toán ABSA}
+
+Giữa 11 khía cạnh có sự chênh lệch cỡ mẫu rất lớn: Giá, Hiệu năng, Camera và Pin \& sạc xuất hiện nhiều, còn Bảo hành \& sửa chữa hay Độ bền lại rất thưa, nên không thể chỉ nhìn Accuracy mà phải dùng Macro-F1 và tối ưu ngưỡng riêng cho từng lớp. Kết quả EDA còn chỉ ra 74,0\% bình luận có gọi tên máy thực tế đang nói về một dòng máy khác với \texttt{may\_video}, và 28,5\% nhắc từ hai dòng máy trở lên trong cùng bình luận. Với bình luận trả lời, ngữ nghĩa phụ thuộc vào bình luận cha nên mô hình phải ghép cặp Child và Parent (phân vị p99 là 128 từ, đặt \texttt{max\_length = 256}). Đồng thời, trong 4 tuần đầu sau công bố, lượng người bình luận đã sở hữu máy (\texttt{da\_dung = co}) còn ít, làm thu hẹp cỡ mẫu cho bài toán xếp hạng lỗi Q5.
+
+\section{Kiểm định thống kê, phát hiện seeding và hạn chế hạ tầng}
+
+Do các bình luận dưới cùng một video chịu chung ảnh hưởng từ nội dung video và người đánh giá, giả định mẫu độc lập không còn đúng. Nhóm phải dùng \textit{Video-cluster Bootstrap} theo cụm \texttt{video\_id}, hiệu chỉnh đa kiểm định Holm--Bonferroni và chia tập huấn luyện/kiểm định theo \texttt{video\_id} để tránh rò rỉ dữ liệu. Với câu hỏi Q6, vì không có nhãn gốc khẳng định tài khoản ảo trên YouTube, hướng tiếp cận chỉ có thể dựa trên luật hành vi phối hợp kết hợp kiểm định độ nhạy lên Q1--Q5. Ngoài ra, việc phối hợp nhóm 11 thành viên đòi hỏi tuân thủ chặt hợp đồng dữ liệu JSON Schema v3 và thiết kế chỉ mục ghép ESR trên MongoDB, trong khi GPU huấn luyện và hạ tầng triển khai luồng thời gian thực bằng Apache Kafka cùng Apache Spark Streaming vẫn còn hạn chế trong phạm vi môn học.

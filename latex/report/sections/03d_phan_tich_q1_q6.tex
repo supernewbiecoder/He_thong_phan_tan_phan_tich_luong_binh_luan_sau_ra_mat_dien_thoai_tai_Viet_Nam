@@ -1,0 +1,161 @@
+% ============================================================================
+% MỤC 3.4. KẾT QUẢ PHÂN TÍCH NGHIỆP VỤ (Q1--Q6) VÀ DASHBOARD
+% Người phụ trách: Nguyễn Đức Mạnh (20235154) & Nguyễn Lê Quân (20235199)
+% ============================================================================
+\section{Kết quả phân tích nghiệp vụ (Q1--Q5), Khai thác thêm và Dashboard}
+\label{sec:phan-tich-q1-q6}
+
+\subsection{Thiết lập kiểm định và quy tắc suy diễn nghiệp vụ}
+\label{subsec:phuong-phap-thong-ke}
+
+Tầng phân tích \texttt{src/analysis/questions.py} (\texttt{cv12-questions-v4-contract3}) lấy từng bộ \texttt{(bình luận, máy mục tiêu, khía cạnh)} trong cửa sổ $[0, 28)$ ngày kể từ \texttt{launch\_date} làm đơn vị tính, áp dụng trực tiếp hệ thống chỉ số $\%\text{Khen}$, $\%\text{Chê}$, $\text{Net Sentiment}$, số video hiệu dụng $N_{\text{eff}}$, \textit{Video-cluster Bootstrap} và hiệu chỉnh đa kiểm định Holm--Bonferroni ($\alpha = 0{,}05$) đã định nghĩa tại Mục~\ref{sec:thang-do} (Công thức~\eqref{eq:net-sentiment}, Bảng~\ref{tab:metrics-summary}).
+
+Một ô phân tích chỉ được đưa vào kiểm định khi đồng thời đạt ba ngưỡng cỡ mẫu: $n_{\text{pos}} + n_{\text{neg}} \ge 30$, số lượng video $G \ge 20$ và $N_{\text{eff}} \ge 20$ (riêng Q5 yêu cầu $\ge 20$ lời chê từ người có \texttt{is\_owner = true}). Số lần lấy mẫu lại Bootstrap được đặt bằng $B = 2.000$ (\texttt{seed = 42}) thay vì $1.000$ do họ kiểm định lớn nhất ở Q3 gồm $m = 55$ phép kiểm: nếu chỉ dùng $B = 1.000$, giá trị $p$ nhỏ nhất có thể sinh ra là $1/1001$, khi nhân $55$ ở bước Holm đầu tiên sẽ thành $55/1001 \approx 0{,}055 > 0{,}05$, khiến về mặt toán học không một phép kiểm nào có thể đạt ý nghĩa thống kê. Các ô dưới ngưỡng được gắn nhãn ``ít dữ liệu'', còn các phép kiểm có $p_{\text{Holm}} \ge 0{,}05$ được kết luận ``Chưa đủ bằng chứng''.
+
+\subsection{Luận giải kết quả nghiệp vụ (Q1--Q5) và Khai thác thêm}
+\label{subsec:ket-qua-q1-q6}
+
+Theo bộ quyết định chốt ngày 28/11/2026, nhóm đi sâu vào 4 dòng máy flagship tại \texttt{config/analysis.yaml}: máy mục tiêu $X = \text{Samsung Galaxy S23 Ultra}$ (\texttt{s23u}), thế hệ tiền nhiệm $P = \text{Samsung Galaxy S22 Ultra}$ (\texttt{s22u}), cùng hai đối thủ $R_1 = \text{iPhone 14 Pro Max}$ (\texttt{ip14prm}) và $R_2 = \text{Xiaomi 13 Ultra}$ (\texttt{xiaomi13u}), dựa trên 485.487 nhận xét suy luận từ PhoBERT (\texttt{absa-phobert-v1.0}) trên kho \texttt{v4}. Các kết quả dưới đây mang tính sơ bộ do chưa hiệu chỉnh ma trận nhầm lẫn của mô hình theo từng cặp \texttt{(máy $\times$ khía cạnh)}.
+
+\subsubsection{Q1: Nhịp độ thảo luận và lý do Galaxy S23 Ultra dẫn điểm cảm xúc 4 tuần đầu}
+Trong 28 ngày đầu sau công bố, Galaxy S23 Ultra thu về $7.226$ lượt khen và $4.642$ lượt chê, đạt tỷ lệ khen $60{,}9\%$ (KTC 95\% $[58{,}1; 64{,}6]$) và $\text{Net} = +21{,}8$ ($[16{,}1; 29{,}1]$), vượt ngưỡng trung hòa $50\%$ có ý nghĩa thống kê sau hiệu chỉnh Holm ($p = 0{,}002$). Đặt cạnh các dòng máy đối chiếu (thực hiện được $3/4$ phép kiểm), S23 Ultra cao hơn iPhone 14 Pro Max ($52{,}1\%$) tới $+8{,}8$ điểm phần trăm ($p = 0{,}003$), trong khi chưa ghi nhận khác biệt có ý nghĩa với đời trước S22 Ultra ($61{,}3\%$, $p = 1{,}000$) và chưa đủ cỡ mẫu đối sánh với Xiaomi 13 Ultra.
+
+Có ba nguyên nhân cốt lõi giải thích bức tranh này. Trước hết, mức đón nhận tích cực của S23 Ultra đến từ hiệu ứng ``giải tỏa điểm nghẽn thế hệ trước'': sau khi S22 Ultra từng gây nhiều tranh luận về nhiệt độ và hao pin, việc S23 Ultra chuyển sang vi xử lý Snapdragon 8 Gen 2 for Galaxy ổn định nhiệt độ tốt trong các bài kiểm tra thực tế tuần mở bán đã tạo phản ứng đồng thuận khen rõ nét. Ngược lại, iPhone 14 Pro Max tuy có độ phủ thảo luận rất lớn nhưng lại là tâm điểm tranh cãi thường trực giữa hai cộng đồng người dùng iOS và Android trên YouTube Việt Nam, khiến lượng khen và chê giằng co sát mốc cân bằng ($52{,}1\%$). Bên cạnh đó, lượng nhận xét có cực tính của S23 Ultra suy giảm rất nhanh qua từng tuần ($4.787 \to 3.576 \to 2.233 \to 1.272$, tuần 1 gấp $3{,}8$ lần tuần 4), chứng tỏ thảo luận trên YouTube Việt Nam mang nặng tính sự kiện truyền thông lúc mở hộp hơn là đánh giá hậu mãi. Riêng việc điểm khen của S23 Ultra không tách biệt thống kê với S22 Ultra ($61{,}3\%$) phản ánh thực tế rằng trong 1--2 tuần đầu công bố, tâm lý hào hứng với thiết kế và thông số mới ở cả hai đời máy đều tương đương, trong khi các nhược điểm vận hành dài hạn của S22 Ultra chỉ bộc lộ rõ sau vài tháng sử dụng. Về mặt thực tiễn, do $70{,}5\%$ lượng cảm xúc của cả tháng đầu dồn trọn vào 14 ngày đầu tiên ($8.363 / 11.868$ lượt), hoạt động truyền thông sản phẩm cần xử lý ngay các hiểu lầm về thông số và giá bán trong 2 tuần đầu thay vì chờ sau khi mở bán đại trà.
+
+\subsubsection{Q2: Nghịch lý ``chê Giá nhưng khen Mua bán'' và cấu trúc điểm yếu của S23 Ultra}
+Đối chiếu 11 khía cạnh của S23 Ultra ($8/11$ khía cạnh đủ ngưỡng kiểm định) với mức chê nền toàn máy ($39{,}1\%$), hai khía cạnh vượt ngưỡng chê có ý nghĩa thống kê sau hiệu chỉnh Holm là Giá ($63\%$ chê trên $871$ lượt) và Độ bền ($60\%$ chê trên $251$ lượt). Ở chiều ngược lại, Mua bán lại có tỷ lệ chê thấp nhất toàn máy ($14\%$ chê, tương ứng $86\%$ khen trên $888$ lượt có cực tính), còn Hiệu năng ($45\%$ chê, $p_{\text{Holm}} = 0{,}084$) rơi vào vùng ``Chưa đủ bằng chứng''.
+
+Sự đối lập tưởng như mâu thuẫn giữa Giá ($63\%$ chê) và Mua bán ($86\%$ khen) phản ánh đúng cơ chế định giá hai tầng đặc thù của thị trường bán lẻ điện thoại cao cấp tại Việt Nam. Khi hãng công bố mức giá niêm yết trên 30 triệu đồng, phản ứng tự nhiên của số đông người xem dưới các video mở hộp là chê giá cao hoặc so sánh với thu nhập (\texttt{gia}). Tuy nhiên, các chuỗi bán lẻ lớn tại Việt Nam đồng loạt tung gói đặt trước trừ quà trực tiếp, trợ giá thu cũ đổi mới và trả góp $0\%$, kéo mức giá thực trả xuống thấp hơn đáng kể so với giá niêm yết; do phần lớn câu hỏi chỗ mua trung tính đã được loại khỏi mẫu số \texttt{n\_pos + n\_neg}, phần bình luận \texttt{mua\_ban} có cực tính còn lại chủ yếu khen ưu đãi đặt cọc và chính sách hậu mãi đợt đầu. Với Độ bền ($60\%$ chê), tâm lý e ngại xoay quanh màn hình tràn viền cong dễ vỡ khi va đập, khó dán kính cường lực và chi phí thay linh kiện cao; dù vậy, do mô hình PhoBERT có precision thấp ở nhãn \texttt{do\_ben} ($0{,}470$), một phần câu hỏi lo ngại rủi ro đã bị đẩy sang nhóm chê, nên đội sản phẩm cần đọc kèm mệnh đề bằng chứng gốc khi ra quyết định. Trường hợp Hiệu năng ($45\%$ chê nhưng $p_{\text{Holm}} = 0{,}084$) cho thấy giá trị thực tế của hiệu chỉnh Holm: mức chênh $+5{,}9$ điểm phần trăm so với nền chủ yếu xuất phát từ một vài video thử nghiệm game nặng gây tranh luận cục bộ, chưa đủ đồng nhất trên diện rộng để kết luận là điểm yếu hệ thống. Từ góc độ hành động, thông điệp tiếp thị giai đoạn mở bán cần nhấn mạnh ``mức giá thực trả sau thu cũ đổi mới'' để hóa giải rào cản tâm lý về giá niêm yết, còn phản ứng với viền màn hình cong chính là tín hiệu thị trường lý giải xu hướng chuyển dần sang màn hình phẳng ở các đời Ultra kế tiếp.
+
+\subsubsection{Q3: Phân cực độ phủ truyền thông giữa các hãng và nút thắt so sánh trực tiếp}
+Trên ma trận Q3a ($11$ khía cạnh $\times$ $4$ máy), dữ liệu phủ $31/33$ ô của ba mẫu máy có mặt thực tế (S23 Ultra, iPhone 14 Pro Max với $11.446$ lượt và Xiaomi 13 Ultra với $1.577$ lượt), nhưng chỉ thực hiện được $6/55$ phép kiểm cặp và không có cặp nào vượt qua cổng kiểm định tổng thể 4 máy (\texttt{passes\_omnibus\_gate}). Song song đó, nhánh Q3b (tỷ lệ thắng/thua đối đầu trực tiếp theo \texttt{compare\_winner}) được tạm cắt khỏi bản nộp ngày 28/11.
+
+Nguyên nhân khiến gần nửa triệu bình luận vẫn không mở được cổng tổng thể 4 máy nằm ở cấu trúc phân cực rất mạnh của thị trường smartphone cao cấp tại Việt Nam. Thảo luận tự nhiên trên các kênh công nghệ trong nước tập trung áp đảo vào hệ phân phối chính hãng của Apple và Samsung; ngược lại, Xiaomi 13 Ultra thuộc nhóm flagship thiên về nhiếp ảnh với số lượng video đánh giá độc lập ít hơn nhiều, làm toàn bộ 11 khía cạnh của mẫu máy này đều hụt ngưỡng $N_{\text{eff}} \ge 20$ video hiệu dụng. Khi quy trình thống kê yêu cầu cả 4 máy cùng đạt chuẩn trước khi mở kiểm định từng cặp nhằm bảo vệ sai lầm loại I, sự thiếu hụt dữ liệu ở đối thủ ngách $R_2$ đã khóa luôn các phép so sánh trực tiếp vốn rất dồi dào dữ liệu giữa $X$ (S23 Ultra) và $R_1$ (iPhone 14 Pro Max). Đối với Q3b, khảo sát EDA cho thấy dù $28{,}5\%$ câu gọi tên máy nhắc từ hai máy trở lên, chỉ khoảng $2{,}5\%$ bình luận diễn đạt tường minh cấu trúc thắng -- thua trong cùng một câu; người xem YouTube thường viết câu rút gọn dựa vào ngữ cảnh tiêu đề video so sánh (như ``tầm giá này cứ 14 prm cho giữ giá'' hoặc ``zoom xa thì s23u ăn đứt'') mà lược bỏ vế máy còn lại, khiến bộ suy luận chưa thể điền tự động trường \texttt{compare\_with}. Kết quả này gợi ý rằng hệ thống phân tích cạnh tranh tại Việt Nam nên tách riêng nhóm đối thủ đại chúng (Apple -- Samsung, kiểm định chặt theo từng cặp) khỏi nhóm đối thủ ngách (chỉ báo cáo thống kê mô tả hoặc nới cửa sổ lên 60--90 ngày).
+
+\subsubsection{Q4: Bất đối xứng dữ liệu theo thời gian khi đo mức cải tiến so với đời trước}
+Mặc dù thế hệ tiền nhiệm Galaxy S22 Ultra ghi nhận tổng cộng $2.303$ lượt khen/chê trong cửa sổ 28 ngày đầu, cả $11/11$ khía cạnh đều không vượt qua ngưỡng $N_{\text{eff}} \ge 20$ video hiệu dụng để kiểm định độ dốc cải tiến $P \to X$; hệ thống giữ nguyên số đếm nhưng gắn nhãn cảnh báo ``ít dữ liệu''.
+
+Hiện tượng tổng lượt nhận xét vượt $2.300$ nhưng $N_{\text{eff}} < 20$ bắt nguồn từ hai yếu tố đặc trưng của dữ liệu thu thập hồi cứu trên YouTube. Thứ nhất, dữ liệu được thu thập vào tháng 10--11/2026 trong khi S22 Ultra ra mắt từ tháng 02/2022 (trước S23 Ultra một năm và cách thời điểm thu thập hơn 4 năm); theo thời gian, lượng bình luận còn lưu giữ trong cửa sổ $[0, 28)$ ngày của đời máy cũ tập trung mạnh vào một số ít video tổng hợp lớn của vài kênh đầu bảng, làm mẫu số $\sum n_v^2$ trong Công thức~\eqref{eq:net-sentiment} phình to và kéo số video hiệu dụng $N_{\text{eff}}$ xuống dưới ngưỡng 20. Thứ hai, trên thực tế người dùng Việt Nam phản ánh rất rõ các nhược điểm pin và nhiệt độ của S22 Ultra, nhưng họ lại viết những bình luận đó \textit{ngay dưới các video đánh giá S23 Ultra} một năm sau để đối chiếu hai thế hệ; quy ước lọc cứng cửa sổ 28 ngày đầu kể từ \texttt{launch\_date} của riêng từng máy đã vô tình loại bỏ nguồn phản hồi trải nghiệm dài hạn này khỏi tập mẫu của $P$. Do đó, để đánh giá thực chất câu hỏi ``đời mới đã sửa được lỗi đời cũ chưa'', thiết kế giai đoạn sau cần kết hợp cửa sổ hậu kiểm 3--6 tháng của máy tiền nhiệm hoặc khai thác trực tiếp các bình luận nhắc chéo đời cũ dưới video ra mắt đời mới.
+
+\subsubsection{Q5: Độ trễ bộc lộ lỗi phần cứng và bản chất phàn nàn của chủ máy trong tháng đầu}
+Lọc theo điều kiện người viết xác nhận đã sở hữu máy (\texttt{is\_owner = true}), hệ thống thu được 503 lời chê trên 11 khía cạnh (tổng 552 lời chê nếu tính cả \texttt{may\_chung} và \texttt{hang\_nguoi\_dung}). Ba nhóm đứng đầu về số lượng phản ánh là Pin \& sạc (73 lượt), Màn hình (68 lượt) và Hiệu năng (65 lượt) như tổng hợp tại Bảng~\ref{tab:q5-defects}; có $9/11$ khía cạnh rơi vào mức ưu tiên P2 (Gợi ý), 2 khía cạnh ở mức P3 (Theo dõi) và không có khía cạnh nào kích hoạt mức khẩn cấp P1.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{|l|c|c|Y|}
+        \hline
+        \textbf{Nhóm khía cạnh} & \textbf{Số phản ánh} & \textbf{Mức ưu tiên} & \textbf{Ghi chú kiểm định xu hướng} \\
+        \hline
+        Pin \& sạc & 73 & P2 (Gợi ý) & Đạt ngưỡng $\ge 20$ lượt; xu hướng tăng giữa 2 nửa tháng chưa có ý nghĩa thống kê. \\
+        \hline
+        Màn hình & 68 & P2 (Gợi ý) & Đạt ngưỡng $\ge 20$ lượt; cần theo dõi thêm các phản ánh sọc/ám màn hình. \\
+        \hline
+        Hiệu năng & 65 & P2 (Gợi ý) & Đạt ngưỡng $\ge 20$ lượt; tập trung vào độ mượt và nhiệt độ máy. \\
+        \hline
+        6 khía cạnh khác ($\ge 20$ lượt) & 20--55 & P2 (Gợi ý) & Đều đạt ngưỡng cỡ mẫu nhưng chưa có phép kiểm xu hướng đạt ý nghĩa. \\
+        \hline
+        Mua bán; Bảo hành \& sửa chữa & 19; 10 & P3 (Theo dõi) & Dưới ngưỡng tối thiểu $20$ phản ánh của người đã dùng. \\
+        \hline
+    \end{tabularx}
+    \caption{Tổng hợp xếp hạng ưu tiên lỗi từ người đã sử dụng Galaxy S23 Ultra (Q5, số liệu sơ bộ)}
+    \label{tab:q5-defects}
+\end{table}
+
+Việc không xuất hiện cảnh báo P1 cũng như vị trí áp chót của Bảo hành \& sửa chữa (chỉ 10 lượt) xuất phát trực tiếp từ độ trễ giao hàng và chu kỳ xuất hiện lỗi kỹ thuật ngoài đời thực. Tại thị trường Việt Nam, khách đặt trước thường nhận máy thương mại sau ngày công bố toàn cầu từ 1 đến 2 tuần, khiến tỷ lệ người bình luận thực sự đang cầm máy trong cửa sổ $[0, 28)$ ngày chỉ chiếm khoảng $5\%\text{--}8\%$, với thời gian trải nghiệm thực tế vỏn vẹn 1--2 tuần. Khoảng thời gian này quá ngắn để phát sinh các lỗi xuống cấp linh kiện (như sọc màn hình OLED hay chai pin) vốn phải sau 6--12 tháng mới bộc lộ. Ngược lại, ba nhóm bị phàn nàn nhiều nhất (Pin \& sạc, Màn hình, Hiệu năng) phản ánh đúng các vấn đề đặc trưng của giai đoạn mới kích hoạt máy: hệ điều hành chạy ngầm lập chỉ mục và học thói quen sử dụng gây tụt pin/ấm máy trong vài ngày đầu, ứng dụng bên thứ ba chưa tương thích hoàn toàn với bản phần mềm xuất xưởng, hoặc cảm giác lóa/chạm nhầm ở mép màn hình cong. Do các phàn nàn này phân bố rải rác hoặc dịu xuống sau bản vá phần mềm đầu tiên thay vì tăng đột biến ở nửa cuối tháng, kiểm định xu hướng không đẩy lên mức P1. Điều này cho thấy cửa sổ 28 ngày phù hợp để đội kỹ thuật rà soát lỗi xung đột phần mềm phục vụ bản cập nhật OTA đầu tiên, còn bài toán giám sát độ bền phần cứng và bảo hành bắt buộc phải kéo dài khung theo dõi lên 90--180 ngày.
+
+\subsubsection{Q6 và Khai thác thêm (\texttt{explore-1.0}): Thiên lệch lượt thích, hành vi xem chéo và bẫy Minigame}
+Theo Quyết định số 9 và số 15 ngày 28/11/2026, câu hỏi Q6 (phát hiện seeding phối hợp) được chuyển sang giai đoạn phát triển tiếp theo, đồng thời nhóm vận hành phân hệ \texttt{explore-1.0} (\texttt{src/analysis/explore\_run.py}) trên toàn bộ kho \texttt{v4} để bóc tách cấu trúc hành vi người bình luận và kiểm định độ nhạy của các chỉ số cảm xúc:
+
+Trước hết, dữ liệu cho thấy sự tập trung phát ngôn rất lớn nhưng không làm méo chiều hướng cảm xúc nếu đếm không trọng số, trái ngược hẳn với rủi ro khi dùng lượt thích (\texttt{like\_count}). Trong 448.486 bình luận hợp lệ của 160.793 tác giả, nhóm $1\%$ tài khoản tích cực nhất đóng góp tới $21{,}1\%$ tổng bình luận. Dù vậy, trên Hình~\ref{fig:kham-pha-net-like}, khi chuyển sang quy tắc ``mỗi tác giả một phiếu'' hoặc loại bỏ các tài khoản mới lập dưới 30 ngày ($2{,}8\%$), điểm Net trung vị toàn kho gần như giữ nguyên (chỉ xê dịch $1{,}0$ và $0{,}4$ điểm) --- chứng tỏ nhóm bình luận nhiều chủ yếu tham gia tranh luận qua lại ở chuỗi phản hồi với cả khen lẫn chê đối xứng, chứ không phải chiến dịch bơm khen một chiều. Ngược lại, khi nhân trọng số theo \texttt{1 + like}, điểm Net trung vị lệch hẳn $+8{,}2$ điểm và làm $11/100$ dòng máy đổi dấu từ âm sang dương. Nguyên nhân nằm ở cơ chế xếp hạng bình luận nổi bật của YouTube kết hợp tâm lý xác nhận đám đông: các bình luận khen ngắn gọn, hài hước đăng sớm ngay khi video vừa lên sóng dễ lọt nhóm đầu và tích lũy hàng trăm lượt thích, trong khi các bình luận mô tả lỗi cá nhân đăng muộn chìm sâu bên dưới. Phát hiện này cung cấp căn cứ thực nghiệm vững chắc cho quyết định không nhân trọng số \texttt{like\_count} trong công thức chuẩn của Q1--Q5.
+
+Bên cạnh đó, bản đồ tương đồng khán giả theo chỉ số Jaccard (Hình~\ref{fig:kham-pha-khan-gia}) cho thấy các dòng máy có người bình luận trùng nhau tự động gom thành từng cụm khép kín theo đúng niên khóa ra mắt, với độ trùng Jaccard trung vị của các cặp đối thủ khai báo trong \texttt{config/pipeline.yaml} cao gấp khoảng 4 lần cặp ngẫu nhiên ($0{,}050$ so với $0{,}012$). Quy luật này xác nhận người mua điện thoại tại Việt Nam chủ động đi xem chéo video đánh giá giữa các đối thủ cùng phân khúc trước khi mua, giải thích vì sao tới $74{,}0\%$ bình luận gọi tên máy lại nhắc sang một dòng máy khác với tiêu đề video.
+
+Cuối cùng, phân tích \texttt{explore-1.0} làm rõ hai bài học thiết kế cho Q6 và phạm vi sản phẩm. Về nhận diện seeding, các chương trình minigame tặng quà của kênh review (chiếm $16{,}6\%$ mẫu kiểm chứng và $79{,}3\%$ số bình luận chứa URL) tạo ra dấu vân tay hành vi trùng khít với bot phối hợp: hàng trăm tài khoản cùng đăng mẫu câu khen kèm số may mắn trong vài giờ đầu mở video; nếu chưa tách riêng cờ \texttt{is\_minigame} trước khi chạy luật phát hiện đột biến, hệ thống sẽ báo động giả hàng loạt video tặng quà hợp lệ. Về phạm vi dữ liệu, việc chỉ có $25/137$ dòng máy đạt ngưỡng kiểm định ở $\ge 6/11$ khía cạnh (đều thuộc nhóm flagship Apple và Samsung, trong đó S23 Ultra đạt $14.475$ lượt khen/chê trên $522$ video, $N_{\text{eff}} = 82{,}9$, đủ $9/11$ khía cạnh) cho thấy YouTube Việt Nam là nguồn tín hiệu rất giàu cho phân khúc cao cấp, nhưng cần kết hợp thêm dữ liệu đánh giá từ sàn thương mại điện tử nếu muốn phủ sâu phân khúc tầm trung và phổ thông.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{kham_pha_khan_gia_chung.png}
+        \caption{Bản đồ khán giả chung giữa 25 máy nhiều người viết nhất}
+        \label{fig:kham-pha-khan-gia}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{kham_pha_net_theo_luot_thich.png}
+        \caption{So sánh Net bình thường và Net theo lượt thích}
+        \label{fig:kham-pha-net-like}
+    \end{subfigure}
+    \caption{Kết quả phân tích khám phá bổ trợ (\texttt{explore-1.0}) trên kho bình luận \texttt{v4}}
+    \label{fig:explore-figures}
+\end{figure}
+
+\subsection{Giao diện Dashboard trực quan hóa}
+\label{subsec:dashboard}
+
+Tầng hiển thị trong \texttt{src/serving/} tách riêng dịch vụ API chỉ đọc viết bằng FastAPI (\texttt{app.py}, \texttt{store.py}, \texttt{metrics.py}, \texttt{questions.py} tại \texttt{src/serving/api/}, phiên bản \texttt{1.1.0}) và giao diện web tĩnh viết bằng HTML/CSS/JavaScript thuần tại \texttt{src/serving/dashboard/} (\texttt{index.html}, \texttt{app.js}, \texttt{explore.js}, \texttt{styles.css}). Giao diện không gọi thư viện hay phông chữ từ CDN ngoài, hỗ trợ đổi chế độ sáng/tối và dùng bảng màu phù hợp với người khiếm khuyết thị giác màu.
+
+Dịch vụ API đọc trực tiếp từ MongoDB (mặc định \texttt{smartphone\_analytics}, đổi được qua biến môi trường \texttt{MONGO\_DB = smartphone\_analytics\_phobert}), trả kèm tiêu đề \texttt{Cache-Control: no-store} và sinh tài liệu OpenAPI tại \texttt{/api/docs}. Các endpoint gồm \texttt{/api/meta}, \texttt{/api/questions} (trạng thái khả thi và số đếm Q1--Q6), \texttt{/api/launch} (Q1, Q2, Q5), \texttt{/api/compare} (Q3a, Q4), \texttt{/api/explore} (dữ liệu \texttt{explore-1.0}), \texttt{/api/system}, \texttt{/api/overview} và \texttt{/api/health}.
+
+Giao diện web gồm 6 tab chức năng (ảnh chụp ngày 28/11/2026 trên cơ sở dữ liệu PhoBERT, trình bày ở các trang riêng tại Hình~\ref{fig:dashboard-questions} đến Hình~\ref{fig:dashboard-explore}):
+\begin{enumerate}
+    \item Tab Trả lời câu hỏi (\texttt{/api/questions}): tóm tắt mức độ khả thi của Q1--Q6 ứng với bộ dữ liệu đang chọn, nêu rõ lý do cắt Q3b và Q6 trong bản nộp 28/11.
+    \item Tab Theo dõi ra mắt (\texttt{/api/launch}): vẽ biểu đồ Net Sentiment 4 tuần (Q1), biểu đồ thanh hai chiều khen/chê 11 khía cạnh (Q2) và bảng xếp hạng ưu tiên lỗi P1/P2/P3 (Q5).
+    \item Tab So sánh mẫu máy (\texttt{/api/compare}): hiển thị ma trận tỷ lệ khen 11 khía cạnh $\times$ 4 máy (Q3a) cùng biểu đồ dốc $P \to X$ (Q4).
+    \item Tab Sức khỏe hệ thống (\texttt{/api/system}): thống kê số bản ghi ở 9 collections, phân rã spam theo 4 nhóm lý do, nguồn nhãn và độ trễ API thực đo ($p_{50}, p_{95}$); luồng Kafka/Spark ghi trạng thái ``chưa triển khai''.
+    \item Tab Tổng quan dữ liệu (\texttt{/api/overview}): thống kê lượng bình luận, video theo hãng, dòng máy và phân bố theo giờ Việt Nam.
+    \item Tab Khai thác thêm (\texttt{/api/explore}): trình bày kết quả \texttt{explore-1.0} về khán giả chung, độ đủ dữ liệu và kiểm tra độ nhạy Net Sentiment.
+\end{enumerate}
+
+Mọi phép tính tỷ lệ ở tầng API đều đi qua \texttt{src/serving/api/metrics.py} (cộng dồn trước khi chia, làm mờ các ô dưới 30 lượt với nhãn ``ít dữ liệu''). Khi bước kiểm chứng sai số mô hình theo từng máy $\times$ khía cạnh chưa hoàn tất, giao diện tự động hiển thị dải cảnh báo màu vàng ``SỐ LIỆU MINH HỌA''.
+
+\clearpage
+\begin{figure}[p]
+    \centering
+    \setlength{\fboxsep}{2pt}
+    \fcolorbox{gray!40}{white}{\includegraphics[width=0.92\textwidth, height=0.82\textheight, keepaspectratio]{dashboard_tra_loi_cau_hoi.png}}
+    \caption{Giao diện Dashboard --- Tab Trả lời câu hỏi (\texttt{/api/questions}) trên dữ liệu PhoBERT}
+    \label{fig:dashboard-questions}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \setlength{\fboxsep}{2pt}
+    \fcolorbox{gray!40}{white}{\includegraphics[width=0.92\textwidth, height=0.82\textheight, keepaspectratio]{dashboard_theo_doi_ra_mat.png}}
+    \caption{Giao diện Dashboard --- Tab Theo dõi ra mắt (Q1, Q2, Q5) trên dữ liệu PhoBERT}
+    \label{fig:dashboard-launch}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \setlength{\fboxsep}{2pt}
+    \fcolorbox{gray!40}{white}{\includegraphics[width=0.92\textwidth, height=0.82\textheight, keepaspectratio]{dashboard_so_sanh_mau_may.png}}
+    \caption{Giao diện Dashboard --- Tab So sánh mẫu máy (Q3a, Q4)}
+    \label{fig:dashboard-compare}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \setlength{\fboxsep}{2pt}
+    \fcolorbox{gray!40}{white}{\includegraphics[width=0.92\textwidth, height=0.82\textheight, keepaspectratio]{dashboard_suc_khoe_he_thong.png}}
+    \caption{Giao diện Dashboard --- Tab Sức khỏe hệ thống (9 collections và độ trễ API)}
+    \label{fig:dashboard-system}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \setlength{\fboxsep}{2pt}
+    \fcolorbox{gray!40}{white}{\includegraphics[width=0.92\textwidth, height=0.82\textheight, keepaspectratio]{dashboard_tong_quan_du_lieu.png}}
+    \caption{Giao diện Dashboard --- Tab Tổng quan dữ liệu (\texttt{/api/overview})}
+    \label{fig:dashboard-overview}
+\end{figure}
+
+\begin{figure}[p]
+    \centering
+    \setlength{\fboxsep}{2pt}
+    \fcolorbox{gray!40}{white}{\includegraphics[width=0.92\textwidth, height=0.82\textheight, keepaspectratio]{dashboard_khai_thac_them.png}}
+    \caption{Giao diện Dashboard --- Tab Khai thác thêm (\texttt{explore-1.0})}
+    \label{fig:dashboard-explore}
+\end{figure}
