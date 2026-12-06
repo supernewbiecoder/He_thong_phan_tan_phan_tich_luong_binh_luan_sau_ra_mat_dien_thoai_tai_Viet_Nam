@@ -1,17 +1,17 @@
 # Tài liệu Thiết kế Cơ sở Dữ liệu (Database Design Document)
 
-> Mục đích: Thiết kế các collection MongoDB, quan hệ giữa chúng, index và chiến lược ghi chống trùng; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Thiết kế các collection MongoDB, quan hệ giữa chúng, index và chiến lược ghi chống trùng; cập nhật lần cuối: 2026-11-28.
 
 **Dự án:** Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam. **Người thực hiện:** Việt (Công việc 3: Thiết kế DB). **Hệ quản trị CSDL:** MongoDB.
 
-**Cập nhật 06/12:** thêm collection thứ 9 `explore_results` (mục 4.9). Collection này giữ kết quả khai thác thêm (`kham_pha.json`, [đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md)) cho tab "Khai thác thêm" của dashboard. Nó chỉ chứa số tổng hợp.
+**Cập nhật 28/11:** thêm collection thứ 9 `explore_results` (mục 4.9). Collection này giữ kết quả khai thác thêm (`kham_pha.json`, [đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md)) cho tab "Khai thác thêm" của dashboard. Nó chỉ chứa số tổng hợp.
 
-**Cập nhật 30/11:** sửa các đoạn còn theo bản 28/10 cho khớp [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) và [muc-tieu.md](../0-chung/muc-tieu.md): 8 collection; `aspect_mentions` theo cả bình luận (phương án A); `gold_labels` là nhãn của mẫu người gán; kiểm định do Công việc 12 tính (bootstrap theo video, Holm), không dùng Mann-Kendall hay Z-test Bonferroni; `launch_date` là ngày công bố đầu tiên. Ví dụ dùng `s23u` chỉ để minh họa định dạng: phạm vi máy chờ [quyết định 5 của kế hoạch](../0-chung/ke-hoach.md#3-quyết-định).
+**Cập nhật 22/11:** sửa các đoạn còn theo bản 28/10 cho khớp [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) và [muc-tieu.md](../0-chung/muc-tieu.md): 8 collection; `aspect_mentions` theo cả bình luận (phương án A); `gold_labels` là nhãn của mẫu người gán; kiểm định do Công việc 12 tính (bootstrap theo video, Holm), không dùng Mann-Kendall hay Z-test Bonferroni; `launch_date` là ngày công bố đầu tiên. Ví dụ dùng `s23u` chỉ để minh họa định dạng: phạm vi máy chờ [quyết định 5 của kế hoạch](../0-chung/ke-hoach.md#3-quyết-định).
 
-**Cập nhật 26/11 (Nguyễn Lê Quân, theo contract `aspect-mention` v3):** bản gốc ngày 28/10 của Việt viết theo 9 khía cạnh cũ và schema v1. Bản này đổi:
+**Cập nhật 20/11 (Nguyễn Lê Quân, theo contract `aspect-mention` v3):** bản gốc ngày 28/10 của Việt viết theo 9 khía cạnh cũ và schema v1. Bản này đổi:
 - mã khía cạnh, thái độ theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) (trong code: `src/labeling/final_labels.py`); `defect_type` luôn `null`;
 - 8 collection: thêm `analysis_results` (kết quả Q1–Q5 của Công việc 12, dashboard đọc);
-- dữ liệu vào DB bằng `src/storage/load_db.py` (bước `nap_db` của `python -m src.run`), không còn `seed_db.py` (dữ liệu giả, gỡ 26/11);
+- dữ liệu vào DB bằng `src/storage/load_db.py` (bước `nap_db` của `python -m src.run`), không còn `seed_db.py` (dữ liệu giả, gỡ 20/11);
 - `aggregates` có thêm `n_cmp` (số mention `so_sanh`); các trường `owner_defect_count`, `compare_*_count` không còn (Q3b, Q5 đếm từ `aspect_mentions`).
 
 Trường và kiểu chính xác lấy theo [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) và `contracts/aspect-mention.schema.json`; khi file này lệch thì theo hai nguồn đó. Các phần về Kafka, Spark dưới đây là thiết kế cho giai đoạn streaming (để sau).
@@ -226,7 +226,7 @@ erDiagram
 
 ### 3.2. Bảng Ma trận Quan hệ Liên Thực thể (Entity Relationship & Cardinality Matrix)
 
-Bảng dưới đây chuẩn hóa các liên kết tham chiếu (Logical Foreign Keys) và bản số giữa các collection trong MongoDB (`analysis_results` thêm 26/11, không có khóa ngoại: mỗi document là kết quả Q1–Q5 của một máy X và một phiên bản nhãn):
+Bảng dưới đây chuẩn hóa các liên kết tham chiếu (Logical Foreign Keys) và bản số giữa các collection trong MongoDB (`analysis_results` thêm 20/11, không có khóa ngoại: mỗi document là kết quả Q1–Q5 của một máy X và một phiên bản nhãn):
 
 | Collection Nguồn (Parent) | Collection Đích (Child) | Khóa Liên kết (Join Key) | Bản số (Cardinality) | Ý nghĩa Nghiệp vụ & Ràng buộc Toàn vẹn |
 |:---|:---|:---|:---:|:---|
@@ -401,7 +401,7 @@ Ví dụ theo `contracts/aspect-mention.schema.json` (schema_version = 3):
   "n_cmp": 12,
   "n_total": 557,
   "n_opinionated": 460,
-  "updated_at": "2026-11-26T00:00:00Z"
+  "updated_at": "2026-11-20T00:00:00Z"
 }
 ```
 
@@ -461,7 +461,7 @@ Lưu nhãn người của mẫu người gán (tập test khoảng 1.000 bình l
   "model_mention": "goi_ten_may",
   "compare_with": "s22u",
   "compare_winner": "target",
-  "guideline_version": "huong-dan-gan-nhan-chinh-thuc 2026-11-26",
+  "guideline_version": "huong-dan-gan-nhan-chinh-thuc 2026-11-20",
   "labeled_at": "2026-10-28T00:00:00Z"
 }
 ```
@@ -470,14 +470,14 @@ Lưu nhãn người của mẫu người gán (tập test khoảng 1.000 bình l
 
 ---
 
-### 4.8. Collection `analysis_results` (kết quả Q1–Q5, thêm 26/11)
+### 4.8. Collection `analysis_results` (kết quả Q1–Q5, thêm 20/11)
 Mỗi document là toàn bộ `business_questions.json` của Công việc 12 cho một máy X và một phiên bản nhãn. Khóa `analysis_id = "<target_model>|<model_version>"`; `load_db.py` ghi kèm `loaded_at` và SHA-256 của file nguồn. Dashboard chỉ gắn khoảng tin cậy, kiểm định vào số liệu khi số đếm trong document khớp số đếm trong `aggregates`.
 
 * **Index:** `{"analysis_id": 1}` (Unique).
 
 ---
 
-### 4.9. Collection `explore_results` (kết quả khai thác thêm, thêm 06/12)
+### 4.9. Collection `explore_results` (kết quả khai thác thêm, thêm 28/11)
 Mỗi document là toàn bộ `kham_pha.json` của một lần chạy bước `kham_pha` của chuỗi, hay của `python -m src.analysis.explore_run` ([đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md) mục 4). Khóa là `explore_id = "<explore_version>|<model_version>"`. Nạp lại cùng phiên bản thì ghi đè. Đổi phiên bản phép đo hay phiên bản nhãn thì có thêm document mới.
 
 `load_db.py` ghi kèm `explore_version`, `model_version`, `pipeline_version`, `loaded_at` và SHA-256 của file nguồn (`source_sha256`). Nội dung file nằm nguyên trong trường `result`.

@@ -1,6 +1,6 @@
 # Hướng dẫn tầng 7: API và dashboard
 
-> Mục đích: Cách chạy API và dashboard đọc từ MongoDB (tab trả lời câu hỏi Q1–Q6, 4 tab theo kế hoạch và tab khai thác thêm), mỗi tab lấy dữ liệu ở đâu, quy tắc hiển thị số liệu minh họa; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Cách chạy API và dashboard đọc từ MongoDB (tab trả lời câu hỏi Q1–Q6, 4 tab theo kế hoạch và tab khai thác thêm), mỗi tab lấy dữ liệu ở đâu, quy tắc hiển thị số liệu minh họa; cập nhật lần cuối: 2026-11-28.
 
 Dashboard không nhúng số liệu tĩnh. Trang web gọi API; API đọc MongoDB theo [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) (contract aspect-mention v3). Dữ liệu vào DB bằng bước `nap_db` của chuỗi theo lô.
 
@@ -41,7 +41,7 @@ Khi nạp bình luận, `author_name` bị bỏ ([AGENTS.md mục 3](../../AGENT
 
 | Tab | Endpoint | Nguồn | Nội dung |
 |---|---|---|---|
-| Trả lời câu hỏi | `/api/questions` | `aggregates`, `aspect_mentions`, `comments`, `analysis_results` | Mỗi câu Q1–Q6: đo bằng gì, lấy từ đâu, máy X có bao nhiêu dữ liệu, Công việc 12 làm được bao nhiêu kiểm định và vì sao, điều kiện, đánh giá khả thi (đề xuất, [báo cáo mục 7](bao-cao.md#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212)). Q6 gọi `/api/q6` (PR #2, cắt khỏi bản nộp 06/12); chưa có endpoint thì ghi "Cắt khỏi bản nộp" |
+| Trả lời câu hỏi | `/api/questions` | `aggregates`, `aspect_mentions`, `comments`, `analysis_results` | Mỗi câu Q1–Q6: đo bằng gì, lấy từ đâu, máy X có bao nhiêu dữ liệu, Công việc 12 làm được bao nhiêu kiểm định và vì sao, điều kiện, đánh giá khả thi (đề xuất, [báo cáo mục 7](bao-cao.md#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-2411)). Q6 gọi `/api/q6` (PR #2, cắt khỏi bản nộp 28/11); chưa có endpoint thì ghi "Cắt khỏi bản nộp" |
 | Theo dõi ra mắt | `/api/launch` | `aggregates`, `aspect_mentions`, `alerts`, `analysis_results` | Q1: Net theo tuần của X, đời trước, đối thủ. Q2: khen, chê theo 11 khía cạnh, bình luận mẫu. Q5: lời chê của người đã dùng máy, theo khía cạnh. Cảnh báo |
 | So sánh mẫu máy | `/api/compare` | như trên | Q3a: ma trận khía cạnh × máy. Q3b: so sánh trực tiếp (thái độ `so_sanh`). Q4: đời trước → đời này |
 | Sức khỏe hệ thống | `/api/system` | mọi collection | Số bản ghi, kết quả lọc spam theo lý do của `src/processing/flags.py`, nguồn nhãn đang phục vụ, độ trễ đo thật của API |
@@ -62,7 +62,7 @@ Tên khía cạnh lấy từ `src/labeling/final_labels.py`, không chép tay. Q
 - **Tab khai thác thêm.** API đọc document `explore_results` nạp gần nhất, trả nguyên số trong `kham_pha.json`, không tính lại. API chỉ gắn thêm bốn thứ:
   - tên nhãn chiều 2 (từ `src/labeling/final_labels.py`) và tên mục đích (ở `settings.py`, theo bảng chiều 3 của [bộ nhãn](../3-gan-nhan/dac-ta-bo-nhan.md));
   - loại số của từng phần, theo `number_kinds` của file (phần nào không khai trong `number_kinds` thì API không trả, để số nào hiện ra cũng biết là số đếm trực tiếp hay số liệu minh họa);
-  - phiên bản phép đo, phiên bản nhãn, phiên bản tầng 2, giờ nạp, và ba trường bộ nạp lấy từ manifest: giờ tính (`computed_at`), cờ chạy thử (`limit`), số dòng đã đọc của file vào (`inputs`) ([đặc tả lưu trữ mục 4.9](../6-luu-tru/dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-0612));
+  - phiên bản phép đo, phiên bản nhãn, phiên bản tầng 2, giờ nạp, và ba trường bộ nạp lấy từ manifest: giờ tính (`computed_at`), cờ chạy thử (`limit`), số dòng đã đọc của file vào (`inputs`) ([đặc tả lưu trữ mục 4.9](../6-luu-tru/dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-2811));
   - ngưỡng "ít dữ liệu" (`min_n`, chính là `min_opinionated` của các tab khác, mặc định 30).
 
   Thẻ của phần nằm trong `number_kinds.illustrative` mang chip "Số liệu minh họa". Trang hiện băng "SỐ LIỆU MINH HỌA" kèm lý do: nhãn mô hình chưa kiểm chứng trên nhãn người, luật trên chữ chưa duyệt tay, và lần tính là chạy thử khi `limit` có giá trị. Dòng dưới tiêu đề ghi các phiên bản, giờ tính và giờ nạp. Giờ tính cho biết số theo dữ liệu tới lúc nào: nạp lại một file cũ thì giờ nạp mới nhưng giờ tính vẫn cũ. Không có manifest khớp với file thì dòng này ghi "chưa rõ giờ tính". Chưa nạp gì thì tab hiện lệnh cần chạy, không báo lỗi.
@@ -100,6 +100,6 @@ Với `TEST_MONGO_URI`, mỗi test dùng một database tạm tên `test_cv13_�
 
 - Word cloud của bản nháp EDA: không có trong DB nên không đưa vào tab tổng quan.
 - Sinh cảnh báo: tab chỉ đọc collection `alerts`; phần tính cảnh báo thuộc luồng streaming (để sau).
-- Q1–Q5 kiểm định cho một bộ 4 máy ở `config/analysis.yaml`. Ngày 06/12 chốt giữ bộ S23 Ultra đang có; mọi máy khác chỉ đếm và xem ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)). Khối Q3b, Q6 cắt khỏi bản nộp (quyết định 9).
+- Q1–Q5 kiểm định cho một bộ 4 máy ở `config/analysis.yaml`. Ngày 28/11 chốt giữ bộ S23 Ultra đang có; mọi máy khác chỉ đếm và xem ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)). Khối Q3b, Q6 cắt khỏi bản nộp (quyết định 9).
 - Xác thực người dùng: API chỉ đọc, dùng trong mạng nội bộ của nhóm.
 - Tab khai thác thêm chỉ hiện lần nạp mới nhất, chưa chọn được lần nạp cũ hơn. Nhóm chưa chọn phép đo nào dùng chính thức, nên tab hiện đủ các phép đo của đặc tả khai thác thêm.

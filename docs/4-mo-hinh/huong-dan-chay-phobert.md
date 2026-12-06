@@ -1,10 +1,10 @@
 # Hướng dẫn chạy cả chuỗi bằng PhoBERT bản chốt
 
-> Mục đích: Cách cài thư viện, lấy mô hình PhoBERT bản chốt, chạy cả chuỗi theo lô bằng mô hình này (từ crawler tới MongoDB), xem trên dashboard và quay lại luật mốc, kèm lỗi hay gặp; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Cách cài thư viện, lấy mô hình PhoBERT bản chốt, chạy cả chuỗi theo lô bằng mô hình này (từ crawler tới MongoDB), xem trên dashboard và quay lại luật mốc, kèm lỗi hay gặp; cập nhật lần cuối: 2026-11-28.
 
 ## Bối cảnh
 
-Chuỗi theo lô (`python -m src.run`) mặc định gán khía cạnh và khen chê bằng luật từ khóa `rule-v1.1`. Từ 05/12, chuỗi chạy được bằng mô hình PhoBERT đa đầu ra của nhánh `xhquan/absa-bert` (`absa-phobert-v1.0`). PhoBERT là mô hình BERT tiếng Việt: nó đọc cả bình luận (kèm bình luận cha nếu là trả lời) rồi cho ra 56 xác suất, ứng với 14 nhãn chiều 2 nhân 4 thái độ.
+Chuỗi theo lô (`python -m src.run`) mặc định gán khía cạnh và khen chê bằng luật từ khóa `rule-v1.1`. Từ 27/11, chuỗi chạy được bằng mô hình PhoBERT đa đầu ra của nhánh `xhquan/absa-bert` (`absa-phobert-v1.0`). PhoBERT là mô hình BERT tiếng Việt: nó đọc cả bình luận (kèm bình luận cha nếu là trả lời) rồi cho ra 56 xác suất, ứng với 14 nhãn chiều 2 nhân 4 thái độ.
 
 Mô hình **chưa được chốt làm mặc định**. Muốn chốt phải chấm trên tập test người gán bằng script có trong repo, rồi chọn theo [đặc tả mô hình](dac-ta.md) mục 6. Vì vậy mọi số ra từ lần chạy bằng PhoBERT (số mention, aggregates, Q1–Q5) đều là **số liệu minh họa**.
 
@@ -14,7 +14,7 @@ File này chỉ nói cách chạy. Luật của từng bước nằm ở [đặc
 
 - **Python 3.11** và môi trường ảo `.venv` theo [cài đặt](../0-chung/cai-dat.md).
 - **Ổ đĩa trống khoảng 8 GB:** PyTorch bản GPU chiếm khoảng 4,5 GB, mô hình 0,55 GB, kết quả của chuỗi khoảng 1,5 GB, DB riêng cho PhoBERT dưới 1 GB.
-- **GPU NVIDIA**: không bắt buộc nhưng nên có. Đo ngày 05/12 trên GTX 1660 Ti 6 GB, PhoBERT chạy khoảng 170 bình luận/giây, bước suy luận mất 46 phút cho cả kho (khoảng 460 nghìn bình luận vào mô hình). Trên CPU 6 nhân chỉ khoảng 14 câu/giây (đo trên câu tự soạn), nên cả kho mất cỡ 9–10 giờ.
+- **GPU NVIDIA**: không bắt buộc nhưng nên có. Đo ngày 27/11 trên GTX 1660 Ti 6 GB, PhoBERT chạy khoảng 170 bình luận/giây, bước suy luận mất 46 phút cho cả kho (khoảng 460 nghìn bình luận vào mô hình). Trên CPU 6 nhân chỉ khoảng 14 câu/giây (đo trên câu tự soạn), nên cả kho mất cỡ 9–10 giờ.
 - **Dữ liệu thô** `src/ingest/data/raw/comments.jsonl`, hoặc file tầng 2 `data/processed/comments.jsonl` đã có.
 - **MongoDB** đang chạy, nếu muốn xem dashboard.
 - **Muốn chạy cả crawler** (bước 1, không bắt buộc): file `src/ingest/.env` có `YOUTUBE_API_KEY`, `AUTHOR_SALT` (xin trưởng nhóm) và `CRAWLER_WORKER`; file `src/ingest/data/state.db` chép từ máy đang cào, để crawler biết video nào đã cào và không cào lại từ đầu; thư viện của crawler cài vào cùng `.venv`: `pip install -r src/ingest/requirements.txt`. Chi tiết ở [hướng dẫn thu thập](../1-thu-thap/huong-dan.md) mục 1.
@@ -31,7 +31,7 @@ pip install "transformers>=5" pyvi
 python -c "import torch, transformers; print(torch.__version__, torch.cuda.is_available(), transformers.__version__)"
 ```
 
-Dòng cuối phải in `True` nếu muốn chạy trên GPU. Lần chạy ngày 05/12 dùng `torch 2.14.1+cu126` và `transformers 5.26.0`. Phải có `transformers` từ bản 5, vì tokenizer của mô hình được lưu theo định dạng của bản 5.
+Dòng cuối phải in `True` nếu muốn chạy trên GPU. Lần chạy ngày 27/11 dùng `torch 2.14.1+cu126` và `transformers 5.26.0`. Phải có `transformers` từ bản 5, vì tokenizer của mô hình được lưu theo định dạng của bản 5.
 
 ## 3. Lấy mô hình
 
@@ -66,19 +66,19 @@ So mã SHA-256 của trọng số với trường `weights_sha256` trong `metada
 python -m src.run --absa-dir artifacts/absa/full_train/phobert
 ```
 
-Lệnh chạy bốn bước nối nhau và in tiến độ ra màn hình (bước thứ tư, khai thác thêm, có từ 06/12). Chạy **trọn vòng**, từ cào bình luận mới tới nạp MongoDB, thì thêm bước đầu và bước cuối:
+Lệnh chạy bốn bước nối nhau và in tiến độ ra màn hình (bước thứ tư, khai thác thêm, có từ 28/11). Chạy **trọn vòng**, từ cào bình luận mới tới nạp MongoDB, thì thêm bước đầu và bước cuối:
 
 ```powershell
 python -m src.run --tu thu_thap --den nap_db --absa-dir artifacts/absa/full_train/phobert
 ```
 
-| Bước | Làm gì | Ghi ra | Thời gian (05/12, GTX 1660 Ti) |
+| Bước | Làm gì | Ghi ra | Thời gian (27/11, GTX 1660 Ti) |
 |---|---|---|---|
 | `thu_thap` (chỉ khi có `--tu thu_thap`) | Crawler một lượt: `discover` tìm video mới theo kênh, rồi `crawl` cào bình luận. Gọi YouTube API, tốn hạn mức | ghi nối vào `src/ingest/data/raw/comments.jsonl` | chưa chạy |
 | `tien_xu_ly` | Làm sạch, tách mệnh đề, gắn cờ spam và tiếng Việt | `data/processed/comments.jsonl` | 3 phút |
 | `suy_luan` | PhoBERT đọc từng bình luận không spam, là tiếng Việt; ghi mỗi (máy, nhãn, thái độ) một dòng kèm mệnh đề bằng chứng | `data/aspect_mentions.jsonl`, `.comments.jsonl`, `.manifest.json` | 46 phút |
 | `phan_tich` | Đếm aggregates và trả lời Q1–Q5 cho bộ 4 máy ở `config/analysis.yaml` | `data/aggregates/current/` | 5 phút |
-| `kham_pha` (từ 06/12) | Các phép đo khai thác thêm trên file tầng 2 và file nhận xét vừa ghi ([đặc tả](../5-phan-tich/dac-ta-kham-pha.md)) | `data/kham_pha/` | 85 giây (đo ngày 06/12 khi chạy riêng, không dùng GPU) |
+| `kham_pha` (từ 28/11) | Các phép đo khai thác thêm trên file tầng 2 và file nhận xét vừa ghi ([đặc tả](../5-phan-tich/dac-ta-kham-pha.md)) | `data/kham_pha/` | 85 giây (đo ngày 28/11 khi chạy riêng, không dùng GPU) |
 
 Một vài điều nên biết:
 - Mention ghi `label_source = "model"`, `model_version = "absa-phobert-v1.0"` và `confidence` là xác suất của mô hình. Manifest của file mention cũng ghi phiên bản này. Bước phân tích đọc manifest để chỉ đếm đúng phiên bản đó.
@@ -86,13 +86,13 @@ Một vài điều nên biết:
 - Mỗi lần chạy, các bước từ tiền xử lý trở đi **ghi đè** kết quả lần trước. Muốn giữ bản của luật mốc để so, hãy chép ba file `data/aspect_mentions*` (và thư mục `data/kham_pha/`) sang chỗ khác trước khi chạy.
 - File tầng 2 đã có và không đổi thì bỏ bước đầu: `python -m src.run --tu suy_luan --absa-dir artifacts/absa/full_train/phobert`.
 - Chạy thử trên 2.000 bình luận để kiểm máy trước: `python -m src.models.run --absa-dir artifacts/absa/full_train/phobert --limit 2000 --output data/thu/aspect_mentions.jsonl`.
-- Bộ 4 máy ở `config/analysis.yaml` (Galaxy S23 Ultra, S22 Ultra, iPhone 14 Pro Max, Xiaomi 13 Ultra) là bộ trình bày sâu chốt ngày 06/12 ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)): bước `phan_tich` kiểm định Q1–Q5 cho bộ này. Muốn có số đếm của **mọi máy** cho dashboard thì chạy thêm lệnh dưới. Thư mục ra để riêng, khỏi đè số đếm của luật mốc ở `data/aggregates/all_models/`:
+- Bộ 4 máy ở `config/analysis.yaml` (Galaxy S23 Ultra, S22 Ultra, iPhone 14 Pro Max, Xiaomi 13 Ultra) là bộ trình bày sâu chốt ngày 28/11 ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)): bước `phan_tich` kiểm định Q1–Q5 cho bộ này. Muốn có số đếm của **mọi máy** cho dashboard thì chạy thêm lệnh dưới. Thư mục ra để riêng, khỏi đè số đếm của luật mốc ở `data/aggregates/all_models/`:
 
 ```powershell
 python -m src.analysis.build_aggregates --all-models --model-version absa-phobert-v1.0 --output data/aggregates/all_models_phobert
 ```
 
-Lệnh này mất khoảng 12 phút (đo ngày 05/12).
+Lệnh này mất khoảng 12 phút (đo ngày 27/11).
 
 ## 5. Nạp MongoDB và xem dashboard
 
@@ -117,9 +117,9 @@ python -m src.storage.load_db --mentions data/aspect_mentions.jsonl --replace-ot
 
 Trên dashboard, ô chọn phiên bản nhãn ở đầu trang cho đổi giữa các phiên bản có trong DB. Gắn `#version=absa-phobert-v1.0` vào cuối địa chỉ để mở thẳng phiên bản của PhoBERT. Ý nghĩa từng tab: [hướng dẫn tầng 7](../7-hien-thi/huong-dan.md) mục 2.
 
-### Dashboard sau lần chạy thử ngày 05/12
+### Dashboard sau lần chạy thử ngày 27/11
 
-Các ảnh dưới đây chụp dashboard sau lần chạy cả chuỗi bằng PhoBERT ngày 05/12. Lần chạy dùng cách 1 (DB riêng). Máy X là Samsung Galaxy S23 Ultra, một máy trong bộ 4 máy cũ ở `config/analysis.yaml`.
+Các ảnh dưới đây chụp dashboard sau lần chạy cả chuỗi bằng PhoBERT ngày 27/11. Lần chạy dùng cách 1 (DB riêng). Máy X là Samsung Galaxy S23 Ultra, một máy trong bộ 4 máy cũ ở `config/analysis.yaml`.
 
 Mọi con số trong ảnh là **số liệu minh họa**, vì PhoBERT chưa được chốt ([đánh giá PhoBERT](bao-cao-danh-gia-phobert.md)). Chính dashboard cũng hiện băng vàng "Số liệu minh họa — chưa dùng được để kết luận về sản phẩm". Ảnh chỉ có số đếm, vì các phần bình luận mẫu đang thu gọn.
 
@@ -162,7 +162,7 @@ python -m src.run
 
 | Lỗi | Nguyên nhân và cách sửa |
 |---|---|
-| `CUDA error: CUDA-capable device(s) is/are busy or unavailable` dù `torch.cuda.is_available()` là `True` | Driver NVIDIA cũ hơn bản CUDA của PyTorch (gặp ngày 05/12: driver 528, hỗ trợ CUDA 12.0, chạy PyTorch bản CUDA 12.6). Đặt `$env:CUDA_MODULE_LOADING = "LAZY"` trước khi chạy, hoặc cập nhật driver. Khi chạy `pytest`, lỗi này làm hỏng `test_bert_absa_da_dau_ra_offline`; cách sửa như trên |
+| `CUDA error: CUDA-capable device(s) is/are busy or unavailable` dù `torch.cuda.is_available()` là `True` | Driver NVIDIA cũ hơn bản CUDA của PyTorch (gặp ngày 27/11: driver 528, hỗ trợ CUDA 12.0, chạy PyTorch bản CUDA 12.6). Đặt `$env:CUDA_MODULE_LOADING = "LAZY"` trước khi chạy, hoặc cập nhật driver. Khi chạy `pytest`, lỗi này làm hỏng `test_bert_absa_da_dau_ra_offline`; cách sửa như trên |
 | `ModuleNotFoundError: No module named 'torch'` (hay `transformers`, `pyvi`) | Chưa cài thư viện ở mục 2, hoặc chưa kích hoạt `.venv` |
 | `Thiếu …\src\ingest\.env` khi chạy `--tu thu_thap` | Máy chưa có khóa API: tạo `.env` theo mục 1. Lệnh dừng trước khi gọi API |
 | `ModuleNotFoundError: No module named 'apscheduler'` (hay `dotenv`, `requests`) khi chạy `--tu thu_thap` | `pip install -r src/ingest/requirements.txt` |

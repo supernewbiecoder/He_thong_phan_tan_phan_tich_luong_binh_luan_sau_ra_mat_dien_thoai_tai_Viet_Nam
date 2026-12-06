@@ -1,6 +1,6 @@
 # Đặc tả khai thác thêm từ dữ liệu bình luận
 
-> Mục đích: Quy định các phép đo khai thác thêm từ dữ liệu đã có (like, chuỗi trả lời, người viết, tuổi tài khoản, thời gian, chữ bình luận, nhãn PhoBERT) mà không huấn luyện mô hình mới: đo gì, tính thế nào, ngưỡng, đầu ra, giới hạn; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Quy định các phép đo khai thác thêm từ dữ liệu đã có (like, chuỗi trả lời, người viết, tuổi tài khoản, thời gian, chữ bình luận, nhãn PhoBERT) mà không huấn luyện mô hình mới: đo gì, tính thế nào, ngưỡng, đầu ra, giới hạn; cập nhật lần cuối: 2026-11-28.
 
 Dữ liệu v4 có nhiều thông tin mà Q1–Q5 chưa dùng tới: lượt like, chuỗi trả lời, một người viết dưới video của những máy nào, tuổi tài khoản, giờ đăng, giá được nhắc trong chữ. Đặc tả này quy định cách rút các thông tin đó ra thành số. Không phép đo nào cần huấn luyện mô hình. Có ba cách làm:
 - đếm thẳng trên thông tin của bình luận;
@@ -216,7 +216,7 @@ Phần này là bước `kham_pha` của chuỗi theo lô (`python -m src.run`, 
 
 Lệnh `python -m src.analysis.explore_figures` vẽ hình từ `kham_pha.json` vào `docs/5-phan-tich/hinh-kham-pha/`. Hình chỉ chứa số tổng hợp, nên được commit.
 
-`kham_pha.json` được nạp vào collection `explore_results` của MongoDB, bằng bước `nap_db` của `python -m src.run` (khi file đã có) hay `python -m src.storage.load_db --explore …` ([tầng 6 mục 4.9](../6-luu-tru/dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-0612)). Bộ nạp đọc thêm manifest cạnh file, nếu SHA-256 của `kham_pha.json` ghi trong manifest khớp với file, để dashboard ghi giờ tính, số dòng đầu vào và cờ chạy thử (`limit`). Tab "Khai thác thêm" của dashboard hiện nguyên các số đó ([tầng 7](../7-hien-thi/huong-dan.md)). Trường `number_kinds` của file quyết định thẻ nào mang chip "Số liệu minh họa".
+`kham_pha.json` được nạp vào collection `explore_results` của MongoDB, bằng bước `nap_db` của `python -m src.run` (khi file đã có) hay `python -m src.storage.load_db --explore …` ([tầng 6 mục 4.9](../6-luu-tru/dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-2811)). Bộ nạp đọc thêm manifest cạnh file, nếu SHA-256 của `kham_pha.json` ghi trong manifest khớp với file, để dashboard ghi giờ tính, số dòng đầu vào và cờ chạy thử (`limit`). Tab "Khai thác thêm" của dashboard hiện nguyên các số đó ([tầng 7](../7-hien-thi/huong-dan.md)). Trường `number_kinds` của file quyết định thẻ nào mang chip "Số liệu minh họa".
 
 Chạy lại cùng đầu vào thì ra cùng kết quả, trừ thời điểm chạy ghi trong manifest.
 
@@ -231,7 +231,7 @@ Chạy lại cùng đầu vào thì ra cùng kết quả, trừ thời điểm c
 
 ## 6. Ngoài phạm vi
 
-- Không tính Q1–Q5, không sửa `config/analysis.yaml` hay code Công việc 12 (quyết định 5 chốt 06/12 là giữ bộ đang có).
+- Không tính Q1–Q5, không sửa `config/analysis.yaml` hay code Công việc 12 (quyết định 5 chốt 28/11 là giữ bộ đang có).
 - Không gắn cờ Q6. Ba cờ trùng câu, dán nhiều video và đăng dồn đã có ở PR #2 (`/api/q6`).
 - Dashboard không tính thêm phép đo nào ngoài các phép đo ở mục 3. Nhóm chưa chọn phép đo nào dùng chính thức, nên tab "Khai thác thêm" hiện đủ cả.
 - Không dùng thông tin kênh hay lượt xem, vì `videos.jsonl` chưa có trong kho chung.

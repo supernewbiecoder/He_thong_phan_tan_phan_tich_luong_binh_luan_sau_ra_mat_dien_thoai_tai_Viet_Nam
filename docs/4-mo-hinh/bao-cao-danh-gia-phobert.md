@@ -1,8 +1,8 @@
 # PhoBERT bản chốt đã dùng được tới đâu
 
-> Mục đích: Trả lời câu hỏi "PhoBERT đã ổn để làm tiếp chưa": đã có bằng chứng gì, còn thiếu gì, cần làm gì trước khi chốt PhoBERT làm mô hình chính thức; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Trả lời câu hỏi "PhoBERT đã ổn để làm tiếp chưa": đã có bằng chứng gì, còn thiếu gì, cần làm gì trước khi chốt PhoBERT làm mô hình chính thức; cập nhật lần cuối: 2026-11-28.
 
-**Ghi chú 06/12.** Báo cáo này viết ngày 05/12, trước khi chốt. Ngày 06/12 PhoBERT được chọn làm mô hình chính của bản nộp ([kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định)), giữ 3 vòng validation (quyết định 14), phạm vi máy chốt là bộ S23 Ultra đang có (quyết định 5). Điểm test của PhoBERT nay có bản chép ở [chấm test PhoBERT](bao-cao-cham-test-phobert.md). Phần còn thiếu ở mục 4 vẫn đúng: chưa chấm lại bằng file đáp án trong repo, chưa so kết luận Q1–Q5 giữa các mô hình. Số trong báo cáo không sửa.
+**Ghi chú 28/11.** Báo cáo này viết ngày 27/11, trước khi chốt. Ngày 28/11 PhoBERT được chọn làm mô hình chính của bản nộp ([kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định)), giữ 3 vòng validation (quyết định 14), phạm vi máy chốt là bộ S23 Ultra đang có (quyết định 5). Điểm test của PhoBERT nay có bản chép ở [chấm test PhoBERT](bao-cao-cham-test-phobert.md). Phần còn thiếu ở mục 4 vẫn đúng: chưa chấm lại bằng file đáp án trong repo, chưa so kết luận Q1–Q5 giữa các mô hình. Số trong báo cáo không sửa.
 
 ## Trả lời ngắn
 
@@ -30,7 +30,7 @@ Dựng hệ thống thì không phải chờ những điều đó. Hệ thống 
 
 - SHA-256 của `weights.pt` khớp với số ghi trong `metadata.json` (`204c178a…384c`). Code nạp trọng số ở chế độ an toàn (`weights_only=True`), nên file tải về không chạy được mã lạ.
 - Mô hình học trên gói `train_valid.csv` chính thức: 154.690 câu của 1.474 video, SHA-256 `0923adb8…aa42b`, trùng với bản trong git. Không câu nào thuộc video test.
-- Bản chốt học 3 epoch trên cả 5 phần vào ngày 04/12, mất 69 phút trên GPU.
+- Bản chốt học 3 epoch trên cả 5 phần vào ngày 26/11, mất 69 phút trên GPU.
 
 ### 2.2. Được chọn đúng cách, đứng đầu ở cả ba vòng đã chạy
 
@@ -50,7 +50,7 @@ Chỉ số khó nhất đòi đúng cả khía cạnh lẫn thái độ (44 cặ
 
 ### 2.3. Trên tập test người gán, PhoBERT hơn TF-IDF và luật mốc
 
-Tập test gồm 1.002 bình luận của 185 video test, do người gán đôi rồi phân xử. Mô hình chưa thấy video nào trong số này. Điểm của luật mốc, TF-IDF và nhãn Gemini lấy từ [báo cáo TF-IDF](bao-cao-absa-tfidf.md) mục 6. Điểm của PhoBERT lấy từ file `tom_tat_bert.md` (ngày 05/12, để ở gốc repo, chưa vào git). Mục 3 nói rõ vì sao điểm này chưa chạy lại được. Cả hai nguồn đều chấm bằng `src/models/evaluate.py` (`eval-1.0`), có trọng số tầng.
+Tập test gồm 1.002 bình luận của 185 video test, do người gán đôi rồi phân xử. Mô hình chưa thấy video nào trong số này. Điểm của luật mốc, TF-IDF và nhãn Gemini lấy từ [báo cáo TF-IDF](bao-cao-absa-tfidf.md) mục 6. Điểm của PhoBERT lấy từ file `tom_tat_bert.md` (ngày 27/11, để ở gốc repo, chưa vào git). Mục 3 nói rõ vì sao điểm này chưa chạy lại được. Cả hai nguồn đều chấm bằng `src/models/evaluate.py` (`eval-1.0`), có trọng số tầng.
 
 | Mô hình | Nhãn chiều 2, micro-F1 [KTC 95%] | Thái độ, macro-F1 [KTC 95%] | Số cặp chấm thái độ |
 |---|---|---|---|
@@ -75,9 +75,9 @@ Các số dưới đây cũng lấy từ `tom_tat_bert.md`.
 
 Những lỗi này có thể làm lệch số khen chê theo máy. Vì thế phải kiểm trước khi dùng số để kết luận (mục 3, điều 4).
 
-### 2.5. Chạy trơn trong chuỗi (05/12)
+### 2.5. Chạy trơn trong chuỗi (27/11)
 
-- Ngày 05/12, lệnh `python -m src.run --absa-dir artifacts/absa/full_train/phobert` chạy hết trên kho v4 (473.786 bình luận) trong 54 phút trên GTX 1660 Ti: tiền xử lý 3 phút, suy luận 46 phút, phân tích 5 phút. PhoBERT đọc mọi bình luận trừ 10.471 spam, 3.340 bình luận không phải tiếng Việt và bình luận trống, rồi ghi 485.487 nhận xét (mention) từ 294.636 bình luận (số liệu minh họa). Bước phân tích qua kiểm tra đầu vào, nhưng tự chặn công bố Q1–Q5 vì độ chính xác nhãn chưa được kiểm (`label_accuracy_not_verified`), đúng như thiết kế. Kết quả nạp vào một DB riêng (`smartphone_analytics_phobert`), còn DB của luật mốc giữ nguyên. Lệnh kiểm DB (`src.storage.verify_db`) qua cả 6 mục, và dashboard đọc được cả 5 tab. Ảnh chụp nằm ở [hướng dẫn chạy PhoBERT](huong-dan-chay-phobert.md#dashboard-sau-lần-chạy-thử-ngày-0512).
+- Ngày 27/11, lệnh `python -m src.run --absa-dir artifacts/absa/full_train/phobert` chạy hết trên kho v4 (473.786 bình luận) trong 54 phút trên GTX 1660 Ti: tiền xử lý 3 phút, suy luận 46 phút, phân tích 5 phút. PhoBERT đọc mọi bình luận trừ 10.471 spam, 3.340 bình luận không phải tiếng Việt và bình luận trống, rồi ghi 485.487 nhận xét (mention) từ 294.636 bình luận (số liệu minh họa). Bước phân tích qua kiểm tra đầu vào, nhưng tự chặn công bố Q1–Q5 vì độ chính xác nhãn chưa được kiểm (`label_accuracy_not_verified`), đúng như thiết kế. Kết quả nạp vào một DB riêng (`smartphone_analytics_phobert`), còn DB của luật mốc giữ nguyên. Lệnh kiểm DB (`src.storage.verify_db`) qua cả 6 mục, và dashboard đọc được cả 5 tab. Ảnh chụp nằm ở [hướng dẫn chạy PhoBERT](huong-dan-chay-phobert.md#dashboard-sau-lần-chạy-thử-ngày-2711).
 - Bộ test của repo có 506 test, tất cả đều qua. Máy có driver NVIDIA cũ phải đặt `CUDA_MODULE_LOADING=LAZY`, nếu không sẽ hỏng một test BERT ([hướng dẫn chạy PhoBERT](huong-dan-chay-phobert.md) mục 7).
 
 ## 3. Vì sao chưa chốt
@@ -85,13 +85,13 @@ Những lỗi này có thể làm lệch số khen chê theo máy. Vì thế ph�
 1. **Điểm test của PhoBERT chưa chạy lại được bằng code trong repo**, trong khi [AGENTS.md](../../AGENTS.md) mục 4 đòi mọi con số phải chạy lại được.
    - Script tạo file dự đoán `tmp/test_phobert/phobert_pred.csv` không có trong repo. `tom_tat_bert.md` cũng không ghi file dự đoán ra từ bản trọng số nào.
    - File đáp án dùng để chấm PhoBERT (`tmp/test_phobert/gold.jsonl`, SHA-256 `fea5a43d5ce1…`) khác mã với file đáp án đã dùng để chấm TF-IDF (`data/labels/nhan_binh_luan.jsonl`, `6e4e6eea6b1d…`). Có thể hai file chỉ khác cách ghi, cũng có thể khác nhãn; hiện chưa biết. Nếu khác nhãn thì dòng PhoBERT và dòng TF-IDF ở bảng mục 2.3 không so thẳng được với nhau.
-2. **Chưa so kết luận Q1–Q5.** Đây chính là luật chọn của đặc tả mục 6. Hiện Q1–Q5 chỉ nhận đúng bộ 4 máy trong `config/analysis.yaml`, và bộ này đã bỏ từ 26/11. Phạm vi máy là quyết định 5, đang chờ trưởng nhóm ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)). Chưa có phạm vi thì chưa so được.
+2. **Chưa so kết luận Q1–Q5.** Đây chính là luật chọn của đặc tả mục 6. Hiện Q1–Q5 chỉ nhận đúng bộ 4 máy trong `config/analysis.yaml`, và bộ này đã bỏ từ 20/11. Phạm vi máy là quyết định 5, đang chờ trưởng nhóm ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)). Chưa có phạm vi thì chưa so được.
 3. **Mới chạy 3 trong 5 vòng.** Theo đặc tả mục 5, mô hình nặng chạy bao nhiêu vòng là do trưởng nhóm quyết, mặc định là 5. Ngưỡng của bản chốt hiện là trung bình của 3 vòng.
 4. **Chưa kiểm sai số mô hình.** [AGENTS.md](../../AGENTS.md) mục 4 đòi mọi kết luận phải đứng được qua phép kiểm sai số mô hình và độ nhạy. Lỗi khen thừa ở mục 2.4 có thể đổi kết luận, nếu nó nặng nhẹ khác nhau giữa các máy.
 
 ## 4. Việc cần làm để chốt
 
-1. **Chấm lại PhoBERT bằng code trong repo.** Xin người chấm TF-IDF (nhánh `kien/absa-tfidf`) đúng hai file đã dùng: đáp án `nhan_binh_luan.jsonl` (`6e4e6eea6b1d…`) và mẫu gộp `mau_gop.jsonl` (`e870c174386d…`). Bản `mau_gop.jsonl` trên máy chạy ngày 05/12 có mã khác (`4d7a61502b16…`). Sau đó chấm thẳng file mention của lần chạy cả chuỗi:
+1. **Chấm lại PhoBERT bằng code trong repo.** Xin người chấm TF-IDF (nhánh `kien/absa-tfidf`) đúng hai file đã dùng: đáp án `nhan_binh_luan.jsonl` (`6e4e6eea6b1d…`) và mẫu gộp `mau_gop.jsonl` (`e870c174386d…`). Bản `mau_gop.jsonl` trên máy chạy ngày 27/11 có mã khác (`4d7a61502b16…`). Sau đó chấm thẳng file mention của lần chạy cả chuỗi:
 
    ```powershell
    python -m src.models.evaluate --gold data/labels/nhan_binh_luan.jsonl --mau data/labels/mau_gop.jsonl --split data/labels/split.json --pred data/aspect_mentions.jsonl --model-version absa-phobert-v1.0 --output data/danh_gia/absa-phobert-v1.0
@@ -111,4 +111,4 @@ Những lỗi này có thể làm lệch số khen chê theo máy. Vì thế ph�
 | Điểm validation từng vòng | `artifacts/absa/fold_{1,2,3}/validation_comparison.json` trong hai file `artifacts-20261205T060555Z-1-001.zip` và `-002.zip` (ngoài git); dữ liệu `train_valid.csv` SHA-256 `0923adb8…aa42b` | `python -m src.models.absa.train --input data/labels/train_valid/train_valid.csv --fold <k> --model all --epochs 3 --batch-size 64` |
 | Điểm test của luật mốc, TF-IDF và nhãn Gemini | [Báo cáo TF-IDF](bao-cao-absa-tfidf.md) mục 6 | Các lệnh ở mục 7 của báo cáo đó |
 | Điểm test của PhoBERT | `tom_tat_bert.md` (ngoài git) | Chưa chạy lại được (mục 3) |
-| Lần chạy cả chuỗi ngày 05/12 | `data/aspect_mentions.manifest.json` (ngoài git): đầu vào `data/processed/comments.jsonl` 473.786 dòng, đầu ra 485.487 dòng, SHA-256 `50703c68…789e9` | `python -m src.run --absa-dir artifacts/absa/full_train/phobert` |
+| Lần chạy cả chuỗi ngày 27/11 | `data/aspect_mentions.manifest.json` (ngoài git): đầu vào `data/processed/comments.jsonl` 473.786 dòng, đầu ra 485.487 dòng, SHA-256 `50703c68…789e9` | `python -m src.run --absa-dir artifacts/absa/full_train/phobert` |

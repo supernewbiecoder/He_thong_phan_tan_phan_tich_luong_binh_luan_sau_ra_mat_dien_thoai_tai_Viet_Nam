@@ -1,10 +1,10 @@
 # Đặc tả phát hiện spam (Công việc 11)
 
-> Mục đích: Cách đo luật lọc spam và luật nhận tiếng Việt bằng nhãn người, cách so luật với một mô hình học máy, và khi nào thì thay luật; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Cách đo luật lọc spam và luật nhận tiếng Việt bằng nhãn người, cách so luật với một mô hình học máy, và khi nào thì thay luật; cập nhật lần cuối: 2026-11-28.
 
 Trước khi đếm khen chê, chuỗi xử lý bỏ hai loại bình luận: spam (quảng cáo, mời liên hệ, lừa đảo, cờ bạc) và bình luận không phải tiếng Việt. Việc bỏ này làm bằng luật ở bước tiền xử lý ([đặc tả gắn cờ](../2-tien-xu-ly/dac-ta-gan-co.md), code `src/processing/flags.py`). Luật được viết theo hướng "chắc mới gắn cờ", vì gắn nhầm một bình luận thật là mất một lời khen chê thật. Nhưng chưa ai đo nó đúng bao nhiêu, bỏ sót bao nhiêu. Tài liệu này quy định cách đo, và cách thử xem một mô hình học máy có làm tốt hơn không.
 
-Người làm: Nguyễn Lê Quân. Trạng thái (04/12): code hỗ trợ cả mẫu gộp (mặc định) và mẫu A cũ (fallback hoặc `--mau mau_a.jsonl`). Mô hình học trên nhãn Gemini của video train (`src/models/spam/train.py --gemini`). Khi mẫu gộp có nhãn thì chạy lại; nếu chỉ có mẫu A thì code tự dùng mẫu A.
+Người làm: Nguyễn Lê Quân. Trạng thái (26/11): code hỗ trợ cả mẫu gộp (mặc định) và mẫu A cũ (fallback hoặc `--mau mau_a.jsonl`). Mô hình học trên nhãn Gemini của video train (`src/models/spam/train.py --gemini`). Khi mẫu gộp có nhãn thì chạy lại; nếu chỉ có mẫu A thì code tự dùng mẫu A.
 
 ## 1. Đo cái gì
 
@@ -18,7 +18,7 @@ Người làm: Nguyễn Lê Quân. Trạng thái (04/12): code hỗ trợ cả m
 
 **Để đo (theo kế hoạch):** nhãn người của mẫu gộp, lấy từ video test ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)). Mẫu có ba tầng dành riêng cho việc này: tầng 1 là bình luận luật gắn cờ spam, tầng 2 là bình luận luật cho là không phải tiếng Việt, tầng 3 là bình luận Gemini nghi là spam hay ngoại ngữ mà luật bỏ qua. Mỗi bình luận có trọng số theo tầng.
 
-**Để đo (đang dùng, 04/12):** code ưu tiên mẫu gộp (`mau_gop.jsonl`); nếu chưa có thì dùng mẫu A (`mau_a.jsonl`) làm fallback. Chọn tường minh bằng `--mau <tên_file>`. Mẫu A (lấy ngày 26/11, seed `20261120`; tầng A1 là bình luận luật gắn cờ spam, A2 là bình luận luật cho là không phải tiếng Việt, A3 là phần còn lại) vẫn hợp lệ vì luật không học từ dữ liệu nào. Riêng mô hình học máy thì chỉ chấm trên phần mẫu thuộc video test, để không chấm trên video nó đã học. Khi có mẫu gộp thì chạy lại và thay số.
+**Để đo (đang dùng, 26/11):** code ưu tiên mẫu gộp (`mau_gop.jsonl`); nếu chưa có thì dùng mẫu A (`mau_a.jsonl`) làm fallback. Chọn tường minh bằng `--mau <tên_file>`. Mẫu A (lấy ngày 20/11, seed `20261120`; tầng A1 là bình luận luật gắn cờ spam, A2 là bình luận luật cho là không phải tiếng Việt, A3 là phần còn lại) vẫn hợp lệ vì luật không học từ dữ liệu nào. Riêng mô hình học máy thì chỉ chấm trên phần mẫu thuộc video test, để không chấm trên video nó đã học. Khi có mẫu gộp thì chạy lại và thay số.
 
 **Để học:** nhãn Gemini của video train (mục đích `quang_cao`, cột `tieng_viet`). File nhãn Gemini có dạng phiếu (CSV hoặc .xlsx, cùng cột với phiếu gán nhãn), đặt trong `data/labels/gemini/`, không đặt trong `data/labels/phieu/`. Đọc bằng `src/labeling/gemini_labels.py`. Các dòng sau bị bỏ và được đếm theo lý do: thiếu `comment_id` hay `video_id`, trùng `comment_id`, bình luận rỗng, có lỗi công thức Excel `#ERROR!`, `tieng_viet` không phải `co`/`khong` (nhận cả `c`/`k`). Nhãn Gemini của video test không dùng.
 
@@ -51,12 +51,12 @@ Mô hình học máy chỉ là phương án để so. Chỉ thay luật khi lu�
 - Chỉ chọn mô hình (hay cách kết hợp) khi nó tốt hơn luật có ý nghĩa (McNemar p < 0,05, F1 quy về cả dữ liệu cao hơn) **và** precision không giảm quá 5 điểm phần trăm.
 - Ghi quyết định và số đo vào [kế hoạch mục 4](../0-chung/ke-hoach.md#4-tiến-độ). Đổi luật thì sửa `flags.py`, đặc tả gắn cờ và test, tăng `PIPELINE_VERSION`.
 
-## 6. Kết quả (02/12)
+## 6. Kết quả (24/11)
 
-**Dữ liệu.** Dữ liệu thô v4 (473.786 bình luận, SHA-256 `722d0e1e…2b45`), tầng 2 `processing-2.0` chạy lại ngày 02/12. Nhãn người: phiếu mẫu A của 7 người (n01–n05, n08, n09), tổng cộng 603 bình luận.
+**Dữ liệu.** Dữ liệu thô v4 (473.786 bình luận, SHA-256 `722d0e1e…2b45`), tầng 2 `processing-2.0` chạy lại ngày 24/11. Nhãn người: phiếu mẫu A của 7 người (n01–n05, n08, n09), tổng cộng 603 bình luận.
 - 533 bình luận có nhãn chuẩn.
 - 70 bình luận gán đôi còn lệch, chưa phân xử, nên chưa tính. Riêng hai cột dùng ở đây thì đồng thuận cao: spam kappa 0,79, tiếng Việt kappa 0,80.
-- 16 dòng sai cách ghi máy ở cột khía cạnh (cách ghi `@?`, thêm 01/12) được bỏ trống trong bản gộp tạm. Người gán sửa xong thì gộp lại.
+- 16 dòng sai cách ghi máy ở cột khía cạnh (cách ghi `@?`, thêm 23/11) được bỏ trống trong bản gộp tạm. Người gán sửa xong thì gộp lại.
 
 Nhãn Gemini: `toan_bo_merged_labelled_train.csv`, 136.473 dòng, SHA-256 `f2047319…`.
 
@@ -84,9 +84,9 @@ Nhãn Gemini: `toan_bo_merged_labelled_train.csv`, 136.473 dòng, SHA-256 `f2047
 
   Mô hình hơn luật chủ yếu ở chỗ không gắn minigame, vì Gemini cũng không coi minigame là spam. Số này đo trên chính loại nhãn mô hình đã học, nên không dùng để quyết.
 
-**Quyết định (02/12): giữ luật.** Mục 5 chỉ cho thay luật khi mô hình tốt hơn có ý nghĩa trên nhãn người. Hiện chưa đủ spam trong video test để so. Phần luật làm sai (minigame) không ảnh hưởng tới Q1–Q5.
+**Quyết định (24/11): giữ luật.** Mục 5 chỉ cho thay luật khi mô hình tốt hơn có ý nghĩa trên nhãn người. Hiện chưa đủ spam trong video test để so. Phần luật làm sai (minigame) không ảnh hưởng tới Q1–Q5.
 
-**Đề xuất, để sau hạn nộp** ([kế hoạch, quyết định 15](../0-chung/ke-hoach.md#3-quyết-định), 06/12): tách minigame khỏi spam thành một cờ riêng `is_minigame` ở tầng 2. Làm vậy thì số đo spam sạch hơn, và Q6 (PR #2) cũng cần cờ này. Đổi thì theo mục 5: sửa `flags.py`, đặc tả gắn cờ, test, và tăng `PIPELINE_VERSION`.
+**Đề xuất, để sau hạn nộp** ([kế hoạch, quyết định 15](../0-chung/ke-hoach.md#3-quyết-định), 28/11): tách minigame khỏi spam thành một cờ riêng `is_minigame` ở tầng 2. Làm vậy thì số đo spam sạch hơn, và Q6 (PR #2) cũng cần cờ này. Đổi thì theo mục 5: sửa `flags.py`, đặc tả gắn cờ, test, và tăng `PIPELINE_VERSION`.
 
 **Cảnh báo cho người huấn luyện ABSA:** file Gemini "train" ở trên có dòng thuộc video test của `split.json`. Phải lọc bỏ các dòng này trước khi huấn luyện. Ví dụ cách lọc ở `src/models/spam/train.py`. Lưu ý: split-2.0 (270 video test) khác split-1.0 (940 video test), các số đo cũ theo split-1.0 đã cũ.
 

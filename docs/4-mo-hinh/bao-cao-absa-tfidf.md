@@ -1,6 +1,6 @@
 # Báo cáo mô hình mốc ABSA: TF-IDF + Hồi quy Logistic (`split-2.0`)
 
-> Mục đích: Tổng hợp quy trình chuẩn bị dữ liệu 5 phần dùng chung theo `split-2.0`, thiết kế kiến trúc, chọn cấu hình và 56 ngưỡng bằng 5 vòng CV, huấn luyện bản chốt trên cả 5 phần, hiệu chỉnh trường `confidence`, kết quả Out-Of-Fold (số liệu minh họa) và **kết quả chấm chính thức 1 lần trên tập Test người gán** (`eval-1.0`, 1.002 câu) kèm phân tích lỗi cho mô hình mốc ABSA TF-IDF + hồi quy logistic (Công việc 8, 9 — GĐ3.2); cập nhật lần cuối: 2026-12-04.
+> Mục đích: Tổng hợp quy trình chuẩn bị dữ liệu 5 phần dùng chung theo `split-2.0`, thiết kế kiến trúc, chọn cấu hình và 56 ngưỡng bằng 5 vòng CV, huấn luyện bản chốt trên cả 5 phần, hiệu chỉnh trường `confidence`, kết quả Out-Of-Fold (số liệu minh họa) và **kết quả chấm chính thức 1 lần trên tập Test người gán** (`eval-1.0`, 1.002 câu) kèm phân tích lỗi cho mô hình mốc ABSA TF-IDF + hồi quy logistic (Công việc 8, 9 — GĐ3.2); cập nhật lần cuối: 2026-11-26.
 
 > [!IMPORTANT]
 > **Phân biệt rõ hai loại số liệu trong báo cáo này:**

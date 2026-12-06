@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-> Mục đích: Danh sách mọi tài liệu của dự án, nên đọc gì trước, và quy tắc đặt tên khi thêm tài liệu hay code mới; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Danh sách mọi tài liệu của dự án, nên đọc gì trước, và quy tắc đặt tên khi thêm tài liệu hay code mới; cập nhật lần cuối: 2026-11-28.
 
 Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử lý, gán nhãn, mô hình, phân tích, lưu trữ, hiển thị. Mỗi bước một thư mục, đánh số theo thứ tự đó và ứng với một thư mục code trong `src/`. Thư mục `0-chung/` chứa những gì cả nhóm cùng dùng.
 
@@ -10,10 +10,10 @@ Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử 
 
 **`0-chung/`: dùng chung**
 - [huong-dan-doc-du-an.md](0-chung/huong-dan-doc-du-an.md): đọc hiểu cả dự án từ đầu: ba loại số, dòng thời gian các quyết định kèm căn cứ, 7 bước dữ liệu, vì sao bộ nhãn như vậy, chọn mô hình, kết quả Q1–Q5 sơ bộ, điểm yếu, câu hỏi thầy có thể hỏi.
-- [huong-dan-demo.md](0-chung/huong-dan-demo.md): chạy và trình bày bản nộp 06/12: chuẩn bị máy, kịch bản 15 phút qua 6 tab có số và nguồn, lệnh không được chạy, xử lý sự cố, ảnh dự phòng.
+- [huong-dan-demo.md](0-chung/huong-dan-demo.md): chạy và trình bày bản nộp 28/11: chuẩn bị máy, kịch bản 15 phút qua 6 tab có số và nguồn, lệnh không được chạy, xử lý sự cố, ảnh dự phòng.
 - [bao-cao-thi-nghiem.md](0-chung/bao-cao-thi-nghiem.md): nhật ký dự án theo ngày, từ 21/10 tới nay: làm gì, kết quả, giải thích, vấn đề, hướng giải quyết.
 - [ke-hoach.md](0-chung/ke-hoach.md): đang ở đâu, làm gì tiếp, ai làm gì, các quyết định kèm lý do và nguồn. **Chỗ duy nhất ghi tiến độ.**
-- [muc-tieu.md](0-chung/muc-tieu.md): câu hỏi Q1–Q6, đo bằng gì, khi nào được kết luận, quy ước thống kê; phạm vi máy chốt 06/12 và lý do.
+- [muc-tieu.md](0-chung/muc-tieu.md): câu hỏi Q1–Q6, đo bằng gì, khi nào được kết luận, quy ước thống kê; phạm vi máy chốt 28/11 và lý do.
 - [thiet-ke-du-lieu.md](0-chung/thiet-ke-du-lieu.md): các bảng, các trường, mã nhãn (contract v3). File khóa: muốn đổi thì đề xuất.
 - [luong-xu-ly.md](0-chung/luong-xu-ly.md): sơ đồ và chuỗi chạy theo lô; phần streaming để sau.
 - [cai-dat.md](0-chung/cai-dat.md): dựng môi trường; dữ liệu nào có trong git, dữ liệu nào phải xin hay tạo lại.
@@ -60,7 +60,7 @@ Tài liệu chia theo các bước dữ liệu đi qua: thu thập, tiền xử 
 
 Ngoài `docs/`: định dạng dữ liệu (JSON Schema) ở `contracts/`, cấu hình ở `config/`, luật cho trợ lý AI ở [AGENTS.md](../AGENTS.md).
 
-**Tài liệu cũ.** Hồ sơ của nhánh khám phá nhãn (22–26/11: kế hoạch, đặc tả, hướng dẫn, sổ ghi chép từng đợt, các báo cáo số) và kế hoạch tổng thể ngày 26/11 đã gỡ khỏi `docs/` ngày 03/12; nội dung chính nằm trong báo cáo thí nghiệm. Bản gốc xem ở commit `e6f8215` (thư mục `docs/ho-so/`) hay nhánh `kham-pha-nhan` trên GitHub.
+**Tài liệu cũ.** Hồ sơ của nhánh khám phá nhãn (16–20/11: kế hoạch, đặc tả, hướng dẫn, sổ ghi chép từng đợt, các báo cáo số) và kế hoạch tổng thể ngày 20/11 đã gỡ khỏi `docs/` ngày 25/11; nội dung chính nằm trong báo cáo thí nghiệm. Bản gốc xem ở commit `e6f8215` (thư mục `docs/ho-so/`) hay nhánh `kham-pha-nhan` trên GitHub.
 
 ## 2. Quy tắc đặt tên
 

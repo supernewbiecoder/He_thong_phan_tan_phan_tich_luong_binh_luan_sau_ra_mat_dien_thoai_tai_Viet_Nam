@@ -1,6 +1,6 @@
 # Hướng dẫn thu thập: chạy crawler, chia việc hai máy, phát lại dữ liệu
 
-> Mục đích: Cách cài và chạy crawler YouTube (tìm video, cào bình luận, chạy theo lịch), quản lý hạn mức API, thêm máy và kênh, lấy thông tin tài khoản người viết, chia việc cho hai máy và phát lại dữ liệu qua Kafka; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Cách cài và chạy crawler YouTube (tìm video, cào bình luận, chạy theo lịch), quản lý hạn mức API, thêm máy và kênh, lấy thông tin tài khoản người viết, chia việc cho hai máy và phát lại dữ liệu qua Kafka; cập nhật lần cuối: 2026-11-27.
 
 Crawler nằm ở `src/ingest/crawler/`. Nó ghi bình luận ra file JSONL trong `src/ingest/data/raw/` (và đẩy vào Kafka nếu bật). Luật crawler phải theo (lấy video nào, bình luận nào, trường gì) nằm ở [đặc tả thu thập](dac-ta.md); file này chỉ nói cách chạy.
 

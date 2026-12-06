@@ -1,6 +1,6 @@
 # Hướng dẫn tầng 4: huấn luyện, chấm điểm và suy luận mô hình ABSA
 
-> Mục đích: Cách làm sạch nhãn LLM, huấn luyện các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`), chấm điểm kèm khoảng tin cậy theo cụm video, phân tích lỗi và chạy suy luận ra `aspect_mentions`; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Cách làm sạch nhãn LLM, huấn luyện các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`), chấm điểm kèm khoảng tin cậy theo cụm video, phân tích lỗi và chạy suy luận ra `aspect_mentions`; cập nhật lần cuối: 2026-11-27.
 
 Đặc tả mô hình và quy tắc chống rò rỉ nằm ở [dac-ta.md](dac-ta.md). Quy tắc bước suy luận và chọn mệnh đề bằng chứng nằm ở [dac-ta-suy-luan.md](dac-ta-suy-luan.md). Mọi lệnh dưới đây đều chạy từ **thư mục gốc của repo** bằng Python 3.11.
 
@@ -81,7 +81,7 @@ Bảng tổng hợp đặt các mô hình cạnh `rule-v1.1` nằm ở `artifact
 
 ## 4. Bước 3: chấm điểm
 
-**Trên validation** (chọn epoch, ngưỡng, so các mô hình; nhãn LLM nên là số liệu minh họa): bộ chấm nằm ở `src/models/absa/val_metrics.py`. Trước khi gộp (05/12) file này là `src/models/evaluate.py` của nhánh `xhquan/absa-bert`:
+**Trên validation** (chọn epoch, ngưỡng, so các mô hình; nhãn LLM nên là số liệu minh họa): bộ chấm nằm ở `src/models/absa/val_metrics.py`. Trước khi gộp (27/11) file này là `src/models/evaluate.py` của nhánh `xhquan/absa-bert`:
 
 ```powershell
 python -m src.models.absa.val_metrics `

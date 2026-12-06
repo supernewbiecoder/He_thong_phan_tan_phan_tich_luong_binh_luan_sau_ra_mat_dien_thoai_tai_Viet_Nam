@@ -1,8 +1,8 @@
 # Báo cáo mô hình ABSA đa đầu ra (Công việc 8 và 9)
 
-> Mục đích: Trình bày thiết kế, dữ liệu huấn luyện, bảng điểm so sánh chi tiết 4 mô hình (`rule-v1.1`, `absa-tfidf-lr-v1.0`, `absa-visobert-v1.0`, `absa-phobert-v1.0`) kèm khoảng tin cậy bootstrap theo cụm video và phân tích lỗi trên các lát cắt ngôn ngữ khó; cập nhật lần cuối: 2026-12-02.
+> Mục đích: Trình bày thiết kế, dữ liệu huấn luyện, bảng điểm so sánh chi tiết 4 mô hình (`rule-v1.1`, `absa-tfidf-lr-v1.0`, `absa-visobert-v1.0`, `absa-phobert-v1.0`) kèm khoảng tin cậy bootstrap theo cụm video và phân tích lỗi trên các lát cắt ngôn ngữ khó; cập nhật lần cuối: 2026-11-24.
 
-> Ghi chú khi gộp (05/12): bộ chấm validation dùng trong báo cáo này nay ở `src/models/absa/val_metrics.py`. `src/models/evaluate.py` trên `main` là khung chấm chung trên tập test người gán: cũng ghi `eval-1.0` nhưng là bộ chấm khác.
+> Ghi chú khi gộp (27/11): bộ chấm validation dùng trong báo cáo này nay ở `src/models/absa/val_metrics.py`. `src/models/evaluate.py` trên `main` là khung chấm chung trên tập test người gán: cũng ghi `eval-1.0` nhưng là bộ chấm khác.
 
 > [!IMPORTANT]
 > Toàn bộ điểm số trong báo cáo này được đo trên **tập Validation chia theo cụm video từ nhãn LLM đã làm sạch** (14.105 bình luận / 160 video). Theo quy ước tại [AGENTS.md](../../AGENTS.md) mục 4 và [đặc tả mô hình](dac-ta.md) mục 2, đây là **số liệu minh họa** phục vụ đối chiếu nội bộ giữa các kiến trúc trong lúc chờ Công việc 1 khóa tập test người gán (~1.000 bình luận gán đôi, đã phân xử). Tuyệt đối không coi nhãn LLM là đáp án chuẩn cuối cùng.

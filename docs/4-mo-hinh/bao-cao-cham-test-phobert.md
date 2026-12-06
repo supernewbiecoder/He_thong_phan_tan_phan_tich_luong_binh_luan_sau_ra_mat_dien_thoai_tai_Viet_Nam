@@ -1,8 +1,8 @@
 # Đánh giá absa-phobert-v1.0 trên tập test người gán
 
-> Mục đích: Điểm của `absa-phobert-v1.0` trên mẫu người gán của video test, sinh bằng `python -m src.models.evaluate` (eval-1.0); cập nhật lần cuối: 2026-12-05.
+> Mục đích: Điểm của `absa-phobert-v1.0` trên mẫu người gán của video test, sinh bằng `python -m src.models.evaluate` (eval-1.0); cập nhật lần cuối: 2026-11-27.
 
-**Nguồn của file này (thêm ngày 06/12).** Đây là bản chép nguyên đầu ra của `evaluate.py` mà trưởng nhóm gửi, tên gốc `tom_tat_bert.md`, SHA-256 `c05e8a129eea28c5b4e5fbef62e9395f98fbabce8560533da80a75263d944b10`. Ngoài đoạn này, không sửa chữ hay số nào. Lần chấm chạy ở máy khác ngày 05/12. File đáp án `tmp/test_phobert/gold.jsonl` và file dự đoán không có trong repo.
+**Nguồn của file này (thêm ngày 28/11).** Đây là bản chép nguyên đầu ra của `evaluate.py` mà trưởng nhóm gửi, tên gốc `tom_tat_bert.md`, SHA-256 `c05e8a129eea28c5b4e5fbef62e9395f98fbabce8560533da80a75263d944b10`. Ngoài đoạn này, không sửa chữ hay số nào. Lần chấm chạy ở máy khác ngày 27/11. File đáp án `tmp/test_phobert/gold.jsonl` và file dự đoán không có trong repo.
 
 **Đáp án có giống đáp án đã chấm TF-IDF không.** Hai file đáp án khác SHA-256 (`fea5a43d…` ở đây, `6e4e6eea…` ở [bản chấm TF-IDF](bao-cao-cham-test-tfidf.md)). Nhưng cột "Dương (đáp án, số câu)" của cả 14 nhãn chiều 2 trùng khớp từng số giữa hai file. Cùng 1.002 bình luận, 185 video, 23 tầng; cùng file mẫu (`e870c174…`) và file chia video (`637fda04…`). Vậy nhiều khả năng hai đáp án có cùng nhãn chiều 2, chỉ khác cách ghi file. Chưa loại hẳn được khả năng khác nhãn thái độ, vì cột thái độ đếm trên các cặp mà cả đáp án lẫn dự đoán đều có, nên phụ thuộc mô hình. Đọc cùng [đánh giá PhoBERT](bao-cao-danh-gia-phobert.md) và [kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định).
 

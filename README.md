@@ -1,6 +1,6 @@
 # Phân tích bình luận sau ra mắt điện thoại tại Việt Nam
 
-> Mục đích: Giới thiệu dự án cho người mới vào: làm gì, đang ở đâu, dữ liệu đi qua những bước nào, bắt đầu thế nào và đọc gì tiếp; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Giới thiệu dự án cho người mới vào: làm gì, đang ở đâu, dữ liệu đi qua những bước nào, bắt đầu thế nào và đọc gì tiếp; cập nhật lần cuối: 2026-11-28.
 
 Đồ án môn Khoa học dữ liệu của nhóm 11 người, đề tài "Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam".
 
@@ -18,12 +18,12 @@ Với mỗi bình luận, cần biết ba điều: nó nói về phần nào c�
 | Q4 | Điểm bị chê ở đời trước, đời này đã sửa chưa? |
 | Q5 | Người đã dùng máy báo lỗi gì, lỗi nào nên sửa trước? |
 
-Câu Q6 (có tài khoản ảo làm méo kết quả không) cắt khỏi bản nộp 06/12. Mỗi câu đo bằng gì và khi nào mới được kết luận: [mục tiêu](docs/0-chung/muc-tieu.md). Phạm vi: chỉ YouTube, chỉ bình luận tiếng Việt, mỗi máy xét 4 tuần đầu kể từ ngày công bố. Không lưu tên thật người bình luận, chỉ lưu mã băm.
+Câu Q6 (có tài khoản ảo làm méo kết quả không) cắt khỏi bản nộp 28/11. Mỗi câu đo bằng gì và khi nào mới được kết luận: [mục tiêu](docs/0-chung/muc-tieu.md). Phạm vi: chỉ YouTube, chỉ bình luận tiếng Việt, mỗi máy xét 4 tuần đầu kể từ ngày công bố. Không lưu tên thật người bình luận, chỉ lưu mã băm.
 
-## Dự án đang ở đâu (06/12/2026, ngày nộp)
+## Dự án đang ở đâu (28/11/2026, ngày nộp)
 
 - **Dữ liệu:** bản v4 gồm 473.786 bình luận của 127 dòng máy, 44 kênh YouTube, cào từ 19/10 tới 01/11/2026.
-- **Bộ nhãn:** chốt ngày 26/11 sau khi đọc 600 bình luận ngẫu nhiên: 6 chiều, trong đó 11 khía cạnh (pin và sạc, màn hình, hiệu năng, camera, thiết kế, độ bền, phần mềm, phần cứng khác, giá, mua bán, bảo hành và sửa chữa).
+- **Bộ nhãn:** chốt ngày 20/11 sau khi đọc 600 bình luận ngẫu nhiên: 6 chiều, trong đó 11 khía cạnh (pin và sạc, màn hình, hiệu năng, camera, thiết kế, độ bền, phần mềm, phần cứng khác, giá, mua bán, bảo hành và sửa chữa).
 - **Nhãn:** LLM (phần lớn Gemini) gán nhãn để làm dữ liệu huấn luyện; đã làm sạch 181.290 câu. Tập test là 1.002 bình luận của 185 video test do người gán, mỗi câu hai người, chỉ dùng để chấm.
 - **Mô hình:** PhoBERT (`absa-phobert-v1.0`) là mô hình chính. Trên tập test người gán, micro-F1 nhãn chiều 2 là 0,718, so với 0,624 của TF-IDF + hồi quy logistic và 0,533 của luật từ khóa.
 - **Hệ thống:** một lệnh chạy cả chuỗi từ dữ liệu thô tới dashboard 6 tab (54 phút với PhoBERT trên GTX 1660 Ti); 583 test qua. Mọi số trên dashboard là **số liệu minh họa** và kiểm định Q1–Q5 là **kết quả sơ bộ**, vì chưa kiểm sai số mô hình theo từng máy × khía cạnh.

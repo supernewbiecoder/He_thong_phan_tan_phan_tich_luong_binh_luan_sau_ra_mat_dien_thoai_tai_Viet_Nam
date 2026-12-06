@@ -1,6 +1,6 @@
 # Cài đặt môi trường
 
-> Mục đích: Từng bước dựng môi trường để chạy chuỗi xử lý, notebook và bộ test trên máy mình; dữ liệu nào có sẵn trong git, dữ liệu nào phải xin hay tạo lại; các lỗi hay gặp; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Từng bước dựng môi trường để chạy chuỗi xử lý, notebook và bộ test trên máy mình; dữ liệu nào có sẵn trong git, dữ liệu nào phải xin hay tạo lại; các lỗi hay gặp; cập nhật lần cuối: 2026-11-25.
 
 Làm theo thứ tự. Lệnh viết cho **PowerShell trên Windows**, chạy từ gốc repo; dùng macOS hay Linux thì xem ghi chú ở từng bước. Chỉ người chạy crawler mới cần mục 4.
 
@@ -50,7 +50,7 @@ python -m src.labeling.clean_llm                                   # → data/la
 python -m src.models.train_data                                    # kiểm nhãn sạch khớp split.json, in số câu từng phần
 ```
 
-So SHA-256 của `nhan_sach.jsonl` với `bao_cao.json` (`725571ba…660f` ở bản 03/12). Muốn giải nén tay file nhãn gộp: `python -m src.io_utils giai-nen data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`.
+So SHA-256 của `nhan_sach.jsonl` với `bao_cao.json` (`725571ba…660f` ở bản 25/11). Muốn giải nén tay file nhãn gộp: `python -m src.io_utils giai-nen data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv`.
 
 **Phải xin trưởng nhóm** (không bao giờ vào git, vì quá lớn hay có tên người viết):
 

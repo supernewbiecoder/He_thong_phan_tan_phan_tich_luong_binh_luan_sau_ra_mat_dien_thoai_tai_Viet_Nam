@@ -1,12 +1,12 @@
 # Đặc tả tầng 2: tiền xử lý bình luận
 
-> Mục đích: Luật chung của tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam): các bước, đầu vào, đầu ra, trường nào dùng cho việc gì, kiểm thử, phiên bản, quyết định của nhóm; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Luật chung của tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam): các bước, đầu vào, đầu ra, trường nào dùng cho việc gì, kiểm thử, phiên bản, quyết định của nhóm; cập nhật lần cuối: 2026-11-28.
 
 **Phạm vi:** code trong `src/processing/`. Luật chi tiết từng bước nằm ở 4 đặc tả con (mục 1). Cách chạy: [hướng dẫn](huong-dan.md). Số liệu sau khi chạy: [báo cáo](bao-cao.md). File này không chép lại những thứ đó.
 
-**Trạng thái:** phiên bản code `processing-2.0` (20/11: thêm bước 2.4). Code, từ điển và test đã có. Đã chạy trên dữ liệu v4 ngày 01/12; file ra là bản dùng chung cho cả nhóm (mục 6). Chạy lại trong chuỗi PhoBERT ngày 05/12 (cùng phiên bản). 8 điểm ở mục 7 chốt ngày 06/12: giữ như code đang chạy.
+**Trạng thái:** phiên bản code `processing-2.0` (15/11: thêm bước 2.4). Code, từ điển và test đã có. Đã chạy trên dữ liệu v4 ngày 23/11; file ra là bản dùng chung cho cả nhóm (mục 6). Chạy lại trong chuỗi PhoBERT ngày 27/11 (cùng phiên bản). 8 điểm ở mục 7 chốt ngày 28/11: giữ như code đang chạy.
 
-**Từ 20/11 (phương án A):** đơn vị phân tích là **cả bình luận**, không phải mệnh đề ([muc-tieu.md mục 4](../0-chung/muc-tieu.md#4-phạm-vi)). Bước 2.3 vẫn chạy, nhưng mệnh đề chỉ còn hai vai trò: chỉ vị trí bằng chứng của mỗi nhận xét, và là đơn vị chấm của luật mốc ở bước suy luận (mục 3).
+**Từ 15/11 (phương án A):** đơn vị phân tích là **cả bình luận**, không phải mệnh đề ([muc-tieu.md mục 4](../0-chung/muc-tieu.md#4-phạm-vi)). Bước 2.3 vẫn chạy, nhưng mệnh đề chỉ còn hai vai trò: chỉ vị trí bằng chứng của mỗi nhận xét, và là đơn vị chấm của luật mốc ở bước suy luận (mục 3).
 
 ## 1. Các bước, đặc tả và code
 
@@ -85,7 +85,7 @@ Contract `comment-event` khóa `additionalProperties: false`, nên **không** d�
 
 `clause_idx` của contract `aspect-mention` là `clauses[i].idx`. Contract ghi `clause_text` là "chữ gốc của mệnh đề, không phải `text_norm`": `clauses[i].text` đúng là như vậy.
 
-**Công việc 9 cũ** (`extract_clauses.py`, đã gỡ khỏi `main` 26/11) đọc được file này, nhưng phải chạy với `--index-base 0` để `clause_idx` khớp contract (mặc định của script đếm từ 1).
+**Công việc 9 cũ** (`extract_clauses.py`, đã gỡ khỏi `main` 20/11) đọc được file này, nhưng phải chạy với `--index-base 0` để `clause_idx` khớp contract (mặc định của script đếm từ 1).
 
 ## 4. Notebook và code dùng chung
 
@@ -115,24 +115,24 @@ Chạy bằng `unittest` (không cần cài thêm). Chỉ dùng câu tự soạn
 | Phiên bản code | File vào (phiên bản, SHA-256) | File ra | Số dòng | Số mệnh đề | SHA-256 file ra | Ngày | Ghi chú |
 |---|---|---|---|---|---|---|---|
 | `processing-1.0` | v4, `722d0e1e…2b45` | `data/processed/comments.jsonl` | | | | | Không phát hành, thay bằng 2.0 |
-| `processing-2.0` | v4, `722d0e1e…2b45` | `data/processed/comments.jsonl` | 473.786 | 848.133 | `ecdb9cdb6e63cd3f77cc7bfd01d0dd2706a46cee3b37fa4df75982436a633efe` | 01/12/2026 (`processed_at` 2026-11-30T18:25:25Z) | Thêm bước 2.4 (3 trường cờ). Bản phát hành chung, chạy bằng `python -m src.run --den suy_luan` |
+| `processing-2.0` | v4, `722d0e1e…2b45` | `data/processed/comments.jsonl` | 473.786 | 848.133 | `ecdb9cdb6e63cd3f77cc7bfd01d0dd2706a46cee3b37fa4df75982436a633efe` | 23/11/2026 (`processed_at` 2026-11-22T18:25:25Z) | Thêm bước 2.4 (3 trường cờ). Bản phát hành chung, chạy bằng `python -m src.run --den suy_luan` |
 
 `processed_at` đổi mỗi lần chạy, nên hai lần chạy cùng code vẫn cho SHA-256 file ra khác nhau. Muốn so hai lần chạy thì so `so_binh_luan_moi_buoc_sua` và `menh_de` trong manifest.
 
 ## 7. Quyết định của nhóm
 
-Ngày 06/12 (hạn nộp), trưởng nhóm giao chốt 8 điểm dưới đây với tiêu chí "dự án chạy ổn nhất" ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)). Cả 8 điểm đều **giữ đúng như code `processing-2.0` đang chạy**. Lý do chung: đổi bất kỳ điểm nào cũng đổi kết quả tầng 2, phải tăng phiên bản (mục 6) rồi chạy lại cả chuỗi. Lần chạy ngày 05/12 mất 54 phút cho chuỗi và 14 phút nạp DB. Thêm nữa, PhoBERT đã học và đã chấm trên chữ ra từ đúng các luật này; đổi luật thì chữ mô hình đọc lúc chạy khác chữ lúc học.
+Ngày 28/11 (hạn nộp), trưởng nhóm giao chốt 8 điểm dưới đây với tiêu chí "dự án chạy ổn nhất" ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)). Cả 8 điểm đều **giữ đúng như code `processing-2.0` đang chạy**. Lý do chung: đổi bất kỳ điểm nào cũng đổi kết quả tầng 2, phải tăng phiên bản (mục 6) rồi chạy lại cả chuỗi. Lần chạy ngày 27/11 mất 54 phút cho chuỗi và 14 phút nạp DB. Thêm nữa, PhoBERT đã học và đã chấm trên chữ ra từ đúng các luật này; đổi luật thì chữ mô hình đọc lúc chạy khác chữ lúc học.
 
-| # | Quyết định | Chốt 06/12 | Vì sao, căn cứ |
+| # | Quyết định | Chốt 28/11 | Vì sao, căn cứ |
 |---|---|---|---|
 | 1 | Kiểu dấu thanh (2.2, N3) | Giữ kiểu cũ (mặc định) | Hai kiểu chỉ khác ở chữ có vần `oa`, `oe`, `uy` ([dac-ta-chuan-hoa.md mục 3](dac-ta-chuan-hoa.md#3-n3-dấu-thanh)). Điều cần là cả kho về **một** kiểu, và code đã làm vậy. Chọn kiểu nào không đổi nghĩa câu |
 | 2 | Mục viết tắt nhập nhằng | Không thêm mục nào | Các mục trong bảng "cố ý chưa đưa vào" ([dac-ta-chuan-hoa.md mục 6](dac-ta-chuan-hoa.md#6-n6-viết-tắt-teencode)) có hơn một nghĩa. Đoán sai nghĩa là sửa sai chữ của người viết. Để nguyên thì mô hình vẫn tự học từ ngữ cảnh |
-| 3 | Bình luận dưới video tặng quà | Giữ, không gắn cờ riêng | Riêng 4 trong 5 video đông nhất là video tặng quà, cộng lại 15.998 bình luận, 3,38% kho ([báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md)). Loại cả video thì mất cả ý kiến thật dưới đó. Câu dự minigame đã có nhãn riêng: chiều 1 là `N`, không có khía cạnh ([đặc tả bộ nhãn mục 7](../3-gan-nhan/dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 8). Vậy trong nhãn học, những câu này không sinh lượt khen chê nào; mô hình học theo nhãn đó. Gắn cờ là thêm trường đầu ra (cờ `is_minigame`, [kế hoạch, quyết định 15](../0-chung/ke-hoach.md#3-quyết-định)): để sau hạn nộp |
+| 3 | Bình luận dưới video tặng quà | Giữ, không gắn cờ riêng | Riêng 4 trong 5 video đông nhất là video tặng quà, cộng lại 15.998 bình luận, 3,38% kho ([báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md)). Loại cả video thì mất cả ý kiến thật dưới đó. Câu dự minigame đã có nhãn riêng: chiều 1 là `N`, không có khía cạnh ([đặc tả bộ nhãn mục 7](../3-gan-nhan/dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-1911), điểm 8). Vậy trong nhãn học, những câu này không sinh lượt khen chê nào; mô hình học theo nhãn đó. Gắn cờ là thêm trường đầu ra (cờ `is_minigame`, [kế hoạch, quyết định 15](../0-chung/ke-hoach.md#3-quyết-định)): để sau hạn nộp |
 | 4 | `author_name` trong file đầu ra | Giữ trong file tầng 2; file này không lên git, DB và dashboard không có tên | Theo quyết định 3 của [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định). Bỏ cột là đổi trường đầu ra, phải lên `processing-3.0` |
 | 5 | Chữ không dấu | Giữ nguyên, không khôi phục dấu | Luật đơn giản ước tính chỉ 1,65% bình luận là tiếng Việt không dấu (7.811 bình luận, [báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md)). Hướng dẫn gán coi chữ không dấu vẫn là tiếng Việt (đặc tả bộ nhãn mục 7, điểm 17), nên nhãn học của mô hình có cả loại chữ này. Khôi phục dấu cần thêm một mô hình riêng, và nó cũng có thể đoán sai |
 | 6 | Độ kéo dài, emoticon, like | Không thêm cột đặc trưng | Hai mô hình đang dùng (TF-IDF, PhoBERT) chỉ đọc chữ. Thêm cột mà không mô hình nào đọc thì không có ích, lại là đổi trường đầu ra |
-| 7 | Tách mệnh đề: từ nối, ngưỡng `MIN_CHU`, cắt ở "mà", "còn" | Giữ như [dac-ta-tach-menh-de.md](dac-ta-tach-menh-de.md) | Từ 20/11 đơn vị đếm là cả bình luận. Mệnh đề chỉ còn là đơn vị chấm của luật mốc và vị trí bằng chứng (`clause_idx`), nên chỉnh luật tách không đổi số đếm của mô hình chính |
-| 8 | Luật gắn cờ 2.4 | Giữ | Công việc 11 đo luật trên nhãn người: precision 14% (15 trên 106 bình luận luật gắn cờ trong mẫu), nhưng gần như mọi chỗ gắn nhầm là câu dự minigame không nói về điện thoại ([đặc tả spam mục 6](../4-mo-hinh/dac-ta-spam.md#6-kết-quả-0212)). Bỏ nhầm những câu đó không làm mất ý kiến về máy. Mô hình spam chưa so được với luật trên nhãn người, nên chưa có căn cứ để thay |
+| 7 | Tách mệnh đề: từ nối, ngưỡng `MIN_CHU`, cắt ở "mà", "còn" | Giữ như [dac-ta-tach-menh-de.md](dac-ta-tach-menh-de.md) | Từ 15/11 đơn vị đếm là cả bình luận. Mệnh đề chỉ còn là đơn vị chấm của luật mốc và vị trí bằng chứng (`clause_idx`), nên chỉnh luật tách không đổi số đếm của mô hình chính |
+| 8 | Luật gắn cờ 2.4 | Giữ | Công việc 11 đo luật trên nhãn người: precision 14% (15 trên 106 bình luận luật gắn cờ trong mẫu), nhưng gần như mọi chỗ gắn nhầm là câu dự minigame không nói về điện thoại ([đặc tả spam mục 6](../4-mo-hinh/dac-ta-spam.md#6-kết-quả-2411)). Bỏ nhầm những câu đó không làm mất ý kiến về máy. Mô hình spam chưa so được với luật trên nhãn người, nên chưa có căn cứ để thay |
 
 Cả 8 điểm có thể xem lại sau hạn nộp. Khi đổi, theo đúng luật của [AGENTS.md](../../AGENTS.md) mục 1: sửa đặc tả, code, test và `PIPELINE_VERSION` cùng lúc.
 

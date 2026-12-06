@@ -1,10 +1,10 @@
 # Đặc tả mô hình
 
-> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Mô hình ABSA làm gì, học từ dữ liệu nào, chấm thế nào, dựng ra sao, và đưa vào chuỗi xử lý thế nào; cập nhật lần cuối: 2026-11-28.
 
 Mô hình ABSA đọc một bình luận và cho biết bình luận nói về những khía cạnh nào của điện thoại (pin, camera, giá…), khen hay chê từng khía cạnh. Hiện chuỗi xử lý làm việc này bằng luật từ khóa tạm thời `rule-v1.1`. Luật đó chưa được đo, và bỏ sót nhiều cách nói không có từ khóa. Tài liệu này quy định cách làm một mô hình thay cho nó.
 
-Hướng làm (chốt 30/11, [kế hoạch](../0-chung/ke-hoach.md#2-lộ-trình)): mô hình học từ nhãn Gemini của video train, và được chấm trên tập bình luận do nhóm gán tay của video test. Mô hình chính là BERT tiếng Việt. Nhưng nó luôn được đặt cạnh những cách đơn giản hơn và cạnh chính Gemini, để biết cái phức tạp có đáng không.
+Hướng làm (chốt 22/11, [kế hoạch](../0-chung/ke-hoach.md#2-lộ-trình)): mô hình học từ nhãn Gemini của video train, và được chấm trên tập bình luận do nhóm gán tay của video test. Mô hình chính là BERT tiếng Việt. Nhưng nó luôn được đặt cạnh những cách đơn giản hơn và cạnh chính Gemini, để biết cái phức tạp có đáng không.
 
 ## 1. Mô hình làm những gì
 
@@ -29,7 +29,7 @@ Mô hình học từ nhãn Gemini thì khó giỏi hơn Gemini, nên điểm c�
 
 | Nguồn | Dùng để | Huấn luyện? | Chấm điểm? |
 |---|---|---|---|
-| Nhãn LLM (phần lớn Gemini) của bình luận YouTube, tới 03/12 có 181.290 câu đã làm sạch ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) | Nguồn huấn luyện chính, đúng loại dữ liệu cần làm | Có, chỉ bình luận của video train | **Không** |
+| Nhãn LLM (phần lớn Gemini) của bình luận YouTube, tới 25/11 có 181.290 câu đã làm sạch ([đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)) | Nguồn huấn luyện chính, đúng loại dữ liệu cần làm | Có, chỉ bình luận của video train | **Không** |
 | Nhãn người, khoảng 1.000 bình luận của video test ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)) | Đáp án | Không | **Có**, đây là tập test |
 | 50 bình luận hiệu chỉnh, người gán, video train | Chọn ngưỡng, xem lại mô hình | Không | Không |
 | UIT-ViSD4SA (dữ liệu ngoài) | Thử nghiệm chuyển miền (mục 3) | Tùy chọn | Chỉ tập test riêng của nó |
@@ -37,7 +37,7 @@ Mô hình học từ nhãn Gemini thì khó giỏi hơn Gemini, nên điểm c�
 
 ## 3. Dữ liệu có nhãn từ bên ngoài
 
-Trước 30/11, nhóm định mượn dữ liệu có nhãn sẵn để huấn luyện. Khi đọc kỹ dữ liệu YouTube thì thấy hai loại khác nhau nhiều: đánh giá trên sàn bán hàng ngắn gọn và nói về sản phẩm đã mua, còn bình luận YouTube nhiều teencode, mỉa mai, so sánh, và khoảng một phần ba không nói về điện thoại. Vì vậy dữ liệu ngoài giờ chỉ dùng cho một thí nghiệm phụ (ưu tiên thấp, Công việc 5): xem nó giúp được bao nhiêu khi chuyển sang YouTube.
+Trước 22/11, nhóm định mượn dữ liệu có nhãn sẵn để huấn luyện. Khi đọc kỹ dữ liệu YouTube thì thấy hai loại khác nhau nhiều: đánh giá trên sàn bán hàng ngắn gọn và nói về sản phẩm đã mua, còn bình luận YouTube nhiều teencode, mỉa mai, so sánh, và khoảng một phần ba không nói về điện thoại. Vì vậy dữ liệu ngoài giờ chỉ dùng cho một thí nghiệm phụ (ưu tiên thấp, Công việc 5): xem nó giúp được bao nhiêu khi chuyển sang YouTube.
 
 **UIT-ViSD4SA** có nhãn theo đoạn chữ (vị trí bắt đầu, kết thúc, khía cạnh, thái độ). Script [`src/models/external_absa.py`](../../src/models/external_absa.py) chuyển nó về bộ nhãn chốt và ghi vào `data/external/normalized/` (ngoài git), mỗi dòng dạng:
 
@@ -75,7 +75,7 @@ Toàn bộ quy định ở [đặc tả gán nhãn](../3-gan-nhan/dac-ta.md). Nh
 
 Khung chung cho mọi mô hình là Công việc 7:
 - **Chia theo video.** File `data/labels/split.json` (bản `split-2.0`) ghi video test và chia các video còn lại có nhãn LLM thành 5 phần. Không bình luận nào của một video nằm ở cả hai phía, vì bình luận cùng video giống nhau và sẽ làm điểm cao giả: trên nhãn LLM, ICC (hệ số tương quan nội nhóm) theo video là 5–28 tùy nhãn, theo máy chỉ 0–10 ([notebook EDA nhãn, Phần 8](../../notebooks/3_eda_labeled_data.ipynb)).
-- **Phần học và 5 vòng.** Phần học là mọi câu có nhãn LLM không thuộc video test. Trong từng loại mô hình, chọn siêu tham số và ngưỡng bằng 5 vòng: mỗi vòng học trên 4 phần, chấm trên phần còn lại, báo trung bình và độ dao động của 5 điểm. Chọn xong thì học lại trên cả 5 phần. Bình luận giống hệt nhau (câu mẫu xin quà, câu đăng lại) chỉ nằm ở một phía của mỗi vòng. Mô hình nặng (BERT) chạy bao nhiêu vòng: mặc định 5; bản nộp 06/12 giữ 3 vòng cho PhoBERT ([kế hoạch, quyết định 14](../0-chung/ke-hoach.md#3-quyết-định)). Code ghép dùng chung: `src/models/train_data.py` (`doc_phan_hoc`, `chia_vong`); lệnh `python -m src.models.train_data --xuat data/labels/train_valid` ghi gói zip cho nhóm mô hình, gồm `train_valid.csv` có cột `phan`. Gói có sẵn trong git (`data/labels/train_valid/train_valid.zip`, 154.690 câu, mỗi phần 30.938 câu).
+- **Phần học và 5 vòng.** Phần học là mọi câu có nhãn LLM không thuộc video test. Trong từng loại mô hình, chọn siêu tham số và ngưỡng bằng 5 vòng: mỗi vòng học trên 4 phần, chấm trên phần còn lại, báo trung bình và độ dao động của 5 điểm. Chọn xong thì học lại trên cả 5 phần. Bình luận giống hệt nhau (câu mẫu xin quà, câu đăng lại) chỉ nằm ở một phía của mỗi vòng. Mô hình nặng (BERT) chạy bao nhiêu vòng: mặc định 5; bản nộp 28/11 giữ 3 vòng cho PhoBERT ([kế hoạch, quyết định 14](../0-chung/ke-hoach.md#3-quyết-định)). Code ghép dùng chung: `src/models/train_data.py` (`doc_phan_hoc`, `chia_vong`); lệnh `python -m src.models.train_data --xuat data/labels/train_valid` ghi gói zip cho nhóm mô hình, gồm `train_valid.csv` có cột `phan`. Gói có sẵn trong git (`data/labels/train_valid/train_valid.zip`, 154.690 câu, mỗi phần 30.938 câu).
 - **Test** là mẫu người gán. Mỗi mô hình đã chốt chấm đúng một lần; không dùng để chọn tham số hay ngưỡng. Chọn giữa các loại mô hình (luật, TF-IDF, BERT) theo điểm trên tập test, bằng luật ở mục 6.
 - **Chấm gì:**
   - khía cạnh: precision, recall, F1 từng nhãn chiều 2, kèm micro-F1 và macro-F1;
@@ -85,7 +85,7 @@ Khung chung cho mọi mô hình là Công việc 7:
 
 ### Cách chia video
 
-Code: `src/models/split.py` (lệnh `python -m src.models.split`), test ở `tests/test_models_split.py`, phiên bản luật là hằng `SPLIT_VERSION` (`split-2.0`, đổi 03/12, trưởng nhóm duyệt). Bản `split-1.0` ngày 01/12 chia 20% mọi video của kho, nên phần lớn video test chưa có nhãn LLM để xếp tầng khi lấy mẫu người gán; bản đó đã bỏ.
+Code: `src/models/split.py` (lệnh `python -m src.models.split`), test ở `tests/test_models_split.py`, phiên bản luật là hằng `SPLIT_VERSION` (`split-2.0`, đổi 25/11, trưởng nhóm duyệt). Bản `split-1.0` ngày 23/11 chia 20% mọi video của kho, nên phần lớn video test chưa có nhãn LLM để xếp tầng khi lấy mẫu người gán; bản đó đã bỏ.
 
 Đầu vào: nhãn LLM đã làm sạch (`data/labels/llm/lam_sach/nhan_sach.jsonl`, [đặc tả gán nhãn mục 3](../3-gan-nhan/dac-ta.md#3-nhãn-llm-gemini)), file tiền xử lý (để đếm câu có chữ và lấy máy của từng video), danh mục máy (năm ra mắt). Ba bước:
 
@@ -123,7 +123,7 @@ data/
 
 ### Cách chấm
 
-Code: `src/models/evaluate.py` (lệnh `python -m src.models.evaluate`), test ở `tests/test_models_evaluate.py`, phiên bản cách chấm là hằng `EVAL_VERSION` (`eval-1.0`, chốt 04/12). Mọi mô hình chấm bằng cùng file này, kể cả luật mốc `rule-v1.1` và chính nhãn LLM, để điểm so được với nhau.
+Code: `src/models/evaluate.py` (lệnh `python -m src.models.evaluate`), test ở `tests/test_models_evaluate.py`, phiên bản cách chấm là hằng `EVAL_VERSION` (`eval-1.0`, chốt 26/11). Mọi mô hình chấm bằng cùng file này, kể cả luật mốc `rule-v1.1` và chính nhãn LLM, để điểm so được với nhau.
 
 ```bash
 python -m src.models.evaluate --gold data/labels/nhan_binh_luan.jsonl --pred data/aspect_mentions.jsonl \
@@ -151,7 +151,7 @@ File ra trong thư mục `--output` (ngoài git): `danh_gia.json` (chỉ số, k
 
 **Đi từ đơn giản lên.** Luật từ khóa, rồi TF-IDF + hồi quy logistic, rồi BERT tiếng Việt. Chọn mô hình đơn giản nhất mà kết luận Q1–Q5 không khác kết luận của mô hình tốt nhất ([muc-tieu.md mục 6](../0-chung/muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu)). F1 cao hơn mà kết luận không đổi thì không cần mô hình phức tạp hơn.
 
-**Bản nộp 06/12 dùng PhoBERT** (`absa-phobert-v1.0`, [kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định)). Căn cứ là điểm trên tập test người gán: micro-F1 nhãn chiều 2 là 0,718, so với 0,624 của TF-IDF và 0,533 của luật mốc, khoảng tin cậy không chồng nhau ([chấm test PhoBERT](bao-cao-cham-test-phobert.md), [chấm test TF-IDF](bao-cao-cham-test-tfidf.md)). **Luật "đơn giản nhất" ở trên chưa áp được**: máy chạy chuỗi không có file mô hình TF-IDF đã huấn luyện, nên chưa chạy Q1–Q5 bằng TF-IDF để so kết luận. Đây là chỗ lệch đặc tả, ghi là hạn chế. Mặc định của code vẫn là luật mốc `rule-v1.1`.
+**Bản nộp 28/11 dùng PhoBERT** (`absa-phobert-v1.0`, [kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định)). Căn cứ là điểm trên tập test người gán: micro-F1 nhãn chiều 2 là 0,718, so với 0,624 của TF-IDF và 0,533 của luật mốc, khoảng tin cậy không chồng nhau ([chấm test PhoBERT](bao-cao-cham-test-phobert.md), [chấm test TF-IDF](bao-cao-cham-test-tfidf.md)). **Luật "đơn giản nhất" ở trên chưa áp được**: máy chạy chuỗi không có file mô hình TF-IDF đã huấn luyện, nên chưa chạy Q1–Q5 bằng TF-IDF để so kết luận. Đây là chỗ lệch đặc tả, ghi là hạn chế. Mặc định của code vẫn là luật mốc `rule-v1.1`.
 
 **Mô hình ABSA dựng thế nào:**
 - **Đầu vào** là chữ của cả bình luận (`text_clean`). Nếu là reply thì đưa thêm bình luận cha làm đoạn thứ hai, giống như người gán được xem.

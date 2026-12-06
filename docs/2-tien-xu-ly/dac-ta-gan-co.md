@@ -1,6 +1,6 @@
 # Đặc tả bước 2.4: gắn cờ tiếng Việt và spam
 
-> Mục đích: Quy định cách gắn `is_vietnamese`, `is_spam`, `spam_reasons` cho từng bình luận bằng luật: dấu hiệu nào, ngưỡng nào, cái gì cố ý không tính; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Quy định cách gắn `is_vietnamese`, `is_spam`, `spam_reasons` cho từng bình luận bằng luật: dấu hiệu nào, ngưỡng nào, cái gì cố ý không tính; cập nhật lần cuối: 2026-11-28.
 
 **Code:** `src/processing/flags.py`, hàm `gan_co` (gồm `nhan_tieng_viet`, `ly_do_spam`). **Test:** `tests/test_processing_flags.py`. Đầu vào, đầu ra và phiên bản chung của tầng 2: [dac-ta.md](dac-ta.md).
 
@@ -67,7 +67,7 @@ Chỉ gắn khi có dấu hiệu quảng cáo, lừa đảo rõ ràng: **ưu ti�
 | Bình luận chỉ có emoji, không có chữ | Không phải spam, chỉ là không có nội dung |
 | Tiếng nước ngoài | Đã có cờ `is_vietnamese` riêng |
 | Câu trùng nhau từ nhiều tài khoản, đăng dồn | Là dấu hiệu phối hợp của Q6 (bài toán B8), xét theo nhiều bình luận cùng lúc, không phải luật trên từng bình luận |
-| Bình luận xin quà dưới video tặng quà | Giữ, không gắn cờ: quyết định 3 ở [đặc tả tầng 2 mục 7](dac-ta.md#7-quyết-định-của-nhóm), chốt 06/12 |
+| Bình luận xin quà dưới video tặng quà | Giữ, không gắn cờ: quyết định 3 ở [đặc tả tầng 2 mục 7](dac-ta.md#7-quyết-định-của-nhóm), chốt 28/11 |
 
 Bộ luật cũ ở commit `59e2d16` (`cleaner/spam_detector.py`) không dùng lại nguyên vẹn. Nó có ba lỗi:
 - tập chữ tiếng Việt chứa cả `a e i o u` không dấu, nên gần như mọi bình luận chữ Latin đều thành "tiếng Việt";

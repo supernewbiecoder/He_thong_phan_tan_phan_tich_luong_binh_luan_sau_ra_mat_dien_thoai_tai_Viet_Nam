@@ -1,14 +1,14 @@
 # Hướng dẫn demo bản nộp
 
-> Mục đích: Chạy và trình bày bản nộp ngày 06/12: chuẩn bị máy, mở dashboard trên DB của PhoBERT, đi qua 6 tab theo một kịch bản có số và nguồn, xử lý khi gặp sự cố; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Chạy và trình bày bản nộp ngày 28/11: chuẩn bị máy, mở dashboard trên DB của PhoBERT, đi qua 6 tab theo một kịch bản có số và nguồn, xử lý khi gặp sự cố; cập nhật lần cuối: 2026-11-28.
 
-Buổi demo **không chạy lại mô hình**. Cả chuỗi (tiền xử lý, PhoBERT, phân tích) đã chạy ngày 05/12 trên kho v4 và mất 54 phút, nên không làm trước mặt thầy được. Kết quả đã nạp sẵn vào MongoDB, trong DB riêng `smartphone_analytics_phobert`. Buổi demo chỉ cần bật API rồi mở dashboard. Trên máy đã có DB, việc chuẩn bị mất khoảng 5 phút.
+Buổi demo **không chạy lại mô hình**. Cả chuỗi (tiền xử lý, PhoBERT, phân tích) đã chạy ngày 27/11 trên kho v4 và mất 54 phút, nên không làm trước mặt thầy được. Kết quả đã nạp sẵn vào MongoDB, trong DB riêng `smartphone_analytics_phobert`. Buổi demo chỉ cần bật API rồi mở dashboard. Trên máy đã có DB, việc chuẩn bị mất khoảng 5 phút.
 
 Mọi số trên dashboard là **số liệu minh họa**, và kiểm định Q1–Q5 là **kết quả sơ bộ**. Lý do: nhãn PhoBERT đã chấm trên tập test người gán, nhưng chưa kiểm sai số theo từng máy × khía cạnh ([mục tiêu mục 6](muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu)). Dashboard tự hiện băng vàng "SỐ LIỆU MINH HỌA". Đó là cố ý, không phải lỗi. Khi trình bày, nói rõ điều này trước khi thầy hỏi.
 
 ## 1. Chuẩn bị (làm trước buổi demo 30 phút)
 
-Mở PowerShell ở thư mục gốc repo, bằng môi trường Python đã dùng chạy chuỗi PhoBERT ngày 05/12.
+Mở PowerShell ở thư mục gốc repo, bằng môi trường Python đã dùng chạy chuỗi PhoBERT ngày 27/11.
 
 **Bước 1. Kiểm Python và thư viện.**
 
@@ -34,9 +34,9 @@ $env:MONGO_DB = "smartphone_analytics_phobert"
 python -m src.storage.verify_db
 ```
 
-Phải ra 6 dòng PASS: đủ collection, đủ index, `aggregates` chỉ chứa số đếm, mention đúng contract v3, bình luận đủ trường, danh mục máy đủ ngày ra mắt. Đã chạy ngày 06/12: cả 6 mục PASS. Biến `MONGO_DB` chỉ có hiệu lực trong cửa sổ PowerShell này. Mở cửa sổ mới thì phải đặt lại, không thì dashboard đọc DB của luật mốc.
+Phải ra 6 dòng PASS: đủ collection, đủ index, `aggregates` chỉ chứa số đếm, mention đúng contract v3, bình luận đủ trường, danh mục máy đủ ngày ra mắt. Đã chạy ngày 28/11: cả 6 mục PASS. Biến `MONGO_DB` chỉ có hiệu lực trong cửa sổ PowerShell này. Mở cửa sổ mới thì phải đặt lại, không thì dashboard đọc DB của luật mốc.
 
-**Bước 4 (nên làm). Chạy toàn bộ test.** Mất khoảng 1–2 phút (79 giây khi chạy ngày 06/12).
+**Bước 4 (nên làm). Chạy toàn bộ test.** Mất khoảng 1–2 phút (79 giây khi chạy ngày 28/11).
 
 ```powershell
 $env:CUDA_MODULE_LOADING = "LAZY"                 # máy có driver NVIDIA cũ cần dòng này, không thì một test BERT hỏng
@@ -57,7 +57,7 @@ python -m src.serving.api.app --port 8000
 http://localhost:8000/#tab=questions&model=s23u&version=absa-phobert-v1.0
 ```
 
-**Bước 6. Kiểm nhanh đúng DB chưa.** Dòng đầu trang phải ghi "Samsung Galaxy S23 Ultra … nhãn absa-phobert-v1.0", ô chọn máy ghi "Samsung Galaxy S23 Ultra (16.097 mention)". Tab "Trả lời câu hỏi" phải ra đúng bảng dưới (số đo ngày 06/12):
+**Bước 6. Kiểm nhanh đúng DB chưa.** Dòng đầu trang phải ghi "Samsung Galaxy S23 Ultra … nhãn absa-phobert-v1.0", ô chọn máy ghi "Samsung Galaxy S23 Ultra (16.097 mention)". Tab "Trả lời câu hỏi" phải ra đúng bảng dưới (số đo ngày 28/11):
 
 | Câu | Dữ liệu của máy X | Kiểm định làm được |
 |---|---|---|
@@ -79,7 +79,7 @@ Mỗi phần ghi: mở gì, nói gì, số nào, nguồn ở đâu. Câu hỏi k
 
 Nói: Một hãng vừa ra mắt máy X và muốn biết người Việt đánh giá X thế nào. Nhóm đọc bình luận tiếng Việt dưới video YouTube để trả lời 5 câu: X được đón nhận tốt hay dở (Q1), ưu nhược điểm (Q2), hơn kém đối thủ ở đâu (Q3), đời trước bị chê gì và đời này đã sửa chưa (Q4), lỗi nào cần sửa trước (Q5). Bản nộp phân tích sâu **Galaxy S23 Ultra**, so với đời trước Galaxy S22 Ultra và hai đối thủ iPhone 14 Pro Max, Xiaomi 13 Ultra.
 
-Nguồn: [mục tiêu](muc-tieu.md). Vì sao chọn S23 Ultra: [mục tiêu mục 7](muc-tieu.md#7-phạm-vi-máy-chốt-0612).
+Nguồn: [mục tiêu](muc-tieu.md). Vì sao chọn S23 Ultra: [mục tiêu mục 7](muc-tieu.md#7-phạm-vi-máy-chốt-2811).
 
 ### Phần 2. Dữ liệu và đường đi của nó (2 phút)
 
@@ -93,7 +93,7 @@ Mở [luồng xử lý](luong-xu-ly.md) nếu cần hình. Nói theo thứ tự:
 
 Cả chuỗi chạy bằng một lệnh, `python -m src.run --absa-dir artifacts/absa/full_train/phobert`, mất 54 phút trên GTX 1660 Ti (tiền xử lý 3, suy luận 46, phân tích 5).
 
-Nguồn: [báo cáo thí nghiệm, 05/12](bao-cao-thi-nghiem.md#0512-gộp-ba-nhánh-mô-hình-chạy-cả-chuỗi-bằng-phobert), `data/aspect_mentions.manifest.json`.
+Nguồn: [báo cáo thí nghiệm, 27/11](bao-cao-thi-nghiem.md#2711-gộp-ba-nhánh-mô-hình-chạy-cả-chuỗi-bằng-phobert), `data/aspect_mentions.manifest.json`.
 
 ### Phần 3. Nhãn và mô hình (3 phút)
 
@@ -173,7 +173,7 @@ Muốn cho thầy thấy code chạy thật mà nhanh: chạy test (bước 4 �
 | `verify_db` báo không kết nối được | MongoDB chưa chạy | `Start-Service MongoDB` (PowerShell Administrator) |
 | API báo cổng 8000 đã dùng | Có chương trình khác giữ cổng | Thêm `--port 8001`, mở `http://localhost:8001/…` |
 | Tab "Sức khỏe hệ thống" chờ lâu | Bình thường, khoảng 7 giây | Chờ |
-| Máy hỏng, không bật được | | Trình bày bằng 6 ảnh ở mục 2 (chụp ngày 06/12 từ đúng DB này) |
+| Máy hỏng, không bật được | | Trình bày bằng 6 ảnh ở mục 2 (chụp ngày 28/11 từ đúng DB này) |
 
 Dashboard không cần internet: mọi file giao diện nằm trong repo, không tải từ ngoài.
 

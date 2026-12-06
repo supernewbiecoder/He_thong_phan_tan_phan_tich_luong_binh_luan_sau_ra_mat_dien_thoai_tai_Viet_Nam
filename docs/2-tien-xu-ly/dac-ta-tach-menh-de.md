@@ -1,12 +1,12 @@
 # Đặc tả bước 2.3: tách mệnh đề
 
-> Mục đích: Quy định cách tách một bình luận đã làm sạch thành các mệnh đề (vị trí bằng chứng và đơn vị chấm của luật mốc): cắt ở đâu, không cắt ở đâu, gộp mẩu ngắn ra sao, ghi ra trường gì; cập nhật lần cuối: 2026-11-20.
+> Mục đích: Quy định cách tách một bình luận đã làm sạch thành các mệnh đề (vị trí bằng chứng và đơn vị chấm của luật mốc): cắt ở đâu, không cắt ở đâu, gộp mẩu ngắn ra sao, ghi ra trường gì; cập nhật lần cuối: 2026-11-15.
 
 **Code:** `src/processing/clauses.py`, hàm `tach_menh_de`. **Test:** `tests/test_processing_clauses.py`. Đầu vào, đầu ra và phiên bản chung của tầng 2: [dac-ta.md](dac-ta.md).
 
 ## 1. Vì sao tách
 
-**Từ 20/11 (phương án A), mệnh đề không còn là đơn vị đếm.** Đơn vị phân tích là cả bình luận, đếm theo (bình luận, máy, khía cạnh) ([muc-tieu.md](../0-chung/muc-tieu.md) mục 4). Lý do bỏ: tách mệnh đề làm mất ngữ cảnh trong cùng bình luận ("iPhone thì pin trâu, camera đẹp": mệnh đề sau mất tên máy), và đếm theo mệnh đề cho người viết nhiều dấu phẩy nhiều phiếu hơn.
+**Từ 15/11 (phương án A), mệnh đề không còn là đơn vị đếm.** Đơn vị phân tích là cả bình luận, đếm theo (bình luận, máy, khía cạnh) ([muc-tieu.md](../0-chung/muc-tieu.md) mục 4). Lý do bỏ: tách mệnh đề làm mất ngữ cảnh trong cùng bình luận ("iPhone thì pin trâu, camera đẹp": mệnh đề sau mất tên máy), và đếm theo mệnh đề cho người viết nhiều dấu phẩy nhiều phiếu hơn.
 
 Mệnh đề vẫn được tách cho hai việc:
 - **Vị trí bằng chứng:** mỗi nhận xét trong `aspect_mentions` ghi `clause_idx`, `clause_text` là mệnh đề đầu tiên mang nhận xét đó, để người đọc thấy câu gốc ([dac-ta-suy-luan.md mục 2](../4-mo-hinh/dac-ta-suy-luan.md#2-đơn-vị-và-quy-tắc-gộp)).

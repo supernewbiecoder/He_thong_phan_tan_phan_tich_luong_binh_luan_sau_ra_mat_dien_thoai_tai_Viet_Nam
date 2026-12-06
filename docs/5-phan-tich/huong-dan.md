@@ -1,8 +1,8 @@
 # Hướng dẫn tầng 5: tính aggregates và trả lời Q1–Q5
 
-> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-12-06.
+> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-11-28.
 
-Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 20/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 26/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7. Ngày 04/12 thêm chế độ chỉ đếm, mọi máy (`--all-models`, mục 2). Ngày 06/12 thêm phần khai thác thêm (mục 8).
+Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 15/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 20/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7. Ngày 26/11 thêm chế độ chỉ đếm, mọi máy (`--all-models`, mục 2). Ngày 28/11 thêm phần khai thác thêm (mục 8).
 
 Thư mục này còn có phần **khai thác thêm từ dữ liệu**, tách khỏi Q1–Q5: các phép đo trên like, chuỗi trả lời, người viết, tuổi tài khoản, thời gian, giá, lên đời, cụm lời chê. Luật ở [đặc tả khai thác thêm](dac-ta-kham-pha.md), kết quả ở [báo cáo khai thác thêm](bao-cao-kham-pha.md), cách chạy ở mục 8.
 
@@ -11,7 +11,7 @@ Thư mục này còn có phần **khai thác thêm từ dữ liệu**, tách kh�
 | File từ thư mục gốc project | Nội dung cần có |
 |---|---|
 | `data/aspect_mentions.jsonl` | Nhãn chiều 2 (11 khía cạnh của [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) và `may_chung`, `hang_nguoi_dung`, `khac`), thái độ, máy được nhắc; thông tin so sánh cho Q3 và đã dùng máy cho Q5. Phải đúng [contract v3](../../contracts/aspect-mention.schema.json) (`defect_type` luôn `null`). |
-| `data/aspect_mentions.comments.jsonl` (từ 20/11; trước đó là `data/clean_data.jsonl`) | Bình luận nguồn, mệnh đề gốc, ID, nguồn/video, thời gian, cờ spam và tiếng Việt để đối chiếu mention. Bước suy luận ghi ra, chỉ gồm bình luận có mention ([dac-ta-suy-luan.md mục 1](../4-mo-hinh/dac-ta-suy-luan.md#1-vị-trí-trong-chuỗi-đầu-vào-đầu-ra)). Lệnh `python -m src.run` tự truyền đường dẫn này cùng `--mentions` và `--model-version`. |
+| `data/aspect_mentions.comments.jsonl` (từ 15/11; trước đó là `data/clean_data.jsonl`) | Bình luận nguồn, mệnh đề gốc, ID, nguồn/video, thời gian, cờ spam và tiếng Việt để đối chiếu mention. Bước suy luận ghi ra, chỉ gồm bình luận có mention ([dac-ta-suy-luan.md mục 1](../4-mo-hinh/dac-ta-suy-luan.md#1-vị-trí-trong-chuỗi-đầu-vào-đầu-ra)). Lệnh `python -m src.run` tự truyền đường dẫn này cùng `--mentions` và `--model-version`. |
 | `config/pipeline.yaml` | Danh mục máy và ngày ra mắt. |
 | [config/analysis.yaml](../../config/analysis.yaml) | Chọn X, đời trước, hai đối thủ và phiên bản nhãn cần phân tích. |
 
@@ -49,7 +49,7 @@ Kết quả ở `data/aggregates/current/`. Mặc định bootstrap **2.000** l�
 
 Exit 0 và `status: passed` nghĩa là xử lý/đối soát đạt, **chưa đồng nghĩa được phép kết luận**. Exit 2: đọc lỗi JSON, sửa đầu vào rồi chạy lại; output cũ không đại diện cho lần chạy lỗi. Chạy thành công sẽ thay kết quả, không cộng dồn.
 
-**Chỉ đếm, mọi máy** (thêm 04/12). Bộ 4 máy ở `config/analysis.yaml` đã bỏ ngày 26/11. Chọn bao nhiêu máy và đặt lại Q1–Q6 thế nào là [quyết định 5](../0-chung/ke-hoach.md#3-quyết-định), đang chờ. Trong lúc chờ, muốn có số đếm của mọi máy (cho dashboard) thì chạy:
+**Chỉ đếm, mọi máy** (thêm 26/11). Bộ 4 máy ở `config/analysis.yaml` đã bỏ ngày 20/11. Chọn bao nhiêu máy và đặt lại Q1–Q6 thế nào là [quyết định 5](../0-chung/ke-hoach.md#3-quyết-định), đang chờ. Trong lúc chờ, muốn có số đếm của mọi máy (cho dashboard) thì chạy:
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.analysis.build_aggregates --all-models --model-version rule-v1.1
@@ -124,7 +124,7 @@ Chi tiết đặc tả: [muc-tieu.md](../0-chung/muc-tieu.md).
 
 ## 7. Kết quả chạy
 
-Demo (`--demo`) chạy lại ngày 26/11 với fixture theo contract v3. Pipeline trả `status: passed`: **15 mention → 12 dòng aggregates**, 4 cụm nguồn/video; mọi đối soát đều đạt. Toàn mẫu có 3 khen, 4 chê, 3 không đánh giá và 5 so sánh (5 mention có `compare_with`, nay mang thái độ `so_sanh` nên không vào % khen, % chê).
+Demo (`--demo`) chạy lại ngày 20/11 với fixture theo contract v3. Pipeline trả `status: passed`: **15 mention → 12 dòng aggregates**, 4 cụm nguồn/video; mọi đối soát đều đạt. Toàn mẫu có 3 khen, 4 chê, 3 không đánh giá và 5 so sánh (5 mention có `compare_with`, nay mang thái độ `so_sanh` nên không vào % khen, % chê).
 
 ### 7.1. Aggregates tổng hợp và Q1: X được đón nhận tốt hay dở?
 

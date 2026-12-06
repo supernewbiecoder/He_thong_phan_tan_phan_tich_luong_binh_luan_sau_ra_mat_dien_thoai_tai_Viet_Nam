@@ -1,6 +1,6 @@
 # Báo cáo khai thác thêm từ dữ liệu bình luận
 
-> Mục đích: Kết quả lần chạy đầu của các phép đo khai thác thêm trên kho v4 (like, chuỗi trả lời, người viết, tuổi tài khoản, kênh người viết, thời gian, giá, lên đời, cụm lời chê), không huấn luyện mô hình mới: số đo được, ý nghĩa cho các quyết định (chốt 06/12), giới hạn; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Kết quả lần chạy đầu của các phép đo khai thác thêm trên kho v4 (like, chuỗi trả lời, người viết, tuổi tài khoản, kênh người viết, thời gian, giá, lên đời, cụm lời chê), không huấn luyện mô hình mới: số đo được, ý nghĩa cho các quyết định (chốt 28/11), giới hạn; cập nhật lần cuối: 2026-11-28.
 
 Q1–Q5 chỉ dùng một phần nhỏ của dữ liệu: máy nào, khía cạnh nào, khen hay chê. Mỗi bình luận còn mang nhiều thông tin chưa ai dùng tới: bao nhiêu người bấm like, ai trả lời ai, một người viết dưới video của những máy nào, tài khoản được tạo bao lâu rồi, kênh của người viết có bao nhiêu video và người đăng ký, viết lúc mấy giờ, trong chữ có nhắc giá hay chuyện đổi máy không. Báo cáo này rút các thông tin đó ra thành số. Nhóm có thể dùng số này cho bốn việc: chọn phạm vi phân tích ([quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)), làm bộ loại lỗi cho Q5 (việc 4.4 trong kế hoạch), thêm phép thử độ nhạy cho Q1–Q5, và viết báo cáo cuối kỳ.
 
@@ -24,8 +24,8 @@ Báo cáo không trích chữ bình luận nào. Muốn dẫn bình luận mẫu
 
 | File | Số dòng | SHA-256 |
 |---|---|---|
-| `data/processed/comments.jsonl`: tầng 2 `processing-2.0`, chạy ngày 05/12 từ raw `722d0e1e…2b45` | 473.786 | `6fe90cbd…7f8a` |
-| `data/aspect_mentions.jsonl`: nhãn PhoBERT `absa-phobert-v1.0`, chạy ngày 05/12 | 485.487 | `50703c68…89e9` |
+| `data/processed/comments.jsonl`: tầng 2 `processing-2.0`, chạy ngày 27/11 từ raw `722d0e1e…2b45` | 473.786 | `6fe90cbd…7f8a` |
+| `data/aspect_mentions.jsonl`: nhãn PhoBERT `absa-phobert-v1.0`, chạy ngày 27/11 | 485.487 | `50703c68…89e9` |
 | `config/pipeline.yaml`: danh mục 139 máy | | `2f66bf63…9e1f` |
 
 Trong 473.786 bình luận có 448.486 bình luận hợp lệ (tiếng Việt, không spam, không phải chủ kênh), thuộc 4.682 video. Sau khi bỏ bộ trùng, nhãn PhoBERT cho 337.756 lượt khen chê.
@@ -338,4 +338,4 @@ Vài cụm lẫn chữ đùa: cụm "pin yếu" có "yếu sinh lý", và các t
 2. Quyết định 5: dùng bảng độ đủ dữ liệu (mục 5) và bảng hàng xóm (mục 3) để chọn bộ máy và cặp so sánh.
 3. Việc 4.4: lấy các cụm lời chê (mục 11) làm điểm xuất phát cho bộ loại lỗi của Q5.
 4. Phép thử độ nhạy cho Q1–Q5: Net theo like, mỗi người một phiếu, bỏ tài khoản mới. Muốn thêm thì sửa đặc tả Q1–Q5 trước, cần trưởng nhóm đồng ý.
-5. Các số này đã lên dashboard ngày 06/12, ở tab "Khai thác thêm" ([hướng dẫn dashboard](../7-hien-thi/huong-dan.md)). Nhóm chưa chọn phép đo nào dùng chính thức nên tab hiện đủ cả. Số dựa trên nhãn mô hình hay luật trên chữ mang chip "Số liệu minh họa".
+5. Các số này đã lên dashboard ngày 28/11, ở tab "Khai thác thêm" ([hướng dẫn dashboard](../7-hien-thi/huong-dan.md)). Nhóm chưa chọn phép đo nào dùng chính thức nên tab hiện đủ cả. Số dựa trên nhãn mô hình hay luật trên chữ mang chip "Số liệu minh họa".

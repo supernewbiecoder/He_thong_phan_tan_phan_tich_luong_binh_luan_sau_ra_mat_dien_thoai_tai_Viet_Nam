@@ -1,6 +1,6 @@
 # Hướng dẫn gán nhãn chính thức
 
-> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-11-28.
 
 Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi về nó, gọi là sáu **chiều**:
 1. Bình luận nói về cái gì: điện thoại, video, người khác…?
@@ -12,7 +12,7 @@ Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi v�
 
 Nhãn bạn gán là **đáp án** dùng để chấm Gemini và các mô hình, nên cần gán đúng chữ người ta viết, không đoán thêm. Định nghĩa đầy đủ của từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); nếu hai file nói khác nhau thì theo đặc tả và báo lại cho trưởng nhóm. Lấy mẫu nào, ai gán, phân xử thế nào nằm ở [đặc tả gán nhãn](dac-ta.md). Mọi ví dụ trong file này đều tự soạn, không chép bình luận thật.
 
-Lịch sử: trưởng nhóm duyệt bản này ngày 26/11. Ngày 30/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 30/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)). Ngày 01/12 thêm cách ghi `@?` cho phần không thuộc máy nào được gọi tên, trong bình luận gọi tên từ hai máy (mục 9). Những dòng gán trước đó mà gọi tên từ hai máy thì nên xem lại phần máy. Ngày 02/12: tên máy ngoài danh mục viết liền, không dấu cách (`htcm8`); mã máy không phân biệt hoa thường (mục 6). Cũng ngày 02/12 thêm 10 quyết định cho các ca gặp trong nhãn LLM ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 10–19), đã đưa vào các mục 3–9 dưới đây. Ngày 03/12 thêm bước cờ tiếng Việt vào thứ tự quyết (mục 1), dòng `tieng_viet` vào bảng tra (mục 2) và cách làm phiếu hiệu chỉnh (mục 10); không đổi luật nào. Tra nhanh theo kiểu câu ở [bảng tình huống](huong-dan-tinh-huong.md).
+Lịch sử: trưởng nhóm duyệt bản này ngày 20/11. Ngày 22/11 sửa cách ghi câu so sánh cho khớp đặc tả bộ nhãn: bên hơn ghi ngay trong nhãn (`pin=@s24u>ip15prm`), không ghi ở cột ghi chú nữa. Cùng ngày viết lại câu chữ cho dễ đọc, không đổi luật nào. Nhãn Gemini đã gán trước ngày 22/11 theo bản cũ ([đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini)). Ngày 23/11 thêm cách ghi `@?` cho phần không thuộc máy nào được gọi tên, trong bình luận gọi tên từ hai máy (mục 9). Những dòng gán trước đó mà gọi tên từ hai máy thì nên xem lại phần máy. Ngày 24/11: tên máy ngoài danh mục viết liền, không dấu cách (`htcm8`); mã máy không phân biệt hoa thường (mục 6). Cũng ngày 24/11 thêm 10 quyết định cho các ca gặp trong nhãn LLM ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-1911), điểm 10–19), đã đưa vào các mục 3–9 dưới đây. Ngày 25/11 thêm bước cờ tiếng Việt vào thứ tự quyết (mục 1), dòng `tieng_viet` vào bảng tra (mục 2) và cách làm phiếu hiệu chỉnh (mục 10); không đổi luật nào. Tra nhanh theo kiểu câu ở [bảng tình huống](huong-dan-tinh-huong.md).
 
 ## 1. Gán một bình luận: thứ tự quyết
 
@@ -76,7 +76,7 @@ Các phần của điện thoại (chiều 2):
 | 4 | `L` `khong_lien_quan` | Chính trị, lịch sử, chuyện đời; **máy tính bảng, máy tính** |
 | 5 | `X` `khong_xac_dinh` | Không biết nói về cái gì; chỉ có emoji, dấu câu, tiếng cười |
 
-**Hai ngoại lệ của thứ tự trên.** Câu mẫu dự minigame và **quảng cáo, lừa đảo** là `N`, không gán phần nào ở chiều 2, kể cả khi câu khen một tính năng hay nhắc giá, mua bán ("lên đời trợ giá 5 triệu, link ở đây" → `N | | qc | k | k |`). Lý do: đó không phải ý kiến của người dùng ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 8 và điểm 20; điểm 20 chốt 06/12).
+**Hai ngoại lệ của thứ tự trên.** Câu mẫu dự minigame và **quảng cáo, lừa đảo** là `N`, không gán phần nào ở chiều 2, kể cả khi câu khen một tính năng hay nhắc giá, mua bán ("lên đời trợ giá 5 triệu, link ở đây" → `N | | qc | k | k |`). Lý do: đó không phải ý kiến của người dùng ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-1911), điểm 8 và điểm 20; điểm 20 chốt 28/11).
 
 Khi phân vân có phải `X` không, tự hỏi: "bình luận này nói về cái gì?". Nếu câu trả lời không nằm trong chữ của bình luận (hay của bình luận cha, khi bình luận này nói tiếp đúng chuyện đó) thì là `X`.
 
@@ -193,12 +193,12 @@ Những lỗi dưới đây rút từ các lần gán thử ở nhánh khám ph�
 | Gán thừa `hang`, `mc`, `pm` ở chiều 2 | B7: 7–8 lần mỗi nhãn | Chỉ gán phần bình luận tự nói tới; lý do, ví dụ không tách |
 | Lấy lời khen chê của bình luận cha gán cho con | Lô K | Bình luận cha chỉ để hiểu "nó", "cái đó" |
 | Tên máy mỗi người gõ một kiểu | Lô D2: khớp 9 trên 12 | Chọn mã từ danh sách |
-| Gán `tl` cho reply chỉ bổ sung thông tin, không có chữ đồng ý hay phản đối | Nhãn LLM đợt 02/12 | Không có chữ đó thì gán theo nội dung (`tt`, `dg`) |
-| Gán `=` cho câu hỏi "nên mua A hay B" | Nhãn LLM đợt 02/12 | Chưa nói bên nào hơn thì là `0`, mục đích `hoi` |
-| Gán `D` cho câu một hai chữ ("đẹp", "ngon", "tuyệt") | Nhãn LLM đợt 02/12 | Không rõ nói về cái gì thì là `X` |
-| Ghi tên hãng (`iphone`, `xiaomi`) vào `ten_may` | Nhãn LLM đợt 02/12 | Chỉ nhắc hãng thì `may_nhac` là `h`, để trống `ten_may` |
+| Gán `tl` cho reply chỉ bổ sung thông tin, không có chữ đồng ý hay phản đối | Nhãn LLM đợt 24/11 | Không có chữ đó thì gán theo nội dung (`tt`, `dg`) |
+| Gán `=` cho câu hỏi "nên mua A hay B" | Nhãn LLM đợt 24/11 | Chưa nói bên nào hơn thì là `0`, mục đích `hoi` |
+| Gán `D` cho câu một hai chữ ("đẹp", "ngon", "tuyệt") | Nhãn LLM đợt 24/11 | Không rõ nói về cái gì thì là `X` |
+| Ghi tên hãng (`iphone`, `xiaomi`) vào `ten_may` | Nhãn LLM đợt 24/11 | Chỉ nhắc hãng thì `may_nhac` là `h`, để trống `ten_may` |
 
-## 9. Ghi máy, so sánh, cờ tiếng Việt (duyệt 26/11)
+## 9. Ghi máy, so sánh, cờ tiếng Việt (duyệt 20/11)
 
 Luật gốc nằm ở [đặc tả bộ nhãn mục 8.1](dac-ta-bo-nhan.md#81-cách-ghi-nhãn-khi-gán-chính-thức-trưởng-nhóm-duyệt-2611). Bảng dưới để tra nhanh:
 
@@ -206,7 +206,7 @@ Luật gốc nằm ở [đặc tả bộ nhãn mục 8.1](dac-ta-bo-nhan.md#81-c
 |---|---|---|
 | Gọi tên một máy | Không cần `@` | "S24U chụp đẹp" → `cam+`, `ten_may`: `s24u` |
 | Gọi tên từ hai máy trở lên | Mỗi nhãn chiều 2 thêm `@mã máy` | "cam S24U đẹp, pin ip15 yếu" → `cam+@s24u, pin-@ip15prm` |
-| Gọi tên từ hai máy trở lên, có phần nói chung về hãng, hệ điều hành, hay về máy không gọi tên | Phần đó ghi `@?` thay cho mã máy (thêm 01/12) | "Note 4 pin trâu hơn ip6, mà nói chung iOS vẫn mượt" → `pin=@note4>ip6, pm+@?`; "S24U với ip15 đều đẹp, nhưng fan táo thì lúc nào cũng cãi" → `tk+@s24u, tk+@ip15prm, hang0@?`; "con này pin trâu hơn ip15, còn s24u thì cam đẹp" → `pin=@?>ip15prm, cam+@s24u` |
+| Gọi tên từ hai máy trở lên, có phần nói chung về hãng, hệ điều hành, hay về máy không gọi tên | Phần đó ghi `@?` thay cho mã máy (thêm 23/11) | "Note 4 pin trâu hơn ip6, mà nói chung iOS vẫn mượt" → `pin=@note4>ip6, pm+@?`; "S24U với ip15 đều đẹp, nhưng fan táo thì lúc nào cũng cãi" → `tk+@s24u, tk+@ip15prm, hang0@?`; "con này pin trâu hơn ip15, còn s24u thì cam đẹp" → `pin=@?>ip15prm, cam+@s24u` |
 | So sánh có bên hơn | `=@máy hơn>máy kém` | "pin S24U trâu hơn ip15" → `pin=@s24u>ip15prm` |
 | So sánh ngang nhau | `=@máy~máy` | "pin hai con như nhau" → `pin=@s24u~ip15prm` |
 | Không gọi tên máy nào | Không ghi máy, không đoán theo video | "con này pin trâu" → `pin+` |
@@ -218,7 +218,7 @@ Luật gốc nằm ở [đặc tả bộ nhãn mục 8.1](dac-ta-bo-nhan.md#81-c
 
 **Khi nào dùng `@?`.** Chỉ dùng trong bình luận gọi tên từ hai máy trở lên. Lúc đó mỗi phần ở `noi_ve_thai_do` phải có `@mã máy` hoặc `@?`; thiếu cả hai thì lệnh kiểm phiếu báo lỗi, để bắt trường hợp quên ghi máy. Đừng ép phần nói chung về hãng hay hệ điều hành vào một máy, cũng đừng tự thêm máy theo video để né lỗi. Hãng, thương hiệu, fan thì ghi nhãn `hang`; hệ điều hành (iOS, Android) thì ghi `pm`. Hai bên của một câu so sánh không được cùng là `?`.
 
-**Một hạn chế đã biết.** Ở dòng "gọi tên một máy, nói thêm về máy không gọi tên", mọi nhận xét đều bị tính cho máy được gọi tên. Ví dụ "con này cam đẹp, còn ip15 pin trâu": lời khen camera của "con này" cũng bị tính cho `ip15prm`, và câu so sánh với "con này" không ghi được bên hơn. Ngày 30/11 trưởng nhóm quyết giữ luật này, vì nhãn Gemini đã gán theo nó và mô hình ABSA (khía cạnh, khen chê) không bị ảnh hưởng. Sẽ xem lại khi làm phần máy được nhắc ([đặc tả bộ nhãn mục 9](dac-ta-bo-nhan.md#9-hạn-chế)).
+**Một hạn chế đã biết.** Ở dòng "gọi tên một máy, nói thêm về máy không gọi tên", mọi nhận xét đều bị tính cho máy được gọi tên. Ví dụ "con này cam đẹp, còn ip15 pin trâu": lời khen camera của "con này" cũng bị tính cho `ip15prm`, và câu so sánh với "con này" không ghi được bên hơn. Ngày 22/11 trưởng nhóm quyết giữ luật này, vì nhãn Gemini đã gán theo nó và mô hình ABSA (khía cạnh, khen chê) không bị ảnh hưởng. Sẽ xem lại khi làm phần máy được nhắc ([đặc tả bộ nhãn mục 9](dac-ta-bo-nhan.md#9-hạn-chế)).
 
 Loại lỗi kỹ thuật (cho câu Q5) chưa gán ở đợt này.
 

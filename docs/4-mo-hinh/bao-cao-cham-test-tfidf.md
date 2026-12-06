@@ -1,8 +1,8 @@
 # Đánh giá absa-tfidf-2.0 trên tập test người gán
 
-> Mục đích: Điểm của `absa-tfidf-2.0` trên mẫu người gán của video test, sinh bằng `python -m src.models.evaluate` (eval-1.0); cập nhật lần cuối: 2026-12-04.
+> Mục đích: Điểm của `absa-tfidf-2.0` trên mẫu người gán của video test, sinh bằng `python -m src.models.evaluate` (eval-1.0); cập nhật lần cuối: 2026-11-26.
 
-**Nguồn của file này (thêm ngày 06/12).** Đây là bản chép nguyên đầu ra của `evaluate.py` mà trưởng nhóm gửi, tên gốc `tom_tat (1).md`, SHA-256 `3e19ca9b93d751f141313e334ae8ce93454ff6f1f11df1e8d320a238964159be`. Ngoài đoạn này, không sửa chữ hay số nào. Báo cáo của người làm mô hình: [bao-cao-absa-tfidf.md](bao-cao-absa-tfidf.md). Bảng so với PhoBERT: [bao-cao-cham-test-phobert.md](bao-cao-cham-test-phobert.md), và [kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định).
+**Nguồn của file này (thêm ngày 28/11).** Đây là bản chép nguyên đầu ra của `evaluate.py` mà trưởng nhóm gửi, tên gốc `tom_tat (1).md`, SHA-256 `3e19ca9b93d751f141313e334ae8ce93454ff6f1f11df1e8d320a238964159be`. Ngoài đoạn này, không sửa chữ hay số nào. Báo cáo của người làm mô hình: [bao-cao-absa-tfidf.md](bao-cao-absa-tfidf.md). Bảng so với PhoBERT: [bao-cao-cham-test-phobert.md](bao-cao-cham-test-phobert.md), và [kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định).
 
 ## Dữ liệu
 

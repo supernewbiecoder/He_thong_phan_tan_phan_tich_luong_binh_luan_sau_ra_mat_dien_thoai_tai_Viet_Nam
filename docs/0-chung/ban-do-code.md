@@ -1,6 +1,6 @@
 # Bản đồ code: file nào để làm gì
 
-> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Giải thích từng thư mục và file code để làm gì, đọc gì, ghi gì; dữ liệu nào nằm trong git, dữ liệu nào nằm ngoài; muốn sửa một thứ thì sửa ở đâu; cập nhật lần cuối: 2026-11-28.
 
 Code chia theo các bước dữ liệu đi qua, mỗi bước một thư mục trong `src/`, đánh số giống thư mục tài liệu trong `docs/`. Đọc mục 1 để thấy bức tranh chung, mục 3 để tra một file cụ thể, mục 5 khi cần sửa một thứ mà không biết sửa ở đâu. Tài liệu có mục lục riêng ở [docs/README.md](../README.md).
 
@@ -8,13 +8,13 @@ Mọi lệnh chạy từ **gốc repo** bằng `python -m <module>`, trừ crawl
 
 ## 1. Dữ liệu đi qua những thư mục nào
 
-| Tầng | Làm gì | Code | Đọc | Ghi | Trạng thái (03/12) |
+| Tầng | Làm gì | Code | Đọc | Ghi | Trạng thái (25/11) |
 |---|---|---|---|---|---|
 | 1. Thu thập | Tìm video trên các kênh trong config, cào bình luận | `src/ingest/` | YouTube API, `config/pipeline.yaml` | `src/ingest/data/raw/` | Chạy được; dữ liệu v4 |
-| 2. Tiền xử lý | Làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam | `src/processing/` | file thô | `data/processed/comments.jsonl` | `processing-2.0`, đã chạy trên v4 (01/12) |
+| 2. Tiền xử lý | Làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam | `src/processing/` | file thô | `data/processed/comments.jsonl` | `processing-2.0`, đã chạy trên v4 (23/11) |
 | 3. Gán nhãn | Bộ nhãn chốt dạng code; làm sạch nhãn LLM; lấy mẫu và xuất phiếu người gán; kiểm, gộp phiếu, đo đồng thuận | `src/labeling/` | nhãn LLM gộp, file tầng 2, phiếu | `data/labels/` | Nhãn LLM đã làm sạch; phiếu tập test đã xuất, chưa ai gán |
 | 4. Mô hình, suy luận | Chia video train/test; ghép train/valid; chấm trên tập test người gán; mô hình ABSA (TF-IDF, BERT); suy luận theo cả bình luận → `aspect_mentions` | `src/models/` | file tầng 2, nhãn sạch, nhãn người | `data/labels/split.json`, `train_valid.zip`, `data/danh_gia/`, `artifacts/absa/`, `data/aspect_mentions.jsonl` | Suy luận mặc định bằng luật mốc `rule-v1.1`; chạy được bằng mô hình ABSA đã lưu (`--absa-dir`); chưa chốt mô hình |
-| 5. Phân tích | Đếm khen chê, khoảng tin cậy, kiểm định Q1–Q5; khai thác thêm từ dữ liệu (like, chuỗi trả lời, người viết, giá, cụm lời chê) | `src/analysis/` | `aspect_mentions`, file tầng 2 | `data/aggregates/`, `data/kham_pha/` | Q1–Q5 chạy cho bộ S23 Ultra đã chốt 06/12 (quyết định 5), kiểm định là kết quả sơ bộ; khai thác thêm đã chạy trên v4 (06/12, số liệu minh họa) |
+| 5. Phân tích | Đếm khen chê, khoảng tin cậy, kiểm định Q1–Q5; khai thác thêm từ dữ liệu (like, chuỗi trả lời, người viết, giá, cụm lời chê) | `src/analysis/` | `aspect_mentions`, file tầng 2 | `data/aggregates/`, `data/kham_pha/` | Q1–Q5 chạy cho bộ S23 Ultra đã chốt 28/11 (quyết định 5), kiểm định là kết quả sơ bộ; khai thác thêm đã chạy trên v4 (28/11, số liệu minh họa) |
 | 6. Lưu trữ | MongoDB 9 collection, nạp đầu ra chuỗi | `src/storage/` | đầu ra tầng 2, 4, 5 | MongoDB | Theo contract v3 |
 | 7. Hiển thị | API chỉ đọc và dashboard 6 tab (tab đầu trả lời câu hỏi Q1–Q6, tab cuối khai thác thêm) | `src/serving/` | MongoDB | trang web | Chạy được; số dựa trên nhãn mô hình là số liệu minh họa |
 
@@ -86,16 +86,16 @@ Chạy từ `src/ingest/` bằng `python -m crawler.main <lệnh>`. [Đặc tả
 | `label_coverage.py` | Bảng phân bố nhãn, lệch nhãn và độ phủ của nhãn LLM so với cả kho; ghi `phan_bo_do_phu.md`, `.json` ([cách tính](../3-gan-nhan/huong-dan-bang-phan-bo.md)) |
 | `human_sample.py` | Mẫu người gán: khoảng 1.000 câu của video test theo 23 tầng, mỗi video tối đa 15 câu, trọng số theo tầng; đợt hiệu chỉnh 50 câu; mỗi câu giao cho hai người; xuất phiếu trống. Không ghi đè phiếu đã có người điền |
 | `check_sheet.py` | `kiem`: kiểm phiếu theo luật tự kiểm của hướng dẫn gán. `gop`: gộp phiếu thành nhãn chuẩn, ghi ca lệch vào sổ phân xử, tính đồng thuận |
-| `human_mentions.py` | Nhãn người cấp bình luận (phiếu đã khớp hay đã phân xử) thành `aspect_mentions` contract v3, `label_source = "human"`, để nạp DB và xem trên dashboard; cờ `--doan-may-video` (cách đoán máy của quyết định 2, chốt 06/12). Lệnh: `python -m src.labeling.human_mentions --phieu … --comments … --output …` |
+| `human_mentions.py` | Nhãn người cấp bình luận (phiếu đã khớp hay đã phân xử) thành `aspect_mentions` contract v3, `label_source = "human"`, để nạp DB và xem trên dashboard; cờ `--doan-may-video` (cách đoán máy của quyết định 2, chốt 28/11). Lệnh: `python -m src.labeling.human_mentions --phieu … --comments … --output …` |
 | `sheet.py` | Hàm xuất phiếu dùng chung (cột phiếu, che tên, Excel có danh sách thả xuống, danh sách nhãn, danh mục máy); còn giữ cách lấy mẫu A cũ cho tới khi Công việc 11 sửa `estimate.py` và mô hình spam |
 | `full_sheets.py` | Chia toàn bộ bình luận có chữ cho 11 người theo video, xuất mỗi người một phiếu Excel (để LLM gán), kèm `chia_viec.json` |
 | `estimate.py`, `weighted_metrics.py` | Ước lượng tỉ lệ spam, không phải tiếng Việt… kèm khoảng tin cậy; precision, recall có trọng số tầng, bootstrap theo video, McNemar. `estimate.py --gemini` so luật với nhãn Gemini (số liệu minh họa); nhãn người ưu tiên mẫu gộp (`mau_gop.jsonl`), fallback mẫu A (`mau_a.jsonl`), chọn tường minh bằng `--mau` |
 | `gemini_labels.py` | Đọc file nhãn Gemini dạng phiếu, lấy nhãn spam (`quang_cao`) và không phải tiếng Việt, bỏ dòng lỗi (Công việc 11) |
 | `light_clean.py` | Làm sạch nhẹ chữ hiện trên phiếu; che tên `@…`, `+Tên Họ` |
 | `stats.py` | Công thức thống kê: khoảng Wilson, kappa, đồng ý dương, bootstrap theo cụm video, cỡ mẫu |
-| `sample.py` | Tên cũ, chỉ để các nhánh mở trước 03/12 còn import được; code mới dùng `src/io_utils.py` |
+| `sample.py` | Tên cũ, chỉ để các nhánh mở trước 25/11 còn import được; code mới dùng `src/io_utils.py` |
 
-Code khám phá nhãn (22–26/11: lấy mẫu chia lô, HAC, mã hóa mở, lô K, B7, B8) đã gỡ ngày 03/12 vì bộ nhãn đã chốt; bản đầy đủ ở commit `e6f8215` và nhánh `kham-pha-nhan`. Câu chuyện của giai đoạn đó ở [báo cáo thí nghiệm mục 4](bao-cao-thi-nghiem.md#4-giai-đoạn-2-khám-phá-nhãn-đọc-dữ-liệu-trước-khi-đặt-nhãn-222611).
+Code khám phá nhãn (16–20/11: lấy mẫu chia lô, HAC, mã hóa mở, lô K, B7, B8) đã gỡ ngày 25/11 vì bộ nhãn đã chốt; bản đầy đủ ở commit `e6f8215` và nhánh `kham-pha-nhan`. Câu chuyện của giai đoạn đó ở [báo cáo thí nghiệm mục 4](bao-cao-thi-nghiem.md#4-giai-đoạn-2-khám-phá-nhãn-đọc-dữ-liệu-trước-khi-đặt-nhãn-222611).
 
 ### `src/models/`: tầng 4, mô hình và suy luận
 
@@ -120,9 +120,9 @@ Code khám phá nhãn (22–26/11: lấy mẫu chia lô, HAC, mã hóa mở, lô
 | `absa/data.py` | Mô hình đa đầu ra (`absa-1.0`): đọc `train_valid.csv` hay `nhan_sach.jsonl`, chặn video test, chia vòng theo cột `phan`, khử câu trùng, mã hóa 56 đầu ra và đầu ra phụ, tách từ `pyvi` cho PhoBERT |
 | `absa/baselines.py` | Bộ bọc `rule-v1.1` cấp bình luận, mô hình `tfidf-lr` đa đầu ra, tối ưu ngưỡng trên validation |
 | `absa/bert_model.py`, `absa/train.py` | BERT tiếng Việt đa đầu ra (`vinai/phobert-base-v2` kèm `pyvi`, `uitnlp/visobert`): huấn luyện mixed-precision, `--fold`, `--full-train` (ngưỡng là trung bình các vòng), lưu và nạp `artifacts/absa/`; bộ suy luận `BoSuyLuanBertABSA` cho `run.py --absa-dir` |
-| `absa/val_metrics.py` | Bộ chấm validation của `absa/train.py` (điểm từng nhãn, thái độ, bootstrap theo video, ví dụ sai); chuyển từ `evaluate.py` của nhánh `xhquan/absa-bert` khi gộp (05/12). Không dùng để chấm tập test |
+| `absa/val_metrics.py` | Bộ chấm validation của `absa/train.py` (điểm từng nhãn, thái độ, bootstrap theo video, ví dụ sai); chuyển từ `evaluate.py` của nhánh `xhquan/absa-bert` khi gộp (27/11). Không dùng để chấm tập test |
 
-Mô hình ABSA (Công việc 8, 9) có hai bộ code trong `src/models/absa/`, gộp ngày 05/12: mô hình mốc TF-IDF + hồi quy logistic (`absa-tfidf-2.0`, nhánh `kien/absa-tfidf`) và mô hình đa đầu ra (`absa-1.0`: `tfidf-lr`, `visobert`, `phobert`, nhánh `xhquan/absa-bert`). Chạy BERT cần cài thêm `torch`, `transformers` (từ bản 5) và `pyvi` ([hướng dẫn](../4-mo-hinh/huong-dan.md)).
+Mô hình ABSA (Công việc 8, 9) có hai bộ code trong `src/models/absa/`, gộp ngày 27/11: mô hình mốc TF-IDF + hồi quy logistic (`absa-tfidf-2.0`, nhánh `kien/absa-tfidf`) và mô hình đa đầu ra (`absa-1.0`: `tfidf-lr`, `visobert`, `phobert`, nhánh `xhquan/absa-bert`). Chạy BERT cần cài thêm `torch`, `transformers` (từ bản 5) và `pyvi` ([hướng dẫn](../4-mo-hinh/huong-dan.md)).
 
 ### `src/analysis/`: tầng 5, aggregates và Q1–Q5
 
@@ -218,7 +218,7 @@ Chạy hết: `python -m pytest tests -q` (583 test, khoảng 2–3 phút). Mọ
 | `data/aspect_mentions*.jsonl`, `data/aggregates/` | Đầu ra suy luận và phân tích | Được, chạy lại `python -m src.run --tu suy_luan` |
 | `data/kham_pha/` | Kết quả khai thác thêm: số tổng hợp, `comment_id` để duyệt tay, manifest | Được, chạy lại `python -m src.run --tu kham_pha` (hay `python -m src.analysis.explore_run`). `mau_duyet.json` không đưa lên git |
 | `data/labels/llm/lam_sach/nhan_sach.*` | Nhãn sạch | Được, chạy lại `python -m src.labeling.clean_llm` |
-| `data/labels/phieu_toan_bo_labelled/*.csv`, `nguon/` | File gộp đã giải nén; các file nguồn của lần gộp 03/12 | `.csv` được (giải nén lại từ zip); `nguon/` giữ làm chứng |
+| `data/labels/phieu_toan_bo_labelled/*.csv`, `nguon/` | File gộp đã giải nén; các file nguồn của lần gộp 25/11 | `.csv` được (giải nén lại từ zip); `nguon/` giữ làm chứng |
 | `data/labels/mau_gop.*`, `hieu_chinh_50.jsonl`, `phieu/` | Mẫu người gán (có tầng, lộ nhãn LLM) và phiếu trống | **Không**: tập test đã chọn; người gán không được thấy tầng |
 | `data/labels/phieu_toan_bo/*.xlsx` | Phiếu toàn bộ dữ liệu cho 11 người | Được, chạy lại `full_sheets.py` |
 | `data/external/` | Dữ liệu ngoài đã chuẩn hóa | Được |
@@ -238,6 +238,6 @@ Chạy hết: `python -m pytest tests -q` (583 test, khoảng 2–3 phút). Mọ
 | Đổi định nghĩa nhãn hay cách gán | [Đặc tả bộ nhãn](../3-gan-nhan/dac-ta-bo-nhan.md) trước, rồi [hướng dẫn gán](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md) | Nhãn đã gán bằng bản cũ phải xem lại; nhãn LLM bị ảnh hưởng phải gán lại |
 | Gộp thêm nhãn LLM | File gộp `.csv` + `gop.json`, rồi `python -m src.io_utils nen …` | Chạy lại `clean_llm`, `split`, `train_data --xuat`, `label_coverage` ([cài đặt mục 3](cai-dat.md#3-dữ-liệu)) |
 | Chấm một mô hình trên tập test | `python -m src.models.evaluate --gold … --pred … --output data/danh_gia/<phiên bản>` | Mỗi mô hình đã chốt chấm đúng một lần; đổi cách chấm thì sửa [đặc tả mô hình mục 5](../4-mo-hinh/dac-ta.md#cách-chấm) và tăng `EVAL_VERSION` |
-| Đổi bộ máy cho phân tích | `config/analysis.yaml` (bộ hiện tại chốt 06/12, quyết định 5) | Chạy lại `python -m src.run --tu phan_tich` |
+| Đổi bộ máy cho phân tích | `config/analysis.yaml` (bộ hiện tại chốt 28/11, quyết định 5) | Chạy lại `python -m src.run --tu phan_tich` |
 | Thêm, đổi một phép đo khai thác thêm | [Đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md) trước, rồi `src/analysis/explore_*.py` + `tests/test_analysis_explore.py` | Tăng `EXPLORE_VERSION`, chạy lại `explore_run` và `explore_figures`, cập nhật [báo cáo](../5-phan-tich/bao-cao-kham-pha.md) |
 | Nạp DB, xem dashboard | `python -m src.run --den nap_db`, rồi `python -m src.serving.api.app` | [Hướng dẫn dashboard](../7-hien-thi/huong-dan.md) |

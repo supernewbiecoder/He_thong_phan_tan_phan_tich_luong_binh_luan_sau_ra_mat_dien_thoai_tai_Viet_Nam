@@ -1,6 +1,6 @@
 # Bảng phân bố, lệch nhãn và độ phủ được tính thế nào
 
-> Mục đích: Giải thích cách `src/labeling/label_coverage.py` tính bảng phân bố, lệch nhãn và độ phủ của nhãn LLM: đi qua từng bước, một ví dụ tính tay, các hàm, các giả định, cách tự kiểm lại số; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Giải thích cách `src/labeling/label_coverage.py` tính bảng phân bố, lệch nhãn và độ phủ của nhãn LLM: đi qua từng bước, một ví dụ tính tay, các hàm, các giả định, cách tự kiểm lại số; cập nhật lần cuối: 2026-11-25.
 
 Luật (nền tính %, các ngưỡng) ghi ở [đặc tả gán nhãn mục 3](dac-ta.md#3-nhãn-llm-gemini). File này không đặt luật mới, chỉ giải thích code làm theo luật đó thế nào.
 

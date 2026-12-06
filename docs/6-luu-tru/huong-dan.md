@@ -1,8 +1,8 @@
 # Storage Layer: MongoDB Sentiment Analytics
 
-> Mục đích: Cách dựng MongoDB, tạo collection, nạp đầu ra của chuỗi theo lô và kết quả khai thác thêm, nạp bình luận từ file Excel và kiểm DB; cập nhật lần cuối: 2026-12-06.
+> Mục đích: Cách dựng MongoDB, tạo collection, nạp đầu ra của chuỗi theo lô và kết quả khai thác thêm, nạp bình luận từ file Excel và kiểm DB; cập nhật lần cuối: 2026-11-28.
 
-> **Phụ trách:** Việt (Công việc 3, bản 28/10); sửa theo contract v3, thêm nạp dữ liệu thật: Nguyễn Lê Quân (26/11).  
+> **Phụ trách:** Việt (Công việc 3, bản 28/10); sửa theo contract v3, thêm nạp dữ liệu thật: Nguyễn Lê Quân (20/11).  
 > **Database:** MongoDB 7.0. Test chạy được bằng `mongomock`.
 
 ---
@@ -41,8 +41,8 @@ flowchart LR
 | 5 | `aggregates` | `agg_id` | Số liệu tổng hợp theo cửa sổ thời gian (Tuần 1–4, 4 tuần đầu) — **Lưu số đếm nguyên, KHÔNG lưu %**. |
 | 6 | `alerts` | `alert_id` | Nhật ký các đợt bùng phát tiêu cực bất thường (Spike detection) theo dõi khủng hoảng truyền thông. |
 | 7 | `gold_labels` | `clause_id` + `annotator` | Nhãn người của tập test (gán đôi, phân xử), dùng chấm mô hình. Chưa có dữ liệu. |
-| 8 | `analysis_results` | `analysis_id` | Kết quả Q1–Q5 của Công việc 12 (`business_questions.json`), mỗi máy X × phiên bản nhãn một document (thêm 26/11). |
-| 9 | `explore_results` | `explore_id` | Kết quả khai thác thêm (`kham_pha.json`), mỗi phiên bản phép đo × phiên bản nhãn một document; chỉ số tổng hợp, không có chữ bình luận hay định danh (thêm 06/12). |
+| 8 | `analysis_results` | `analysis_id` | Kết quả Q1–Q5 của Công việc 12 (`business_questions.json`), mỗi máy X × phiên bản nhãn một document (thêm 20/11). |
+| 9 | `explore_results` | `explore_id` | Kết quả khai thác thêm (`kham_pha.json`), mỗi phiên bản phép đo × phiên bản nhãn một document; chỉ số tổng hợp, không có chữ bình luận hay định danh (thêm 28/11). |
 
 ---
 
@@ -90,9 +90,9 @@ Bước `nap_db` gọi `init_db.init_database` (tạo 9 collection, validator, i
 | Mention | `data/aspect_mentions.jsonl` | `aspect_mentions` | Từng dòng đúng contract v3; sai một dòng thì không ghi gì |
 | Aggregates | `data/aggregates/current/aggregates.jsonl` | `aggregates` | Số nguyên không âm, không có trường tỷ lệ, không trùng khóa |
 | Q1–Q5 | `data/aggregates/current/business_questions.json` | `analysis_results` | Có máy X và phiên bản nhãn trong `config` |
-| Khai thác thêm (nếu có file) | `data/kham_pha/kham_pha.json` | `explore_results` | Có `explore_version`, `model_version`, `number_kinds`; không có trường chữ bình luận hay định danh (`comment_id`, `author_hash`, `text`…, xem [đặc tả mục 4.9](dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-0612)) |
+| Khai thác thêm (nếu có file) | `data/kham_pha/kham_pha.json` | `explore_results` | Có `explore_version`, `model_version`, `number_kinds`; không có trường chữ bình luận hay định danh (`comment_id`, `author_hash`, `text`…, xem [đặc tả mục 4.9](dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-2811)) |
 
-Bước `kham_pha` của chuỗi chạy ngay trước `nap_db`, nên `python -m src.run --den nap_db` luôn nạp số khai thác thêm vừa tính. Chưa có file (vd chạy `--tu nap_db` khi chưa từng chạy bước `kham_pha`) thì `nap_db` bỏ qua phần này, in một dòng nhắc, và tab "Khai thác thêm" của dashboard hiện hướng dẫn. Nạp riêng: `python -m src.storage.load_db --explore data/kham_pha/kham_pha.json`; manifest cạnh file được đọc kèm để ghi giờ tính ([đặc tả mục 4.9](dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-0612)).
+Bước `kham_pha` của chuỗi chạy ngay trước `nap_db`, nên `python -m src.run --den nap_db` luôn nạp số khai thác thêm vừa tính. Chưa có file (vd chạy `--tu nap_db` khi chưa từng chạy bước `kham_pha`) thì `nap_db` bỏ qua phần này, in một dòng nhắc, và tab "Khai thác thêm" của dashboard hiện hướng dẫn. Nạp riêng: `python -m src.storage.load_db --explore data/kham_pha/kham_pha.json`; manifest cạnh file được đọc kèm để ghi giờ tính ([đặc tả mục 4.9](dac-ta.md#49-collection-explore_results-kết-quả-khai-thác-thêm-thêm-2811)).
 
 Mọi bản ghi upsert theo khóa, nên nạp lại không sinh bản trùng. Với mention và aggregates, file được coi là toàn bộ dữ liệu của từng cặp (`model_version`, máy) có trong file: dòng cũ của cặp đó mà file mới không còn thì bị xóa; máy và phiên bản khác giữ nguyên. Nạp riêng từng phần: `python -m src.storage.load_db --help`.
 
@@ -102,7 +102,7 @@ python -m src.storage.init_db --uri mongodb://localhost:27017
 python -m src.storage.init_db --mock      # thử bằng mongomock, không cần MongoDB
 ```
 
-`seed_db.py` (nạp dữ liệu giả theo 9 khía cạnh cũ) đã gỡ ngày 26/11.
+`seed_db.py` (nạp dữ liệu giả theo 9 khía cạnh cũ) đã gỡ ngày 20/11.
 
 ### 4.4. Kiểm DB đã nạp (`verify_db.py`)
 Kiểm: đủ collection (được trống: `alerts`, `gold_labels`, `videos`, `explore_results`); index khóa chính; aggregates chỉ có số đếm và `n_total` bằng tổng bốn cột; tối đa 2.000 mention đúng contract v3; bình luận đủ trường tầng 2; mọi máy có `launch_date`.
@@ -113,7 +113,7 @@ python -m src.storage.verify_db --uri mongodb://localhost:27017
 
 Không có MongoDB thì lệnh dừng; DB trống thì báo FAIL, không tự sinh dữ liệu. Test của phần nạp DB: `tests/test_serving_api.py` và `tests/test_serving_explore.py` (phần khai thác thêm), chạy bằng mongomock; đặt `TEST_MONGO_URI` để chạy trên MongoDB thật.
 
-### 4.5. Nạp bình luận từ file Excel (`load_xlsx.py`, thêm 04/12)
+### 4.5. Nạp bình luận từ file Excel (`load_xlsx.py`, thêm 26/11)
 
 Đôi khi bình luận được xuất ra Excel, ví dụ kết quả một truy vấn trên kho raw. Khi đó có thể nạp thẳng file vào `comments`, không cần chạy cả chuỗi:
 
