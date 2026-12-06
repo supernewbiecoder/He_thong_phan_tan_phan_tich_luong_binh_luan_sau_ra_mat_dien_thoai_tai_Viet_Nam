@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm thử toàn bộ khung dữ liệu, chống rò rỉ, đánh giá, mô hình mốc TF-IDF+LR, mô hình BERT đa đầu ra (dùng cấu hình nhỏ chạy offline) và tích hợp suy luận contract v3 bằng câu tự soạn; cập nhật lần cuối: 2026-12-02."""
+"""Mục đích: Kiểm thử toàn bộ khung dữ liệu, chống rò rỉ, đánh giá, mô hình mốc TF-IDF+LR, mô hình BERT đa đầu ra (dùng cấu hình nhỏ chạy offline) và tích hợp suy luận contract v3 bằng câu tự soạn; test BERT tự bỏ qua khi máy chưa cài PyTorch, transformers (requirements.txt không có hai thư viện này), các test khác vẫn chạy; cập nhật lần cuối: 2026-12-06."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 
 import jsonschema
 import numpy as np
-from transformers import BertConfig
+import pytest
 
 from src.models import run as suy_luan_run
 from src.models.absa import KC_PAIRS, KC_TO_IDX
@@ -197,6 +197,8 @@ def test_tfidf_lr_evaluate_va_suy_luan_contract_v3(tmp_path: Path):
 
 
 def test_bert_absa_da_dau_ra_offline(tmp_path: Path):
+    pytest.importorskip("torch", reason="chưa cài PyTorch (xem docs/4-mo-hinh/huong-dan-chay-phobert.md mục 2)")
+    BertConfig = pytest.importorskip("transformers", reason="chưa cài transformers").BertConfig
     from src.models.absa.bert_model import MultiTaskBertABSA, huan_luyen_bert
 
     ds = _bo_du_lieu_gia()

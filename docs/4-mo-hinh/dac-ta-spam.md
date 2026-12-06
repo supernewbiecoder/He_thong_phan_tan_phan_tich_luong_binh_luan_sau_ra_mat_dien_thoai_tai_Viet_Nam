@@ -1,6 +1,6 @@
 # Đặc tả phát hiện spam (Công việc 11)
 
-> Mục đích: Cách đo luật lọc spam và luật nhận tiếng Việt bằng nhãn người, cách so luật với một mô hình học máy, và khi nào thì thay luật; cập nhật lần cuối: 2026-12-04.
+> Mục đích: Cách đo luật lọc spam và luật nhận tiếng Việt bằng nhãn người, cách so luật với một mô hình học máy, và khi nào thì thay luật; cập nhật lần cuối: 2026-12-06.
 
 Trước khi đếm khen chê, chuỗi xử lý bỏ hai loại bình luận: spam (quảng cáo, mời liên hệ, lừa đảo, cờ bạc) và bình luận không phải tiếng Việt. Việc bỏ này làm bằng luật ở bước tiền xử lý ([đặc tả gắn cờ](../2-tien-xu-ly/dac-ta-gan-co.md), code `src/processing/flags.py`). Luật được viết theo hướng "chắc mới gắn cờ", vì gắn nhầm một bình luận thật là mất một lời khen chê thật. Nhưng chưa ai đo nó đúng bao nhiêu, bỏ sót bao nhiêu. Tài liệu này quy định cách đo, và cách thử xem một mô hình học máy có làm tốt hơn không.
 
@@ -86,7 +86,7 @@ Nhãn Gemini: `toan_bo_merged_labelled_train.csv`, 136.473 dòng, SHA-256 `f2047
 
 **Quyết định (02/12): giữ luật.** Mục 5 chỉ cho thay luật khi mô hình tốt hơn có ý nghĩa trên nhãn người. Hiện chưa đủ spam trong video test để so. Phần luật làm sai (minigame) không ảnh hưởng tới Q1–Q5.
 
-**Đề xuất, chờ nhóm quyết:** tách minigame khỏi spam thành một cờ riêng `is_minigame` ở tầng 2. Làm vậy thì số đo spam sạch hơn, và Q6 (PR #2) cũng cần cờ này. Đổi thì theo mục 5: sửa `flags.py`, đặc tả gắn cờ, test, và tăng `PIPELINE_VERSION`.
+**Đề xuất, để sau hạn nộp** ([kế hoạch, quyết định 15](../0-chung/ke-hoach.md#3-quyết-định), 06/12): tách minigame khỏi spam thành một cờ riêng `is_minigame` ở tầng 2. Làm vậy thì số đo spam sạch hơn, và Q6 (PR #2) cũng cần cờ này. Đổi thì theo mục 5: sửa `flags.py`, đặc tả gắn cờ, test, và tăng `PIPELINE_VERSION`.
 
 **Cảnh báo cho người huấn luyện ABSA:** file Gemini "train" ở trên có dòng thuộc video test của `split.json`. Phải lọc bỏ các dòng này trước khi huấn luyện. Ví dụ cách lọc ở `src/models/spam/train.py`. Lưu ý: split-2.0 (270 video test) khác split-1.0 (940 video test), các số đo cũ theo split-1.0 đã cũ.
 

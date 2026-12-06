@@ -86,7 +86,7 @@ Một vài điều nên biết:
 - Mỗi lần chạy, các bước từ tiền xử lý trở đi **ghi đè** kết quả lần trước. Muốn giữ bản của luật mốc để so, hãy chép ba file `data/aspect_mentions*` (và thư mục `data/kham_pha/`) sang chỗ khác trước khi chạy.
 - File tầng 2 đã có và không đổi thì bỏ bước đầu: `python -m src.run --tu suy_luan --absa-dir artifacts/absa/full_train/phobert`.
 - Chạy thử trên 2.000 bình luận để kiểm máy trước: `python -m src.models.run --absa-dir artifacts/absa/full_train/phobert --limit 2000 --output data/thu/aspect_mentions.jsonl`.
-- Bộ 4 máy ở `config/analysis.yaml` đã bỏ từ 26/11, nên Q1–Q5 của bước `phan_tich` chỉ để thử chuỗi. Muốn có số đếm của **mọi máy** cho dashboard thì chạy thêm lệnh dưới. Thư mục ra để riêng, khỏi đè số đếm của luật mốc ở `data/aggregates/all_models/`:
+- Bộ 4 máy ở `config/analysis.yaml` (Galaxy S23 Ultra, S22 Ultra, iPhone 14 Pro Max, Xiaomi 13 Ultra) là bộ trình bày sâu chốt ngày 06/12 ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)): bước `phan_tich` kiểm định Q1–Q5 cho bộ này. Muốn có số đếm của **mọi máy** cho dashboard thì chạy thêm lệnh dưới. Thư mục ra để riêng, khỏi đè số đếm của luật mốc ở `data/aggregates/all_models/`:
 
 ```powershell
 python -m src.analysis.build_aggregates --all-models --model-version absa-phobert-v1.0 --output data/aggregates/all_models_phobert

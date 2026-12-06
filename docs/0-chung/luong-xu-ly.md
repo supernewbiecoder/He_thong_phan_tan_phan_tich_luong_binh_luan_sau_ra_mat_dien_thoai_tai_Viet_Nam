@@ -36,7 +36,7 @@ flowchart LR
 | 1. Thu thập | Crawler cào bình luận theo lịch riêng của nó (`crawler.main run`), hay một lượt trong chuỗi bằng `--tu thu_thap` (discover rồi crawl) ([hướng dẫn](../1-thu-thap/huong-dan.md)) | `src/ingest/data/raw/comments.jsonl` | Chạy được; dữ liệu v4 |
 | 2. Tiền xử lý | Làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam | `data/processed/comments.jsonl` | Chạy được (`processing-2.0`); đã chạy trên v4 ngày 01/12 |
 | 3. Suy luận | Mỗi bình luận không spam, là tiếng Việt: tìm khía cạnh, khen chê, máy được nhắc, đã dùng máy | `data/aspect_mentions.jsonl` (contract v3) | Mặc định luật từ khóa tạm thời `rule-v1.1`; chạy được bằng mô hình ABSA đã lưu (`--absa-dir`), chưa chốt mô hình |
-| 4. Tổng hợp, phân tích | Đếm theo máy × khía cạnh × tuần × video; trả lời Q1–Q5 bằng khoảng tin cậy bootstrap theo video và hiệu chỉnh Holm | `data/aggregates/` | Chạy được, nhưng chỉ nhận bộ 4 máy cũ (chờ quyết định 5) |
+| 4. Tổng hợp, phân tích | Đếm theo máy × khía cạnh × tuần × video; trả lời Q1–Q5 bằng khoảng tin cậy bootstrap theo video và hiệu chỉnh Holm | `data/aggregates/` | Chạy được. Q1–Q5 kiểm định cho bộ S23 Ultra chốt 06/12 (quyết định 5); mọi máy khác chỉ đếm (`--all-models`) |
 | 5. Khai thác thêm | Các phép đo không huấn luyện mô hình mới, trên file tầng 2 và file nhận xét của bước suy luận ([đặc tả](../5-phan-tich/dac-ta-kham-pha.md)) | `data/kham_pha/kham_pha.json` và manifest | Chạy được (`explore-1.0`); 85 giây trên v4 ngày 06/12 (theo manifest) |
 | 6. Nạp DB | Danh mục máy, bình luận (bỏ `author_name`), nhận xét, số đếm, kết quả Q1–Q5, kết quả khai thác thêm | MongoDB | Chạy được; chưa nạp bảng `videos` |
 | 7. Hiển thị | API chỉ đọc và dashboard 6 tab (tab đầu trả lời câu hỏi Q1–Q6, tab cuối khai thác thêm) | Trang web | Chạy được; số dựa trên nhãn mô hình là số liệu minh họa |
@@ -75,7 +75,7 @@ Xem log và manifest trước khi dùng số. Số trong báo cáo chính thức
 
 ## 3. Giai đoạn 2: streaming (để sau)
 
-Chỉ làm khi giai đoạn 1 xong. Có bắt buộc hay không là quyết định 10 trong [kế hoạch](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm): tên đề tài có chữ "hệ thống phân tán" và "luồng". Phương án A hợp với streaming: mỗi tin nhắn Kafka là một bình luận, xử lý độc lập.
+Chỉ làm khi giai đoạn 1 xong. Có bắt buộc hay không là quyết định 10 trong [kế hoạch](ke-hoach.md#3-quyết-định): tên đề tài có chữ "hệ thống phân tán" và "luồng". Phương án A hợp với streaming: mỗi tin nhắn Kafka là một bình luận, xử lý độc lập.
 
 ```text
 replay (src/ingest) → Kafka raw_comments (khóa video_id)

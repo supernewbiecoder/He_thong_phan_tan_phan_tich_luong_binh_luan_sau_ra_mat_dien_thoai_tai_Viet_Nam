@@ -1,13 +1,13 @@
 # Quy tắc cho trợ lý AI làm việc trong repo
 
-> Mục đích: Luật bắt buộc cho mọi trợ lý AI (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini…) khi đọc, sửa code, tài liệu hay dữ liệu của dự án; người trong nhóm cũng theo; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Luật bắt buộc cho mọi trợ lý AI (Claude Code, Codex, Cursor, Copilot, ChatGPT, Gemini…) khi đọc, sửa code, tài liệu hay dữ liệu của dự án; người trong nhóm cũng theo; cập nhật lần cuối: 2026-12-06.
 
 Claude Code đọc file này qua `CLAUDE.md`. Codex, Cursor, Copilot tự đọc `AGENTS.md`. Dùng ChatGPT hay Gemini trên web thì dán file này vào đầu cuộc trò chuyện.
 
 ## 0. Trước khi làm
 
 1. Đọc [README.md](README.md), [mục lục tài liệu](docs/README.md), [kế hoạch](docs/0-chung/ke-hoach.md) mục 1–3, và **đặc tả của tầng sắp sửa**. Muốn biết vì sao một quyết định được đưa ra thì đọc [báo cáo thí nghiệm](docs/0-chung/bao-cao-thi-nghiem.md).
-2. Việc được giao nằm trong "quyết định đang chờ" ([kế hoạch mục 3](docs/0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm), [đặc tả tầng 2 mục 7](docs/2-tien-xu-ly/dac-ta.md#7-quyết-định-đang-chờ-nhóm)) thì **dừng và hỏi người giao việc**, không tự chọn.
+2. Việc được giao nằm trong "quyết định đang chờ" ([kế hoạch mục 3](docs/0-chung/ke-hoach.md#3-quyết-định), [đặc tả tầng 2 mục 7](docs/2-tien-xu-ly/dac-ta.md#7-quyết-định-của-nhóm)) thì **dừng và hỏi người giao việc**, không tự chọn.
 3. Yêu cầu mơ hồ, hay mâu thuẫn với đặc tả thì hỏi trước khi làm.
 
 ## 1. Đặc tả là nguồn chân lý
@@ -75,8 +75,8 @@ Mỗi tầng có đặc tả, ánh xạ thẳng tới code và test:
 - **Đơn vị phân tích là cả bình luận** (phương án A, 20/11). Đếm theo (bình luận, máy, khía cạnh). Mỗi bộ có tối đa một lời khen và một lời chê. Mệnh đề chỉ là vị trí bằng chứng (`clause_idx`) và đơn vị chấm của luật mốc.
 - **Máy được nhắc** xét cả bình luận: mệnh đề → mệnh đề trước → cả bình luận → bình luận cha → máy của video ([đặc tả suy luận mục 5](docs/4-mo-hinh/dac-ta-suy-luan.md#5-máy-được-nhắc)).
 - **Chạy theo lô mỗi ngày** bằng `python -m src.run`. Streaming để sau.
-- **Mô hình** chọn bằng số đo trên tập test chung. Chọn mô hình đơn giản nhất mà kết luận Q1–Q5 không khác mô hình tốt nhất. Không mặc định dùng PhoBERT.
-- **Làm mô hình ABSA trước** (30/11). Phạm vi phân tích (bao nhiêu máy, cách đặt lại Q1–Q6) quyết sau; trong lúc chờ, không sửa code CV12 hay `muc-tieu.md` theo một bộ máy tự chọn.
+- **Mô hình** chọn bằng số đo trên tập test chung. Chọn mô hình đơn giản nhất mà kết luận Q1–Q5 không khác mô hình tốt nhất. Không mặc định dùng PhoBERT trong code: mặc định của chuỗi vẫn là luật mốc `rule-v1.1`. Bản nộp 06/12 chạy bằng PhoBERT `absa-phobert-v1.0` qua `--absa-dir` ([kế hoạch, quyết định 13](docs/0-chung/ke-hoach.md#3-quyết-định), kèm chỗ lệch luật chọn).
+- **Làm mô hình ABSA trước** (30/11). **Phạm vi máy chốt 06/12** ([kế hoạch, quyết định 5](docs/0-chung/ke-hoach.md#3-quyết-định); [mục tiêu mục 7](docs/0-chung/muc-tieu.md#7-phạm-vi-máy-chốt-0612)): mọi máy được đếm trên dashboard; bộ Galaxy S23 Ultra, S22 Ultra, iPhone 14 Pro Max, Xiaomi 13 Ultra được kiểm định đủ. Q3b và Q6 cắt khỏi bản nộp (quyết định 9).
 - **Nhãn train, validation là nhãn LLM (Gemini)** theo bộ nhãn chốt; **tập test là một mẫu người gán gộp** khoảng 1.000 bình luận của video test, thay mẫu A và mẫu B (30/11, [đặc tả gán nhãn](docs/3-gan-nhan/dac-ta.md)). Mọi mô hình chấm kèm mốc `rule-v1.1`, TF-IDF + LR và chính nhãn LLM.
 - **Chia train/test** (03/12): video test chọn một lần, trong các video có nhãn LLM phủ từ 95% (khoảng 20% số câu, cân đời máy theo kho, mỗi nguồn gán lớn ít nhất 8%), ghi `data/labels/split.json` bản `split-2.0`. Phần còn lại chia 5 phần theo video để chọn tham số và ngưỡng; tập test người gán chấm mỗi mô hình đúng một lần ([đặc tả mô hình mục 5](docs/4-mo-hinh/dac-ta.md#5-chia-tập-và-chấm-điểm), [đặc tả gán nhãn mục 4](docs/3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)).
 

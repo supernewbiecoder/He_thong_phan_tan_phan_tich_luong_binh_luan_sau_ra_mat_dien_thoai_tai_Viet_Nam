@@ -6,7 +6,7 @@
 
 **Cập nhật 06/12:** thêm collection thứ 9 `explore_results` (mục 4.9). Collection này giữ kết quả khai thác thêm (`kham_pha.json`, [đặc tả khai thác thêm](../5-phan-tich/dac-ta-kham-pha.md)) cho tab "Khai thác thêm" của dashboard. Nó chỉ chứa số tổng hợp.
 
-**Cập nhật 30/11:** sửa các đoạn còn theo bản 28/10 cho khớp [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) và [muc-tieu.md](../0-chung/muc-tieu.md): 8 collection; `aspect_mentions` theo cả bình luận (phương án A); `gold_labels` là nhãn của mẫu người gán; kiểm định do Công việc 12 tính (bootstrap theo video, Holm), không dùng Mann-Kendall hay Z-test Bonferroni; `launch_date` là ngày công bố đầu tiên. Ví dụ dùng `s23u` chỉ để minh họa định dạng: phạm vi máy chờ [quyết định 5 của kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm).
+**Cập nhật 30/11:** sửa các đoạn còn theo bản 28/10 cho khớp [thiết kế dữ liệu](../0-chung/thiet-ke-du-lieu.md) và [muc-tieu.md](../0-chung/muc-tieu.md): 8 collection; `aspect_mentions` theo cả bình luận (phương án A); `gold_labels` là nhãn của mẫu người gán; kiểm định do Công việc 12 tính (bootstrap theo video, Holm), không dùng Mann-Kendall hay Z-test Bonferroni; `launch_date` là ngày công bố đầu tiên. Ví dụ dùng `s23u` chỉ để minh họa định dạng: phạm vi máy chờ [quyết định 5 của kế hoạch](../0-chung/ke-hoach.md#3-quyết-định).
 
 **Cập nhật 26/11 (Nguyễn Lê Quân, theo contract `aspect-mention` v3):** bản gốc ngày 28/10 của Việt viết theo 9 khía cạnh cũ và schema v1. Bản này đổi:
 - mã khía cạnh, thái độ theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) (trong code: `src/labeling/final_labels.py`); `defect_type` luôn `null`;

@@ -41,7 +41,7 @@ Khi nạp bình luận, `author_name` bị bỏ ([AGENTS.md mục 3](../../AGENT
 
 | Tab | Endpoint | Nguồn | Nội dung |
 |---|---|---|---|
-| Trả lời câu hỏi | `/api/questions` | `aggregates`, `aspect_mentions`, `comments`, `analysis_results` | Mỗi câu Q1–Q6: đo bằng gì, lấy từ đâu, máy X có bao nhiêu dữ liệu, Công việc 12 làm được bao nhiêu kiểm định và vì sao, điều kiện, đánh giá khả thi (đề xuất, [báo cáo mục 7](bao-cao.md#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212)). Q6 gọi `/api/q6` (PR #2); chưa có thì ghi "chờ PR #2" |
+| Trả lời câu hỏi | `/api/questions` | `aggregates`, `aspect_mentions`, `comments`, `analysis_results` | Mỗi câu Q1–Q6: đo bằng gì, lấy từ đâu, máy X có bao nhiêu dữ liệu, Công việc 12 làm được bao nhiêu kiểm định và vì sao, điều kiện, đánh giá khả thi (đề xuất, [báo cáo mục 7](bao-cao.md#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212)). Q6 gọi `/api/q6` (PR #2, cắt khỏi bản nộp 06/12); chưa có endpoint thì ghi "Cắt khỏi bản nộp" |
 | Theo dõi ra mắt | `/api/launch` | `aggregates`, `aspect_mentions`, `alerts`, `analysis_results` | Q1: Net theo tuần của X, đời trước, đối thủ. Q2: khen, chê theo 11 khía cạnh, bình luận mẫu. Q5: lời chê của người đã dùng máy, theo khía cạnh. Cảnh báo |
 | So sánh mẫu máy | `/api/compare` | như trên | Q3a: ma trận khía cạnh × máy. Q3b: so sánh trực tiếp (thái độ `so_sanh`). Q4: đời trước → đời này |
 | Sức khỏe hệ thống | `/api/system` | mọi collection | Số bản ghi, kết quả lọc spam theo lý do của `src/processing/flags.py`, nguồn nhãn đang phục vụ, độ trễ đo thật của API |
@@ -100,6 +100,6 @@ Với `TEST_MONGO_URI`, mỗi test dùng một database tạm tên `test_cv13_�
 
 - Word cloud của bản nháp EDA: không có trong DB nên không đưa vào tab tổng quan.
 - Sinh cảnh báo: tab chỉ đọc collection `alerts`; phần tính cảnh báo thuộc luồng streaming (để sau).
-- Q1–Q5 vẫn theo bộ 4 máy ở `config/analysis.yaml` cho tới khi Công việc 12 bỏ phụ thuộc này. Phạm vi phân tích quyết sau khi xong mô hình ABSA ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)).
+- Q1–Q5 kiểm định cho một bộ 4 máy ở `config/analysis.yaml`. Ngày 06/12 chốt giữ bộ S23 Ultra đang có; mọi máy khác chỉ đếm và xem ([kế hoạch, quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)). Khối Q3b, Q6 cắt khỏi bản nộp (quyết định 9).
 - Xác thực người dùng: API chỉ đọc, dùng trong mạng nội bộ của nhóm.
 - Tab khai thác thêm chỉ hiện lần nạp mới nhất, chưa chọn được lần nạp cũ hơn. Nhóm chưa chọn phép đo nào dùng chính thức, nên tab hiện đủ các phép đo của đặc tả khai thác thêm.

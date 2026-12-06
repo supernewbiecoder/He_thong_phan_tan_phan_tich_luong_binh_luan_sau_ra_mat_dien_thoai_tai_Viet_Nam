@@ -127,7 +127,7 @@ Hết hạn mức giữa chừng thì hôm sau chạy lại đúng lệnh đó, 
 
 ## 9. Chia việc cho hai máy
 
-Dùng khi muốn chia khối lượng cho hai khóa API. Máy `p1` là máy **tổng hợp**: giữ dữ liệu chính, nhận dữ liệu của `p2` và ghi vào bộ dữ liệu. Lưu ý: chính sách YouTube coi việc chạy một crawler bằng hai project để nhân đôi hạn mức là vùng xám (quyết định 8 của [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); cách tuân thủ là một khóa, chạy lâu hơn, hay xin tăng hạn mức.
+Dùng khi muốn chia khối lượng cho hai khóa API. Máy `p1` là máy **tổng hợp**: giữ dữ liệu chính, nhận dữ liệu của `p2` và ghi vào bộ dữ liệu. Lưu ý: chính sách YouTube coi việc chạy một crawler bằng hai project để nhân đôi hạn mức là vùng xám (quyết định 8 của [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định)); cách tuân thủ là một khóa, chạy lâu hơn, hay xin tăng hạn mức.
 
 **Phải giống nhau giữa hai máy:** cùng commit code, cùng `config/pipeline.yaml`, **cùng `AUTHOR_SALT`** (khác salt thì không gộp được người viết), cùng múi giờ, `window_weeks`, `output.layout: single`.
 

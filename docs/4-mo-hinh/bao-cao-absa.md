@@ -133,7 +133,7 @@ Bảng dưới trình bày F1 thái độ ở hai chế độ: **(A) Toàn cục
 
 ## 5. Phân tích lỗi trên 4 hiện tượng ngôn ngữ khó
 
-Theo yêu cầu tại [kế hoạch mục 3.3](../0-chung/ke-hoach.md#gd3-mô-hình-absa) và [đặc tả mô hình mục 5](dac-ta.md#5-chia-tập-và-chấm-điểm), bảng dưới đo Joint-44 F1 riêng trên 4 lát cắt khó của tập Validation:
+Theo yêu cầu tại [kế hoạch mục 3.3](../0-chung/ke-hoach.md#gđ3-mô-hình-absa) và [đặc tả mô hình mục 5](dac-ta.md#5-chia-tập-và-chấm-điểm), bảng dưới đo Joint-44 F1 riêng trên 4 lát cắt khó của tập Validation:
 
 | Lát cắt ngôn ngữ | Số bình luận Val | Support cặp (KC × thái độ) | `rule-v1.1` F1 | `tfidf-lr` F1 | `visobert` F1 | `phobert` F1 | Cải thiện (`phobert` vs `rule`) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -157,6 +157,6 @@ Tổng tỷ lệ bình luận có ít nhất một nhãn trong 44 cặp đoán l
 2. **So sánh hai ứng viên BERT:**
    - **`absa-phobert-v1.0`** dẫn đầu toàn diện về độ chính xác trên Validation (+3,49 điểm % Micro-F1 khía cạnh và +4,64 điểm % Micro-F1 Joint-44 so với `visobert`), phù hợp nhất cho **chuỗi chạy theo lô hằng ngày** (`src/run.py`).
    - **`absa-visobert-v1.0`** đứng thứ hai, huấn luyện và suy luận nhanh gấp ~2,3–3,0 lần và không phụ thuộc bước tách từ `pyvi` trên CPU, là ứng viên sáng giá nếu triển khai luồng streaming độ trễ thấp hoặc nếu trên tập test người gán kết luận Q1–Q5 không khác biệt so với `phobert`.
-3. **Bước kế tiếp bắt buộc trước khi chốt `MODEL_VERSION` mặc định (mục 3.5 của [kế hoạch](../0-chung/ke-hoach.md#gd3-mô-hình-absa)):**
-   - Khi nhóm hoàn thành và khóa **tập test người gán (~1.000 bình luận của video test)**, chạy một lệnh duy nhất `python -m src.models.evaluate` (theo [hướng dẫn mục 4](huong-dan.md#4-bước-3-chấm-điểm-độc-lập-trên-tập-test-người-gán-khi-có)) để chấm đồng thời `rule-v1.1`, `absa-tfidf-lr-v1.0`, `absa-visobert-v1.0`, `absa-phobert-v1.0` và chính nhãn Gemini có trọng số tầng.
+3. **Bước kế tiếp bắt buộc trước khi chốt `MODEL_VERSION` mặc định (mục 3.5 của [kế hoạch](../0-chung/ke-hoach.md#gđ3-mô-hình-absa)):**
+   - Khi nhóm hoàn thành và khóa **tập test người gán (~1.000 bình luận của video test)**, chạy một lệnh duy nhất `python -m src.models.evaluate` (theo [hướng dẫn mục 4](huong-dan.md#4-bước-3-chấm-điểm)) để chấm đồng thời `rule-v1.1`, `absa-tfidf-lr-v1.0`, `absa-visobert-v1.0`, `absa-phobert-v1.0` và chính nhãn Gemini có trọng số tầng.
    - Áp dụng luật chọn mô hình ở [muc-tieu.md mục 6](../0-chung/muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu): chọn mô hình đơn giản nhất mà kết luận Q1–Q5 không khác mô hình tốt nhất.

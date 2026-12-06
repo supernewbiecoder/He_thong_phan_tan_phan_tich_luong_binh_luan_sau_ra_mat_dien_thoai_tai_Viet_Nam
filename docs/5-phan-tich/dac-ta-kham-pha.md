@@ -231,7 +231,7 @@ Chạy lại cùng đầu vào thì ra cùng kết quả, trừ thời điểm c
 
 ## 6. Ngoài phạm vi
 
-- Không tính Q1–Q5, không sửa `config/analysis.yaml` hay code Công việc 12 (quyết định 5 đang chờ).
+- Không tính Q1–Q5, không sửa `config/analysis.yaml` hay code Công việc 12 (quyết định 5 chốt 06/12 là giữ bộ đang có).
 - Không gắn cờ Q6. Ba cờ trùng câu, dán nhiều video và đăng dồn đã có ở PR #2 (`/api/q6`).
 - Dashboard không tính thêm phép đo nào ngoài các phép đo ở mục 3. Nhóm chưa chọn phép đo nào dùng chính thức, nên tab "Khai thác thêm" hiện đủ cả.
 - Không dùng thông tin kênh hay lượt xem, vì `videos.jsonl` chưa có trong kho chung.

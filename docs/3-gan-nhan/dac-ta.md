@@ -1,6 +1,6 @@
 # Đặc tả gán nhãn
 
-> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người, chuyển nhãn người thành mention cho dashboard; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Nhãn của dự án lấy từ đâu (Gemini cho huấn luyện, người gán cho tập test), lấy mẫu người gán thế nào, gán đôi, phân xử, đo đồng thuận, và tính tỷ lệ kèm khoảng tin cậy từ nhãn người, chuyển nhãn người thành mention cho dashboard; cập nhật lần cuối: 2026-12-06.
 
 Muốn dạy máy nhận ra khía cạnh và khen chê, phải có nhiều bình luận đã gắn nhãn để nó học. Muốn biết nó học có đúng không, phải có thêm một bộ bình luận đã biết đáp án để chấm. Hai việc này cần hai loại nhãn khác nhau, và tài liệu này quy định cả hai. Định nghĩa từng nhãn nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md); cách gán một bình luận cụ thể nằm ở [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md).
 
@@ -187,7 +187,7 @@ Lệnh `python -m src.labeling.human_mentions --phieu <phiếu> --comments <file
 - Không tạo mention cho bình luận người gán ghi không phải tiếng Việt hay có mục đích `quang_cao`.
 - Mỗi phần của `noi_ve_thai_do` và mỗi thái độ của phần đó là một mention: `label_source = "human"`, `confidence = null`, `is_owner` từ `da_dung`, `purposes` từ `muc_dich`, `model_mention` từ `may_nhac`. `compare_with`, `compare_winner` lấy từ `@a>b`, `@a~b` và chỉ ghi ở mention có thái độ `so_sanh`.
 - `target_model` theo `@mã máy`, không có `@` thì theo mã duy nhất ở `ten_may` (`target_model_source = "nguoi_gan"`). Phần ghi `@?`, bình luận không gọi tên máy, hay mã ngoài danh mục máy thì để `null` (`khong_ro`).
-- Cờ `--doan-may-video`: phần có `target_model = null` lấy máy của video khi video chỉ về một máy (`target_model_source = "video"`), và `model_version` thêm đuôi `-video`. Đây là quyết định 2 đang chờ ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); cờ chỉ để so ngang với `rule-v1.1` vốn đoán như vậy, không phải lựa chọn của nhóm.
+- Cờ `--doan-may-video`: phần có `target_model = null` lấy máy của video khi video chỉ về một máy (`target_model_source = "video"`), và `model_version` thêm đuôi `-video`. Đây là cách đoán máy mà quyết định 2 chốt ngày 06/12 ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)); cờ để so ngang với `rule-v1.1` và PhoBERT, vốn đoán như vậy.
 - Nhãn người không chỉ mệnh đề, nên `clause_idx` là mệnh đề bằng chứng **ước đoán**: mệnh đề đầu tiên có từ khóa của khía cạnh (`src/models/aspect/keywords.py`), không có thì mệnh đề đầu; trùng `mention_id` (vd vừa khen vừa chê một khía cạnh) thì lấy mệnh đề kế tiếp chưa dùng. Hết mệnh đề thì mention bị bỏ và được đếm trong manifest. Đừng dùng `clause_idx` của nhãn người để chấm vị trí bằng chứng.
 - Bước này không thay `gold_labels` (vẫn chưa có code) và không đổi cách chấm của `evaluate.py`, vốn đọc thẳng `noi_ve`.
 

@@ -368,7 +368,7 @@ function questionData(q, d) {
     case "Q3a": return `${fmtInt(x.cells_enough)}/${fmtInt(x.cells)} ô máy × khía cạnh đủ dữ liệu. Đối thủ: ${x.peers.length ? x.peers.map((p) => `${esc(title(p.model_id))} (${fmtInt(p.n_opinionated)} lượt)`).join(", ") : "chưa khai báo"}.`;
     case "Q3b": return `${fmtInt(x.n_comparison_mentions)} nhận xét so sánh trực tiếp giữa X và đời trước, đối thủ (${fmtInt(x.n_decisive)} có bên thắng), đếm giống tab “So sánh mẫu máy”.`;
     case "Q4": return x.predecessor ? `Đời trước ${esc(title(x.predecessor))}: ${fmtInt(x.n_opinionated_predecessor)} lượt khen + chê trong 4 tuần đầu.` : "Chưa biết đời trước của máy này.";
-    case "Q5": return `${fmtInt(x.n_owner_negative)} lời chê do người đã dùng máy viết.`;
+    case "Q5": return `${fmtInt(x.n_owner_negative)} lời chê do người đã dùng máy viết, tính mọi nhãn chiều 2 (bảng Q5 ở tab "Theo dõi ra mắt" chỉ đếm 11 khía cạnh, bỏ "cả máy" và "hãng").`;
     case "Q6": return `${fmtInt(x.n_comments)} bình luận dưới video của máy X để dò dấu hiệu phối hợp.`;
     default: return "";
   }
@@ -407,7 +407,7 @@ function renderQuestions(d) {
   loadQ6();
 }
 
-/** Q6 nằm ở PR #2 (/api/q6). API trả 404 (chưa có endpoint) thì ghi rõ, không vẽ gì.
+/** Q6 nằm ở PR #2 (/api/q6), cắt khỏi bản nộp 06/12 (kế hoạch, quyết định 9). API trả 404 (chưa có endpoint) thì ghi rõ, không vẽ gì.
  *  Kết quả lưu theo máy và phiên bản; người dùng đã đổi tab, máy hay phiên bản trong lúc chờ thì bỏ kết quả cũ. */
 async function loadQ6() {
   const slot = () => $("#q6-slot");
@@ -419,7 +419,7 @@ async function loadQ6() {
     if (stale()) return;
     // Route chưa có thì API trả 404 với detail là chính đường dẫn; 404 vì không có dữ liệu cho máy thì detail khác.
     slot().innerHTML = error.status === 404 && error.message === "/api/q6"
-      ? '<span class="chip">Chờ endpoint <code>/api/q6</code> (PR #2 của Việt)</span>'
+      ? '<span class="chip">Cắt khỏi bản nộp (quyết định 9): endpoint <code>/api/q6</code> ở PR #2, chưa gộp</span>'
       : `<span class="chip">Không tải được Q6: ${esc(error.message)}</span>`;
     return;
   }

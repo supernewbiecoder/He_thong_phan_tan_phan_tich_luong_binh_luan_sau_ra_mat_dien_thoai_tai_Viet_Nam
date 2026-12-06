@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm API dashboard (src/serving) và script nạp DB (src/storage/load_db.py) theo contract aspect-mention v3; cập nhật lần cuối: 2026-12-03.
+"""Mục đích: Kiểm API dashboard (src/serving) và script nạp DB (src/storage/load_db.py) theo contract aspect-mention v3; cập nhật lần cuối: 2026-12-06.
 
 Chạy từ thư mục gốc repo:  python -m pytest tests/test_serving_api.py -q
 Dùng mongomock nên không cần MongoDB. Đặt biến môi trường TEST_MONGO_URI (vd
@@ -288,7 +288,7 @@ def test_only_evaluated_labels_with_publishable_analysis_are_not_illustrative(se
     # Công việc 12 chưa cho phép công bố thì vẫn là minh họa, dù nhãn do mô hình gán.
     seeded.analysis_results.replace_one({}, analysis_document(can_publish=False))
     blocked = get(seeded, "launch")["data_status"]
-    assert blocked["illustrative"] is True and "Chưa đánh giá độ chính xác của nhãn" in blocked["reasons"]
+    assert blocked["illustrative"] is True and "Chưa xác nhận độ chính xác của nhãn cho phân tích (chưa kiểm sai số mô hình theo máy × khía cạnh)" in blocked["reasons"]
     seeded.analysis_results.replace_one({}, analysis_document(data_kind="fixture"))
     assert get(seeded, "launch")["data_status"]["illustrative"] is True
 
@@ -698,7 +698,7 @@ def test_questions_list_q1_to_q6_with_feasibility_and_live_counts(seeded):
     assert q["Q4"]["data"] == {"predecessor": "p1", "n_opinionated_predecessor": 80}
     assert q["Q5"]["data"]["n_owner_negative"] == 2             # c6, c7; c9 là chủ kênh
     assert q["Q6"]["data"] == {"n_comments": 2}                 # k1, k2; k3 thuộc nhóm "r1|x1"; k4, k5 bị lọc
-    assert "duyệt" in d["note"] and d["data_status"]["illustrative"] in (True, False)
+    assert "quyết định 5" in d["note"] and d["data_status"]["illustrative"] in (True, False)
 
 
 def test_questions_attach_cv12_answers_only_when_they_exist(seeded):

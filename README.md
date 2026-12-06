@@ -18,15 +18,17 @@ Với mỗi bình luận, cần biết ba điều: nó nói về phần nào c�
 | Q4 | Điểm bị chê ở đời trước, đời này đã sửa chưa? |
 | Q5 | Người đã dùng máy báo lỗi gì, lỗi nào nên sửa trước? |
 
-Câu Q6 (có tài khoản ảo làm méo kết quả không) đang là đề xuất. Mỗi câu đo bằng gì và khi nào mới được kết luận: [mục tiêu](docs/0-chung/muc-tieu.md). Phạm vi: chỉ YouTube, chỉ bình luận tiếng Việt, mỗi máy xét 4 tuần đầu kể từ ngày công bố. Không lưu tên thật người bình luận, chỉ lưu mã băm.
+Câu Q6 (có tài khoản ảo làm méo kết quả không) cắt khỏi bản nộp 06/12. Mỗi câu đo bằng gì và khi nào mới được kết luận: [mục tiêu](docs/0-chung/muc-tieu.md). Phạm vi: chỉ YouTube, chỉ bình luận tiếng Việt, mỗi máy xét 4 tuần đầu kể từ ngày công bố. Không lưu tên thật người bình luận, chỉ lưu mã băm.
 
-## Dự án đang ở đâu (03/12/2026)
+## Dự án đang ở đâu (06/12/2026, ngày nộp)
 
 - **Dữ liệu:** bản v4 gồm 473.786 bình luận của 127 dòng máy, 44 kênh YouTube, cào từ 19/10 tới 01/11/2026.
-- **Bộ nhãn:** chốt ngày 26/11 sau khi đọc 600 bình luận ngẫu nhiên: 6 chiều, trong đó 11 khía cạnh (pin và sạc, màn hình, hiệu năng, camera, thiết kế, độ bền, phần mềm, phần cứng khác, giá, mua bán, bảo hành và sửa chữa). Việc đọc này cho thấy khoảng một phần ba bình luận YouTube không nói về điện thoại, nên không mượn được dữ liệu có nhãn từ các sàn bán hàng.
-- **Nhãn:** LLM (phần lớn Gemini) gán nhãn để làm dữ liệu huấn luyện; đã làm sạch 181.290 câu. Cả nhóm sẽ gán tay khoảng 1.000 câu làm "đáp án" để chấm: tập test đã chọn và phiếu đã xuất, chưa ai gán.
-- **Code:** chạy được cả chuỗi từ dữ liệu thô tới dashboard. Phần gán nhãn trong chuỗi hiện dùng luật từ khóa tạm thời, chưa được đo, nên mọi con số trên dashboard là **số liệu minh họa**.
-- **Việc trước mắt:** gán tay tập test, rồi làm và chấm mô hình ABSA.
+- **Bộ nhãn:** chốt ngày 26/11 sau khi đọc 600 bình luận ngẫu nhiên: 6 chiều, trong đó 11 khía cạnh (pin và sạc, màn hình, hiệu năng, camera, thiết kế, độ bền, phần mềm, phần cứng khác, giá, mua bán, bảo hành và sửa chữa).
+- **Nhãn:** LLM (phần lớn Gemini) gán nhãn để làm dữ liệu huấn luyện; đã làm sạch 181.290 câu. Tập test là 1.002 bình luận của 185 video test do người gán, mỗi câu hai người, chỉ dùng để chấm.
+- **Mô hình:** PhoBERT (`absa-phobert-v1.0`) là mô hình chính. Trên tập test người gán, micro-F1 nhãn chiều 2 là 0,718, so với 0,624 của TF-IDF + hồi quy logistic và 0,533 của luật từ khóa.
+- **Hệ thống:** một lệnh chạy cả chuỗi từ dữ liệu thô tới dashboard 6 tab (54 phút với PhoBERT trên GTX 1660 Ti); 583 test qua. Mọi số trên dashboard là **số liệu minh họa** và kiểm định Q1–Q5 là **kết quả sơ bộ**, vì chưa kiểm sai số mô hình theo từng máy × khía cạnh.
+- **Phạm vi:** mọi máy được đếm; bộ Galaxy S23 Ultra, đời trước S22 Ultra, đối thủ iPhone 14 Pro Max và Xiaomi 13 Ultra được kiểm định đầy đủ. Q3b và Q6 cắt khỏi bản nộp.
+- **Demo:** [hướng dẫn demo](docs/0-chung/huong-dan-demo.md). Hiểu cả dự án, từng quyết định dựa vào đâu: [đọc hiểu dự án](docs/0-chung/huong-dan-doc-du-an.md).
 
 Muốn biết vì sao dự án đi tới đây: đọc [báo cáo thí nghiệm](docs/0-chung/bao-cao-thi-nghiem.md), kể lại theo ngày đã làm gì, ra kết quả gì, gặp vấn đề gì. Ai đang làm gì và việc nào làm tiếp: [kế hoạch](docs/0-chung/ke-hoach.md).
 
@@ -53,7 +55,7 @@ Tiền xử lý làm sạch chữ, tách câu, gắn cờ spam và bình luận 
 git clone <repo> ; cd <thư mục repo>
 python -m venv .venv ; .venv\Scripts\Activate.ps1      # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest tests -q                              # 445 test, chỉ dùng câu tự soạn
+python -m pytest tests -q                              # 583 test, chỉ dùng câu tự soạn; máy thiếu PyTorch hay Node.js thì vài test tự bỏ qua
 ```
 
 Sau đó, tùy việc:

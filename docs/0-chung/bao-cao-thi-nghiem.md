@@ -35,8 +35,10 @@ Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng mộ
 | 01/12 | Tiền xử lý toàn bộ v4; chia video lần 1 | 848.133 mệnh đề; 940 video test | Video test phần lớn chưa có nhãn LLM, không chọn mẫu theo tầng được |
 | 02/12 | Làm sạch nhãn LLM, đo độ phủ | Nhãn sạch phủ 38,3% kho | Thiếu máy ra mắt từ 2023; 50,3% số dòng không rõ model nào gán |
 | 03/12 | Gộp thêm lô, EDA nhãn, chọn lại tập test, lấy mẫu người gán, xuất gói train/valid | 270 video test; 1.002 câu cho người gán; 154.690 câu train/valid chia 5 phần | Nhãn gắn chặt với video (ICC theo video gấp nhiều lần theo máy) |
+| 04–05/12 | Chấm TF-IDF trên tập test người gán; gộp ba nhánh mô hình, chạy cả chuỗi bằng PhoBERT | TF-IDF micro-F1 0,624; chuỗi PhoBERT 54 phút, 485.487 nhận xét | Điểm test của PhoBERT chấm ở máy khác |
+| 06/12 | Khai thác thêm; chốt 16 quyết định; chọn PhoBERT; chuẩn bị demo | PhoBERT micro-F1 0,718; mọi máy được đếm, bộ S23 Ultra được kiểm định đủ; 583 test | Kiểm định Q1–Q5 còn sơ bộ: chưa kiểm sai số mô hình theo máy × khía cạnh |
 
-**Đang ở đâu (03/12).** Dữ liệu, chuỗi xử lý và hệ thống đã chạy được từ đầu tới cuối. Đã có dữ liệu train (nhãn LLM) và phiếu trống cho tập test. Việc chặn đường hiện giờ là **cả nhóm gán tay tập test**: chưa có nó thì chưa chấm được luật, LLM hay mô hình nào, nên mọi con số phân tích vẫn là số liệu minh họa.
+**Đang ở đâu (06/12, ngày nộp).** Chuỗi chạy từ dữ liệu thô tới dashboard bằng PhoBERT, mô hình được chọn bằng điểm trên tập test người gán. Mọi quyết định còn chờ đã chốt, kèm lý do và căn cứ ([kế hoạch mục 3](ke-hoach.md#3-quyết-định)). Số Q1–Q5 vẫn là số liệu minh họa và kiểm định là kết quả sơ bộ, vì chưa kiểm sai số mô hình theo từng máy × khía cạnh (mục 6).
 
 ## 3. Giai đoạn 1: dựng nền (21/10–20/11)
 
@@ -50,7 +52,7 @@ Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng mộ
 
 **Vấn đề.** Bộ 9 khía cạnh được đặt **trước khi đọc dữ liệu**. Chưa ai biết bình luận YouTube thật có những loại nội dung nào. Ngoài ra, để chạy nhanh hơn, nhóm dùng hai khóa API ở hai project; chính sách YouTube không cho mở nhiều project để tăng hạn mức.
 
-**Hướng giải quyết.** Bộ nhãn được làm lại từ dữ liệu ở giai đoạn 2. Chuyện hai khóa API thành quyết định 8 trong [kế hoạch](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm), chờ trưởng nhóm.
+**Hướng giải quyết.** Bộ nhãn được làm lại từ dữ liệu ở giai đoạn 2. Chuyện hai khóa API thành quyết định 8 trong [kế hoạch](ke-hoach.md#3-quyết-định); ngày 06/12 chốt về một khóa.
 
 ### 27/10–17/11. Chia việc, mỗi người dựng một mảnh
 
@@ -83,7 +85,7 @@ Mỗi mục là một ngày (hay vài ngày liền nhau), viết theo cùng mộ
 
 **Vấn đề.** Video tặng quà là nguồn nhiễu lớn nhất: hàng nghìn bình luận "em xin một suất". Bộ từ khóa nhận video tặng quà sai cả hai chiều: bỏ sót hai video đông nhất (tiêu đề ghi "[GA]"), lại bắt nhầm "giá trừ quà", "quà đặt trước".
 
-**Hướng giải quyết.** Không sửa từ khóa. Đo bình luận dự minigame bằng nhãn (nhãn `minigame` ở chiều 3) thay vì đoán theo tiêu đề. Giữ hay loại các bình luận này khi phân tích là quyết định 3 ở [đặc tả tầng 2](../2-tien-xu-ly/dac-ta.md#7-quyết-định-đang-chờ-nhóm). Chi tiết: [báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md).
+**Hướng giải quyết.** Không sửa từ khóa. Đo bình luận dự minigame bằng nhãn (nhãn `minigame` ở chiều 3) thay vì đoán theo tiêu đề. Giữ hay loại các bình luận này khi phân tích là quyết định 3 ở [đặc tả tầng 2](../2-tien-xu-ly/dac-ta.md#7-quyết-định-của-nhóm); ngày 06/12 chốt là giữ. Chi tiết: [báo cáo kiểm tra dữ liệu](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md).
 
 ### 16–20/11. Tiền xử lý thành module; chốt "đơn vị là cả bình luận"
 
@@ -400,19 +402,35 @@ Bộ test có 549 test, trong đó 37 test mới cho phần này, tất cả đ�
 - Khi bật được MongoDB thật, chạy `python -m src.run --tu kham_pha --den nap_db`. Lệnh này không gọi lại mô hình: bước `kham_pha` đọc file nhận xét đang có (hiện là của PhoBERT, chạy ngày 05/12). Không thêm `--absa-dir`, vì lệnh sẽ dừng khi các bước sắp chạy không có bước suy luận.
 - Lần tới tăng `EXPLORE_VERSION`, ghi các ngưỡng còn thiếu vào `kham_pha.json` để bỏ hằng `SPEC_MIN`.
 
+### 06/12, phần 4. Chốt các quyết định, chọn PhoBERT, chuẩn bị bản nộp
+
+**Làm gì.** Hạn nộp là 06/12. Trưởng nhóm tự chốt bốn quyết định (hạn nộp; không bắt buộc phần phân tán; không phân công thêm; câu quảng cáo gán `N`), và giao Claude chốt các quyết định còn lại với tiêu chí "dự án chạy ổn nhất". Mỗi quyết định ghi lý do và căn cứ vào [kế hoạch mục 3](ke-hoach.md#3-quyết-định); đặc tả liên quan sửa theo: phạm vi máy ([mục tiêu mục 7](muc-tieu.md#7-phạm-vi-máy-chốt-0612)), luật quảng cáo ([đặc tả bộ nhãn mục 7](../3-gan-nhan/dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 20), 8 điểm của tiền xử lý ([đặc tả tầng 2 mục 7](../2-tien-xu-ly/dac-ta.md#7-quyết-định-của-nhóm)). Hai lần chấm test (TF-IDF, PhoBERT) mà trưởng nhóm gửi được chép nguyên vào repo, kèm SHA-256 của file gốc. Ngoài ra:
+- Sửa để máy chưa cài PyTorch vẫn chạy được: bộ test không còn dừng khi thiếu PyTorch (test BERT tự bỏ qua); suy luận bằng mô hình TF-IDF không còn nạp module BERT. Đầu ra không đổi, nên không tăng phiên bản.
+- Sửa chữ cố định của dashboard theo quyết định: điều kiện của Q1, Q3a, Q3b, Q6; lý do chặn công bố; thẻ Q6 ghi "Cắt khỏi bản nộp"; dòng Q5 ở tab đầu nói rõ đếm mọi nhãn (552 = 503 lời chê ở 11 khía cạnh + 41 về cả máy + 8 về hãng).
+- Viết [hướng dẫn demo](huong-dan-demo.md) và [đọc hiểu dự án](huong-dan-doc-du-an.md); chụp lại 6 tab từ DB của PhoBERT làm ảnh dự phòng.
+
+**Kết quả.**
+- **Chọn PhoBERT** (quyết định 13): trên tập test người gán, micro-F1 nhãn chiều 2 là 0,718 [0,695; 0,742], so với 0,624 [0,595; 0,652] của TF-IDF và 0,533 [0,502; 0,567] của luật; khoảng tin cậy không chồng nhau ([chấm test PhoBERT](../4-mo-hinh/bao-cao-cham-test-phobert.md)).
+- **Phạm vi máy** (quyết định 5): bộ S23 Ultra đang có ở `config/analysis.yaml` là bộ đủ dữ liệu nhất, nên không phải sửa code. Trên bộ này, bước phân tích làm được 26 phép kiểm, 5 phép có ý nghĩa sau hiệu chỉnh Holm (kết quả sơ bộ, [đọc hiểu dự án mục 7](huong-dan-doc-du-an.md#7-kết-quả-q1q5-cho-galaxy-s23-ultra-sơ-bộ)).
+- **Quảng cáo** (quyết định 12): chọn `N` không cần gán lại nhãn LLM hay huấn luyện lại. Phần nhãn LLM lệch luật mới khoảng 255 câu, dưới 0,2% của 154.690 câu huấn luyện.
+- Dashboard chạy trên MongoDB thật với DB `smartphone_analytics_phobert`: lệnh kiểm DB qua cả 6 mục; 8 endpoint đều trả 200, tab "Sức khỏe hệ thống" mất khoảng 7 giây, các tab khác dưới 1 giây.
+- Bộ test: 583 test. Máy không có PyTorch: 582 qua, 1 bỏ qua.
+
+**Giải thích.** Phần lớn quyết định chọn cách giữ nguyên thứ đang chạy, vì mọi thay đổi ở tầng 2 hay ở nhãn đều phải chạy lại cả chuỗi (54 phút) và có thể làm lệch chữ mà PhoBERT đã học. Chỗ nào bản nộp chưa theo đúng đặc tả thì ghi thẳng là hạn chế: luật "chọn mô hình đơn giản nhất" chưa áp được vì máy chạy chuỗi không có file mô hình TF-IDF; kiểm định Q1–Q5 chưa qua phép kiểm sai số mô hình.
+
+**Vấn đề.**
+- Lúc kiểm demo, máy có hai MongoDB cùng cổng 27017: dịch vụ Windows (nghe ở 127.0.0.1) và một container Docker. Lệnh nạp thử ghi nhầm vào DB mặc định của dịch vụ Windows: 473.786 bình luận được ghi đè bằng file tầng 2 cùng phiên bản `processing-2.0`, chạy lại ngày 05/12 trên cùng dữ liệu v4, và 56.219 dòng aggregates của PhoBERT bị nạp nhầm. Đã xóa đúng 56.219 dòng đó theo `model_version`; 41.831 dòng của luật mốc còn nguyên. Mention không bị ghi gì vì lệnh nạp tự dừng khi trùng phiên bản khác. Container Docker và hai volume của nó đã xóa.
+- File đáp án của tập test và số đồng thuận (κ) của người gán chưa có trong repo.
+
+**Hướng giải quyết.** Việc sau hạn nộp theo thứ tự ở [kế hoạch](ke-hoach.md#làm-gì-sau-hạn-nộp): kiểm sai số mô hình cho Q2–Q4; chấm lại PhoBERT bằng file đáp án đưa vào repo; hồ sơ lần gán LLM; Q3b và Q6. Khi demo chỉ dùng một MongoDB ([hướng dẫn demo mục 3](huong-dan-demo.md#3-những-lệnh-không-được-chạy-trong-buổi-demo)).
+
 ## 6. Đang ở đâu, làm gì tiếp
 
-**Đã có:** dữ liệu v4 và file tiền xử lý chung; bộ nhãn chốt và hướng dẫn gán; 181.290 câu nhãn LLM đã làm sạch; tập test đã chọn (270 video) và phiếu trống cho 11 người; gói train/valid chia 5 phần; chuỗi chạy theo lô từ dữ liệu thô tới dashboard; 445 test.
+**Đã có (06/12):** dữ liệu v4 và file tiền xử lý chung; bộ nhãn chốt và hướng dẫn gán; 181.290 câu nhãn LLM đã làm sạch; tập test 1.002 bình luận người gán; điểm của luật, TF-IDF, nhãn LLM và PhoBERT trên tập test; PhoBERT làm mô hình chính; chuỗi chạy theo lô từ dữ liệu thô tới dashboard 6 tab; mọi quyết định chốt kèm căn cứ; 583 test.
 
-**Chưa có:** nhãn người cho tập test; code chấm điểm dùng chung (`evaluate.py`); mô hình ABSA theo bộ nhãn chốt trên `main`.
+**Chưa có:** phép kiểm sai số mô hình theo máy × khía cạnh (nên kiểm định Q1–Q5 là sơ bộ); file đáp án của tập test và số đồng thuận người gán trong repo; hồ sơ lần gán cho một nửa nhãn LLM; Q3b, Q6.
 
-**Việc tiếp theo, theo thứ tự:**
-1. **Đợt hiệu chỉnh 50 câu**: cả nhóm cùng gán, họp về chỗ lệch, sửa hướng dẫn thành bản `v1.0`. Đạt κ ≥ 0,6 thì gán tiếp.
-2. **Gán tập test** 1.002 câu, mỗi câu hai người, người thứ ba phân xử, rồi khóa bằng SHA-256.
-3. **Hồ sơ lần gán LLM** cho các lô chỉ ghi mã người; xem lại lô `gemini-2.5-flash`.
-4. **`evaluate.py`** viết ngay bằng dữ liệu giả, để khi có tập test là chấm được luật mốc, nhãn LLM và mô hình.
-5. **Review và gộp 4 nhánh đẩy lên ngày 02/12** (mô hình ABSA TF-IDF và BERT, đo luật spam, tab Q6 của dashboard). Các nhánh này chưa vào `main`; số trong đó chưa được kiểm nên báo cáo này không chép.
-6. **Quyết định đang chờ trưởng nhóm**: hạn nộp, có bắt buộc streaming không, ai nhận việc nào, phân tích bao nhiêu máy ([kế hoạch mục 3](ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)).
+**Việc tiếp theo, sau hạn nộp:** theo thứ tự ở [kế hoạch](ke-hoach.md#làm-gì-sau-hạn-nộp). Điểm yếu và cách sửa từng điểm: [đọc hiểu dự án mục 8](huong-dan-doc-du-an.md#8-điểm-yếu-phải-tự-nói-trước).
 
 ## 7. Bài học
 
@@ -447,5 +465,7 @@ Mọi số trong báo cáo chạy lại được từ code trong repo; riêng s�
 | Gói train/valid | `manifest.json` trong `data/labels/train_valid/train_valid.zip` | |
 | Chấm tập test (`absa-tfidf-2.0`, `rule-v1.1`, `llm-gemini-clean`) | `data/danh_gia/<mô hình>/tom_tat.md`, [báo cáo ABSA TF-IDF](../4-mo-hinh/bao-cao-absa-tfidf.md) | `eval-1.0`, `gold` SHA-256 `6e4e6eea…22ac`, `mau` SHA-256 `e870c174…dad5` |
 | Chạy cả chuỗi bằng PhoBERT (05/12) | `data/aspect_mentions.manifest.json`, `data/processed/comments.manifest.json` | `absa-phobert-v1.0`, đầu ra 485.487 dòng, SHA-256 `50703c68…789e9` |
+| Chấm tập test (`absa-phobert-v1.0`, 05/12) | [chấm test PhoBERT](../4-mo-hinh/bao-cao-cham-test-phobert.md) (bản chép, file gốc SHA-256 `c05e8a12…4b10`) | `eval-1.0`, `gold` SHA-256 `fea5a43d…d1da`, `mau` SHA-256 `e870c174…dad5` |
+| Kết quả Q1–Q5 của PhoBERT | `data/aggregates/current/business_questions.json` (lần chạy 05/12) | `cv12-questions-v4-contract3`, SHA-256 `52a9a131…4aa6` |
 | Khai thác thêm (06/12) | `data/kham_pha/kham_pha.manifest.json`, [báo cáo khai thác thêm](../5-phan-tich/bao-cao-kham-pha.md) | `explore-1.0`; vào `comments.jsonl` SHA-256 `6fe90cbd…7f8a` (tầng 2 chạy lại 05/12), `aspect_mentions.jsonl` SHA-256 `50703c68…89e9`; ra `kham_pha.json` SHA-256 `620add16…9c1f` |
 | Lịch sử làm việc | `git log` | |

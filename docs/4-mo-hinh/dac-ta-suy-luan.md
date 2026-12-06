@@ -1,6 +1,6 @@
 # Đặc tả bước suy luận theo bình luận
 
-> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-12-06.
 
 **Code:** `src/models/run.py` (lệnh chạy, `suy_luan_binh_luan`), `src/models/aspect/keywords.py`, `src/models/sentiment/rules.py`, `src/models/target_model.py`, `src/models/owner_defect.py`. **Test:** `tests/test_models_run.py`.
 
@@ -98,6 +98,19 @@ Công việc 12: python -m src.analysis.build_aggregates   (lệnh src.run tự 
 So với quy tắc cũ của Công việc 10 ("xét comment cha, rồi máy của video"), bước 2 và 3 mới có. Đây là lý do chính để chọn phương án A.
 
 **`target_model_source`** (contract v3) ghi đúng cột "Nguồn" ở bảng trên, để phân tích tách riêng phần đoán theo máy của video.
+
+**Bước 5 (máy của video) là quyết định 2, chốt ngày 06/12** ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)): giữ bước này. Lần chạy PhoBERT ngày 05/12 (`data/aspect_mentions.manifest.json`, mục `may_duoc_nhac_lay_tu`) có 485.487 nhận xét. Nguồn máy của chúng:
+
+| Nguồn | Số nhận xét | Tỷ lệ |
+|---|---|---|
+| `video` | 369.226 | 76,1% |
+| `menh_de` | 53.819 | 11,1% |
+| `binh_luan_cha` | 27.336 | 5,6% |
+| `menh_de_truoc` | 14.780 | 3,0% |
+| `binh_luan` | 14.719 | 3,0% |
+| `khong_ro` | 5.607 | 1,2% |
+
+Bỏ bước 5 thì mất ba phần tư dữ liệu. Đổi lại, tỷ lệ đoán đúng của bước này **chưa đo**, nên báo cáo phải ghi là hạn chế. Vì có trường nguồn, phép thử độ nhạy "bỏ phần đoán theo video" làm được mà không phải chạy lại mô hình.
 
 **`model_mention`** (chiều 6, contract v3, hàm `may_duoc_nhac` trong `run.py`), xét cả bình luận: `goi_ten_may` khi có tên máy có số đời (trong danh mục, hay theo mẫu `MAY_CU_THE` của `src/models/target_model.py`); `chi_hang` khi chỉ có tên hãng hay dòng (mẫu `HANG`); còn lại `khong_nhac`.
 

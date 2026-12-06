@@ -1,6 +1,6 @@
 # Hướng dẫn gán nhãn chính thức
 
-> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Cách gán nhãn một bình luận theo bộ nhãn chốt: thứ tự quyết, bảng tra nhanh, từng chiều, ví dụ, lỗi hay gặp, cách ghi máy và câu so sánh, cách điền phiếu; cập nhật lần cuối: 2026-12-06.
 
 Bạn sẽ đọc từng bình luận YouTube và trả lời sáu câu hỏi về nó, gọi là sáu **chiều**:
 1. Bình luận nói về cái gì: điện thoại, video, người khác…?
@@ -75,6 +75,8 @@ Các phần của điện thoại (chiều 2):
 | 3 | `B` `nguoi_binh_luan` | Chỉ nói với, hay nói về, một người bình luận khác (đồng ý, cãi, chửi), không có ý gì về máy |
 | 4 | `L` `khong_lien_quan` | Chính trị, lịch sử, chuyện đời; **máy tính bảng, máy tính** |
 | 5 | `X` `khong_xac_dinh` | Không biết nói về cái gì; chỉ có emoji, dấu câu, tiếng cười |
+
+**Hai ngoại lệ của thứ tự trên.** Câu mẫu dự minigame và **quảng cáo, lừa đảo** là `N`, không gán phần nào ở chiều 2, kể cả khi câu khen một tính năng hay nhắc giá, mua bán ("lên đời trợ giá 5 triệu, link ở đây" → `N | | qc | k | k |`). Lý do: đó không phải ý kiến của người dùng ([đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 8 và điểm 20; điểm 20 chốt 06/12).
 
 Khi phân vân có phải `X` không, tự hỏi: "bình luận này nói về cái gì?". Nếu câu trả lời không nằm trong chữ của bình luận (hay của bình luận cha, khi bình luận này nói tiếp đúng chuyện đó) thì là `X`.
 

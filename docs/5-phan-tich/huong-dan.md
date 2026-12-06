@@ -49,7 +49,7 @@ Kết quả ở `data/aggregates/current/`. Mặc định bootstrap **2.000** l�
 
 Exit 0 và `status: passed` nghĩa là xử lý/đối soát đạt, **chưa đồng nghĩa được phép kết luận**. Exit 2: đọc lỗi JSON, sửa đầu vào rồi chạy lại; output cũ không đại diện cho lần chạy lỗi. Chạy thành công sẽ thay kết quả, không cộng dồn.
 
-**Chỉ đếm, mọi máy** (thêm 04/12). Bộ 4 máy ở `config/analysis.yaml` đã bỏ ngày 26/11. Chọn bao nhiêu máy và đặt lại Q1–Q6 thế nào là [quyết định 5](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm), đang chờ. Trong lúc chờ, muốn có số đếm của mọi máy (cho dashboard) thì chạy:
+**Chỉ đếm, mọi máy** (thêm 04/12). Bộ 4 máy ở `config/analysis.yaml` đã bỏ ngày 26/11. Chọn bao nhiêu máy và đặt lại Q1–Q6 thế nào là [quyết định 5](../0-chung/ke-hoach.md#3-quyết-định), đang chờ. Trong lúc chờ, muốn có số đếm của mọi máy (cho dashboard) thì chạy:
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.analysis.build_aggregates --all-models --model-version rule-v1.1

@@ -1,6 +1,8 @@
 # PhoBERT bản chốt đã dùng được tới đâu
 
-> Mục đích: Trả lời câu hỏi "PhoBERT đã ổn để làm tiếp chưa": đã có bằng chứng gì, còn thiếu gì, cần làm gì trước khi chốt PhoBERT làm mô hình chính thức; cập nhật lần cuối: 2026-12-05.
+> Mục đích: Trả lời câu hỏi "PhoBERT đã ổn để làm tiếp chưa": đã có bằng chứng gì, còn thiếu gì, cần làm gì trước khi chốt PhoBERT làm mô hình chính thức; cập nhật lần cuối: 2026-12-06.
+
+**Ghi chú 06/12.** Báo cáo này viết ngày 05/12, trước khi chốt. Ngày 06/12 PhoBERT được chọn làm mô hình chính của bản nộp ([kế hoạch, quyết định 13](../0-chung/ke-hoach.md#3-quyết-định)), giữ 3 vòng validation (quyết định 14), phạm vi máy chốt là bộ S23 Ultra đang có (quyết định 5). Điểm test của PhoBERT nay có bản chép ở [chấm test PhoBERT](bao-cao-cham-test-phobert.md). Phần còn thiếu ở mục 4 vẫn đúng: chưa chấm lại bằng file đáp án trong repo, chưa so kết luận Q1–Q5 giữa các mô hình. Số trong báo cáo không sửa.
 
 ## Trả lời ngắn
 
@@ -83,7 +85,7 @@ Những lỗi này có thể làm lệch số khen chê theo máy. Vì thế ph�
 1. **Điểm test của PhoBERT chưa chạy lại được bằng code trong repo**, trong khi [AGENTS.md](../../AGENTS.md) mục 4 đòi mọi con số phải chạy lại được.
    - Script tạo file dự đoán `tmp/test_phobert/phobert_pred.csv` không có trong repo. `tom_tat_bert.md` cũng không ghi file dự đoán ra từ bản trọng số nào.
    - File đáp án dùng để chấm PhoBERT (`tmp/test_phobert/gold.jsonl`, SHA-256 `fea5a43d5ce1…`) khác mã với file đáp án đã dùng để chấm TF-IDF (`data/labels/nhan_binh_luan.jsonl`, `6e4e6eea6b1d…`). Có thể hai file chỉ khác cách ghi, cũng có thể khác nhãn; hiện chưa biết. Nếu khác nhãn thì dòng PhoBERT và dòng TF-IDF ở bảng mục 2.3 không so thẳng được với nhau.
-2. **Chưa so kết luận Q1–Q5.** Đây chính là luật chọn của đặc tả mục 6. Hiện Q1–Q5 chỉ nhận đúng bộ 4 máy trong `config/analysis.yaml`, và bộ này đã bỏ từ 26/11. Phạm vi máy là quyết định 5, đang chờ trưởng nhóm ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)). Chưa có phạm vi thì chưa so được.
+2. **Chưa so kết luận Q1–Q5.** Đây chính là luật chọn của đặc tả mục 6. Hiện Q1–Q5 chỉ nhận đúng bộ 4 máy trong `config/analysis.yaml`, và bộ này đã bỏ từ 26/11. Phạm vi máy là quyết định 5, đang chờ trưởng nhóm ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)). Chưa có phạm vi thì chưa so được.
 3. **Mới chạy 3 trong 5 vòng.** Theo đặc tả mục 5, mô hình nặng chạy bao nhiêu vòng là do trưởng nhóm quyết, mặc định là 5. Ngưỡng của bản chốt hiện là trung bình của 3 vòng.
 4. **Chưa kiểm sai số mô hình.** [AGENTS.md](../../AGENTS.md) mục 4 đòi mọi kết luận phải đứng được qua phép kiểm sai số mô hình và độ nhạy. Lỗi khen thừa ở mục 2.4 có thể đổi kết luận, nếu nó nặng nhẹ khác nhau giữa các máy.
 

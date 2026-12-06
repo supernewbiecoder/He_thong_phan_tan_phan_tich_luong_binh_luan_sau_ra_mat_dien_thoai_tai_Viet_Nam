@@ -1,4 +1,4 @@
-# Phạm vi hiện theo bản đặc tả Q1–Q5; cần xác nhận với nhóm trước báo cáo chính thức.
+# Bộ trình bày sâu cho Q1–Q5, chốt ngày 06/12 (docs/0-chung/ke-hoach.md, quyết định 5; lý do ở docs/0-chung/muc-tieu.md mục 7).
 target_model: s23u
 predecessor_model: s22u
 rival_models:

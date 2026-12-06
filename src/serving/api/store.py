@@ -36,7 +36,7 @@ TEST_FIELDS = ("test_id", "estimate", "ci95", "p_value", "p_adjusted", "signific
                "conclusion_allowed", "status", "reasons", "compare_with")
 BLOCKER_TEXT = {
     "synthetic_or_unconfirmed_dataset": "Dữ liệu nhân tạo hoặc chưa được xác nhận",
-    "label_accuracy_not_verified": "Chưa đánh giá độ chính xác của nhãn",
+    "label_accuracy_not_verified": "Chưa xác nhận độ chính xác của nhãn cho phân tích (chưa kiểm sai số mô hình theo máy × khía cạnh)",
     "rule_baseline_labels": "Nhãn là baseline luật từ khóa",
     "creator_status_unknown": "Có bình luận chưa biết người viết có phải chủ kênh không",
 }
@@ -524,7 +524,7 @@ class DashboardStore:
                     "conclusions": answer.get("conclusions") or []},
             })
         return {"scope": scope, "data_status": status, "min_opinionated": minimum,
-                "note": "Khả thi là đề xuất của Công việc 13 cùng Việt, chờ trưởng nhóm duyệt (quyết định 5).",
+                "note": "Khả thi do Công việc 13 cùng Việt đề xuất ngày 02/12; phạm vi máy chốt ngày 06/12 (quyết định 5).",
                 "questions": items}
 
     # ------------------------------------------------------------------ Tab 3 và 4

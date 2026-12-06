@@ -1,4 +1,4 @@
-"""Mục đích: Chuyển nhãn người cấp bình luận (phiếu gán đã kiểm bằng check_sheet) thành `aspect_mentions` đúng contract v3 với `label_source = "human"`, để nạp MongoDB và xem trên dashboard như mọi phiên bản nhãn khác (docs/3-gan-nhan/dac-ta.md mục 8.1); cập nhật lần cuối: 2026-12-05.
+"""Mục đích: Chuyển nhãn người cấp bình luận (phiếu gán đã kiểm bằng check_sheet) thành `aspect_mentions` đúng contract v3 với `label_source = "human"`, để nạp MongoDB và xem trên dashboard như mọi phiên bản nhãn khác (docs/3-gan-nhan/dac-ta.md mục 8.1); cập nhật lần cuối: 2026-12-06.
 
 Chạy từ gốc repo:
     python -m src.labeling.human_mentions --phieu docs/test_labelled.xlsx \
@@ -12,7 +12,7 @@ Luật (đặc tả gán nhãn mục 8.1):
 - Mỗi phần của `noi_ve` và mỗi thái độ của phần đó là một mention. `target_model` theo `@mã máy`, hay mã duy nhất ở
   `ten_may` (`target_model_source = "nguoi_gan"`); `@?`, không gọi tên máy, hay mã ngoài danh mục thì null (`khong_ro`).
   `--doan-may-video` thay null bằng máy của video khi video chỉ về một máy, ghi `video`, và đổi `model_version` thành
-  `<PHIEN_BAN>-video`: đây là quyết định 2 đang chờ (kế hoạch mục 3), chỉ để so ngang với rule-v1.1 vốn đoán như vậy.
+  `<PHIEN_BAN>-video`: cách đoán máy của quyết định 2 (kế hoạch mục 3, chốt 06/12), để so ngang với rule-v1.1, PhoBERT.
 - Nhãn người không chỉ mệnh đề, nên `clause_idx` là mệnh đề bằng chứng **ước đoán**: mệnh đề đầu tiên có từ khóa của
   khía cạnh (src/models/aspect/keywords.py), không có thì mệnh đề đầu; trùng `mention_id` thì lấy mệnh đề kế tiếp
   chưa dùng. Hết mệnh đề thì mention bị bỏ và được đếm ở manifest.
@@ -193,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--output", type=Path, required=True, help="file mention JSONL")
     p.add_argument("--catalog", type=Path, default=DANH_MUC_MAC_DINH, help="danh mục máy (mặc định config/pipeline.yaml)")
     p.add_argument("--doan-may-video", action="store_true",
-                   help="phần không gọi tên máy lấy máy của video (quyết định 2 đang chờ; model_version thêm -video)")
+                   help="phần không gọi tên máy lấy máy của video (cách đoán của quyết định 2; model_version thêm -video)")
     a = p.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

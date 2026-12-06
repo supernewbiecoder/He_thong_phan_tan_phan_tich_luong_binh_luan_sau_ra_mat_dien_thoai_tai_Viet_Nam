@@ -1,6 +1,6 @@
 # Báo cáo tầng 7: dashboard đọc từ DB qua API (Công việc 13)
 
-> Mục đích: Báo cáo việc chuyển dashboard từ file JSON tĩnh sang đọc MongoDB qua API: đã làm gì, kiểm chứng thế nào, còn hạn chế gì; bản 17/11, phần chuyển về `main` ngày 26/11, tab trả lời câu hỏi và bảng khả thi Q1–Q6 ngày 02/12; cập nhật lần cuối: 2026-12-02.
+> Mục đích: Báo cáo việc chuyển dashboard từ file JSON tĩnh sang đọc MongoDB qua API: đã làm gì, kiểm chứng thế nào, còn hạn chế gì; bản 17/11, phần chuyển về `main` ngày 26/11, tab trả lời câu hỏi và bảng khả thi Q1–Q6 ngày 02/12; cập nhật lần cuối: 2026-12-06.
 
 Người thực hiện: Nguyễn Lê Quân. Cách chạy và mô tả kỹ thuật: [hướng dẫn tầng 7](huong-dan.md).
 
@@ -94,6 +94,8 @@ Kiểm chứng trên dữ liệu v4 (02/12): xem [mục 7](#7-tab-trả-lời-c�
 
 ## 7. Tab trả lời câu hỏi và khả thi Q1–Q6 (02/12)
 
+**Ghi chú 06/12.** Bảng khả thi dưới đây là bản đề xuất ngày 02/12, giữ nguyên làm bản ghi. Ngày 06/12, sau khi chốt phạm vi máy và cắt Q3b, Q6 ([kế hoạch, quyết định 5, 9, 13](../0-chung/ke-hoach.md#3-quyết-định)), cột "điều kiện" mà tab hiện ra được sửa theo các quyết định đó (`src/serving/api/questions.py`). Ghi chú của tab giờ ghi "phạm vi máy chốt ngày 06/12". Cả 6 tab đã chạy trên MongoDB thật với DB PhoBERT ngày 06/12 ([hướng dẫn demo](../0-chung/huong-dan-demo.md)).
+
 Phân công 02/12 giao Công việc 13 hai việc: dashboard cho thấy dữ liệu trả lời câu hỏi thế nào, và cùng Việt xem với đầu ra đã có thì câu nào khả thi. Hai việc gộp vào một tab mới, **Trả lời câu hỏi** (tab đầu tiên, endpoint `/api/questions`). Mỗi câu có:
 - đo bằng gì, lấy từ collection nào;
 - máy X đang có bao nhiêu dữ liệu (đếm sống trong DB);
@@ -102,7 +104,7 @@ Phân công 02/12 giao Công việc 13 hai việc: dashboard cho thấy dữ li�
 
 ![Tab Trả lời câu hỏi](hinh-dashboard/cv13-tra-loi-cau-hoi.png)
 
-**Bảng khả thi.** Đây là đề xuất, chờ Việt góp ý và trưởng nhóm duyệt ([quyết định 5](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)). Nội dung giống `src/serving/api/questions.py`: sửa chỗ này thì sửa cả chỗ kia. Số liệu đếm trên v4 với nhãn `rule-v1.1` (số liệu minh họa), máy X là s23u, đời trước s22u, đối thủ iPhone 14 Pro Max và Xiaomi 13 Ultra. Mật độ theo nhãn người lấy từ báo cáo dữ liệu của Việt trong PR #2 (`docs/6-luu-tru/bao-cao-data-db-q1-q6.md`, chưa vào `main`).
+**Bảng khả thi.** Đây là đề xuất, chờ Việt góp ý và trưởng nhóm duyệt ([quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)). Nội dung giống `src/serving/api/questions.py`: sửa chỗ này thì sửa cả chỗ kia. Số liệu đếm trên v4 với nhãn `rule-v1.1` (số liệu minh họa), máy X là s23u, đời trước s22u, đối thủ iPhone 14 Pro Max và Xiaomi 13 Ultra. Mật độ theo nhãn người lấy từ báo cáo dữ liệu của Việt trong PR #2 (`docs/6-luu-tru/bao-cao-data-db-q1-q6.md`, chưa vào `main`).
 
 | Câu | Khả thi? | Căn cứ trên dữ liệu | Điều kiện |
 |---|---|---|---|
