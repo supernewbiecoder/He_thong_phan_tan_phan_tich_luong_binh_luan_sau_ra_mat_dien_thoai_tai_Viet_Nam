@@ -1,6 +1,6 @@
 # Đặc tả thu thập dữ liệu (crawler YouTube) và dữ liệu v4
 
-> Mục đích: Quy định crawler lấy video nào, bình luận nào, ghi trường gì, lưu ở đâu; mô tả bản dữ liệu v4 đang dùng (file, trường, phiên bản) và những điều phải nhớ khi đọc nó; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Quy định crawler lấy video nào, bình luận nào, ghi trường gì, lưu ở đâu; mô tả bản dữ liệu v4 đang dùng (file, trường, phiên bản) và những điều phải nhớ khi đọc nó; cập nhật lần cuối: 2026-11-28.
 
 Mọi phân tích của dự án bắt đầu từ bình luận YouTube do crawler trong `src/ingest/crawler/` cào về. File này là luật crawler phải theo, và là bản mô tả bộ dữ liệu v4 mà cả nhóm đang dùng. Cách chạy lệnh nằm ở [hướng dẫn thu thập](huong-dan.md); định dạng từng trường nằm ở contract [comment-event](../../contracts/comment-event.schema.json). Số liệu kiểm cấu trúc dữ liệu (trùng, rỗng, theo máy, theo kênh…) nằm ở [báo cáo kiểm tra dữ liệu](bao-cao-kiem-tra-du-lieu.md).
 
@@ -26,7 +26,7 @@ Khớp nhiều máy thì `model` là các mã máy xếp A–Z nối bằng `|` 
 ## 3. Chọn bình luận
 
 - Lấy bình luận gốc và **toàn bộ reply** của video được chọn; reply mang `parent_id` và `parent_text` của bình luận gốc.
-- Chỉ giữ bình luận đăng từ `launch_date` tới `launch_date + window_weeks` tuần của máy (video nhiều máy thì lấy hợp các khoảng). Khoảng này **bắt đầu từ ngày ra mắt**: không có bình luận nào trước `launch_date`, nên không so trước và sau ra mắt được (quyết định 1 trong [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)).
+- Chỉ giữ bình luận đăng từ `launch_date` tới `launch_date + window_weeks` tuần của máy (video nhiều máy thì lấy hợp các khoảng). Khoảng này **bắt đầu từ ngày ra mắt**: không có bình luận nào trước `launch_date`, nên không so trước và sau ra mắt được (quyết định 1 trong [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định)).
 - Mỗi `comment_id` chỉ ghi một lần (bảng `seen`). Video tắt bình luận bị bỏ.
 - `like_count`, `reply_count` là ảnh chụp lúc lấy (`fetched_at`), không cập nhật lại.
 
@@ -73,7 +73,7 @@ Do lệnh `models` của crawler sinh từ `config/pipeline.yaml`: 63 nhóm (má
 
 - Đếm đơn vị **trước** mỗi lần gọi (lỗi cũng tính), lưu trong `state.db`; ngày tính theo giờ Thái Bình Dương (giờ YouTube reset hạn mức).
 - Ba lớp chặn: tổng mỗi ngày `quota.daily_limit × quota.safety_ratio`; ngân sách mỗi lần chạy `discover.run_budget_units`, `crawl.run_budget_units`; số lần tìm kiếm mỗi ngày `quota.search_daily_cap`.
-- Chính sách YouTube không cho mở nhiều project để tăng hạn mức. Cách chia hai máy hiện dùng hai khóa ở hai project: chờ quyết định 8 trong [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm).
+- Chính sách YouTube không cho mở nhiều project để tăng hạn mức. Dữ liệu v4 lấy bằng hai khóa ở hai project. Quyết định 8 trong [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định) (28/11): cào tiếp thì về một khóa; không cào thêm trước hạn nộp.
 
 ## 6. Nơi lưu
 

@@ -1,10 +1,10 @@
 # Đặc tả bước suy luận theo bình luận
 
-> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Quy định bước biến file tầng 2 thành `aspect_mentions` theo phương án A (đơn vị là cả bình luận): đầu vào, đầu ra, quy tắc gộp, luật mốc cho khía cạnh, thái độ, máy được nhắc, đã dùng máy, và cách thay luật bằng mô hình; cập nhật lần cuối: 2026-11-28.
 
 **Code:** `src/models/run.py` (lệnh chạy, `suy_luan_binh_luan`), `src/models/aspect/keywords.py`, `src/models/sentiment/rules.py`, `src/models/target_model.py`, `src/models/owner_defect.py`. **Test:** `tests/test_models_run.py`.
 
-**Trạng thái:** phiên bản `rule-v1.1` (26/11, theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) và contract `aspect-mention` v3), chỉ có **luật mốc**: chưa đo trên nhãn người, nên số liệu ra từ phiên bản này là **số liệu minh họa**, không dùng để kết luận. Có mô hình đã đánh giá thì thay từng phần theo mục 9.
+**Trạng thái:** phiên bản `rule-v1.1` (20/11, theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) và contract `aspect-mention` v3), chỉ có **luật mốc**: chưa đo trên nhãn người, nên số liệu ra từ phiên bản này là **số liệu minh họa**, không dùng để kết luận. Có mô hình đã đánh giá thì thay từng phần theo mục 9.
 
 ## 1. Vị trí trong chuỗi, đầu vào, đầu ra
 
@@ -41,14 +41,14 @@ Công việc 12: python -m src.analysis.build_aggregates   (lệnh src.run tự 
 | "camera 200mp, chụp đẹp" | `s26u`, `camera`, `tich_cuc` (bỏ dòng không đánh giá) |
 | "iPhone 17 Pro Max thì pin trâu, camera đẹp" | `ip17prm`, `pin_sac`, `tich_cuc` và `ip17prm`, `camera`, `tich_cuc` |
 
-**Quy ước với contract `aspect-mention`** (v2 giữ nguyên ở 20/11; v3 từ 26/11 chỉ đổi mã nhãn và thêm trường, không đổi khóa): khóa `mention_id = <comment_id>#<clause_idx>#<aspect>`. Theo phương án A thì:
+**Quy ước với contract `aspect-mention`** (v2 giữ nguyên ở 15/11; v3 từ 20/11 chỉ đổi mã nhãn và thêm trường, không đổi khóa): khóa `mention_id = <comment_id>#<clause_idx>#<aspect>`. Theo phương án A thì:
 - `clause_idx`, `clause_text` là **mệnh đề làm bằng chứng**, không phải đơn vị đếm. `clause_text` luôn bằng `clauses[clause_idx].text`, nên qua được bước kiểm của Công việc 12.
 - `mention_id` **không bao giờ trùng** trong một bình luận. Mỗi mệnh đề chỉ có một máy và một thái độ, và mỗi (máy, khía cạnh, thái độ) chỉ ghi một lần ở mệnh đề đầu tiên.
 - Muốn đếm "số người khen pin S26 Ultra" thì đếm số `comment_id` khác nhau, không cộng số dòng của nhiều bình luận cùng tác giả. Gộp theo `author_hash` là việc của Công việc 12.
 
 ## 3. Khía cạnh
 
-- **Bộ từ khóa:** `TU_KHOA` trong `src/models/aspect/keywords.py`, theo 11 khía cạnh của bộ nhãn chốt (mã lấy từ `src/labeling/final_labels.py`). Bản `rule-v1` (9 khía cạnh cũ, chuyển từ notebook `3_aspect_keywords` bản 19/11) đổi sang `rule-v1.1` ngày 26/11:
+- **Bộ từ khóa:** `TU_KHOA` trong `src/models/aspect/keywords.py`, theo 11 khía cạnh của bộ nhãn chốt (mã lấy từ `src/labeling/final_labels.py`). Bản `rule-v1` (9 khía cạnh cũ, chuyển từ notebook `3_aspect_keywords` bản 19/11) đổi sang `rule-v1.1` ngày 20/11:
   - nhóm "thiết kế & độ bền" tách thành `thiet_ke` (ngoại hình, chất liệu, trọng lượng, màu máy) và `do_ben` (độ bền, rơi vỡ, chống nước);
   - nhóm "bảo hành & hậu mãi" tách thành `bao_hanh_sua_chua` (bảo hành, sửa chữa, đổi trả, dịch vụ) và `mua_ban` (chính hãng, xách tay, cửa hàng);
   - "trả góp" chuyển từ `gia` sang `mua_ban`; thêm từ khóa `mua_ban`: lên đời, đổi máy, thu cũ, mua ở đâu, nên mua, định mua, đặt trước;
@@ -99,6 +99,19 @@ So với quy tắc cũ của Công việc 10 ("xét comment cha, rồi máy củ
 
 **`target_model_source`** (contract v3) ghi đúng cột "Nguồn" ở bảng trên, để phân tích tách riêng phần đoán theo máy của video.
 
+**Bước 5 (máy của video) là quyết định 2, chốt ngày 28/11** ([kế hoạch mục 3](../0-chung/ke-hoach.md#3-quyết-định)): giữ bước này. Lần chạy PhoBERT ngày 27/11 (`data/aspect_mentions.manifest.json`, mục `may_duoc_nhac_lay_tu`) có 485.487 nhận xét. Nguồn máy của chúng:
+
+| Nguồn | Số nhận xét | Tỷ lệ |
+|---|---|---|
+| `video` | 369.226 | 76,1% |
+| `menh_de` | 53.819 | 11,1% |
+| `binh_luan_cha` | 27.336 | 5,6% |
+| `menh_de_truoc` | 14.780 | 3,0% |
+| `binh_luan` | 14.719 | 3,0% |
+| `khong_ro` | 5.607 | 1,2% |
+
+Bỏ bước 5 thì mất ba phần tư dữ liệu. Đổi lại, tỷ lệ đoán đúng của bước này **chưa đo**, nên báo cáo phải ghi là hạn chế. Vì có trường nguồn, phép thử độ nhạy "bỏ phần đoán theo video" làm được mà không phải chạy lại mô hình.
+
 **`model_mention`** (chiều 6, contract v3, hàm `may_duoc_nhac` trong `run.py`), xét cả bình luận: `goi_ten_may` khi có tên máy có số đời (trong danh mục, hay theo mẫu `MAY_CU_THE` của `src/models/target_model.py`); `chi_hang` khi chỉ có tên hãng hay dòng (mẫu `HANG`); còn lại `khong_nhac`.
 
 **`days_since_launch`** = ngày đăng theo giờ Việt Nam (UTC+7, không đổi theo mùa) trừ `launch_date` của `target_model`. Cách tính giống `src/analysis/validation.py`.
@@ -115,7 +128,7 @@ So với quy tắc cũ của Công việc 10 ("xét comment cha, rồi máy củ
   - `true` khi có dấu hiệu đã dùng: "mình/tôi/em (đang/đã/mới) dùng/xài/mua", "đang dùng", "đã mua", "dùng được 2 tháng", "máy mình"…
   - **Không thấy thì `null`, không phải `false`**: không có từ khóa không chứng minh người viết chưa dùng.
   - Không tính "anh dùng…", vì thường là gọi người làm video.
-- **`defect_type`** luôn `null`. Bộ 9 loại lỗi cũ và luật `loai_loi` đã bỏ ngày 26/11 cùng 9 khía cạnh cũ; bộ loại lỗi mới làm trên mẫu riêng các bình luận báo lỗi (việc 4.4 trong [kế hoạch](../0-chung/ke-hoach.md#gđ4-sau-absa)). Q5 tạm tính lời chê của người đã dùng máy theo khía cạnh.
+- **`defect_type`** luôn `null`. Bộ 9 loại lỗi cũ và luật `loai_loi` đã bỏ ngày 20/11 cùng 9 khía cạnh cũ; bộ loại lỗi mới làm trên mẫu riêng các bình luận báo lỗi (việc 4.4 trong [kế hoạch](../0-chung/ke-hoach.md#gđ4-sau-absa)). Q5 tạm tính lời chê của người đã dùng máy theo khía cạnh.
 - **`purposes`** (chiều 3) luôn `null`: luật chưa suy mục đích.
 
 ## 7. Các trường còn lại
@@ -124,7 +137,7 @@ So với quy tắc cũ của Công việc 10 ("xét comment cha, rồi máy củ
 |---|---|
 | `confidence` | `null`: luật không có xác suất. Công việc 12 ghi cảnh báo `CONFIDENCE_UNKNOWN`, không loại |
 | `label_source` | `rule` |
-| `model_version` | `rule-v1.1` (hằng `MODEL_VERSION` trong `run.py`; `rule-v1` là bản 20/11 theo 9 khía cạnh cũ) |
+| `model_version` | `rule-v1.1` (hằng `MODEL_VERSION` trong `run.py`; `rule-v1` là bản 15/11 theo 9 khía cạnh cũ) |
 | `schema_version` | `3` |
 | `purposes`, `defect_type`, `compare_with`, `compare_winner` | `null` |
 | `parent_id`, `source`, `video_id`, `video_model`, `author_hash`, `author_is_creator`, `published_at` | Chép từ bình luận (`video_model` = trường `model`) |
@@ -150,10 +163,10 @@ Mỗi phần thay riêng được, miễn là định dạng đầu ra giữ ngu
 | Máy, so sánh | `target_model.xac_dinh_may` | Luật đã đo hoặc mô hình, thêm `compare_with` | Công việc 10 |
 | Đã dùng; mục đích, loại lỗi (chưa có) | `owner_defect.da_dung_may` | Luật đã đo hoặc mô hình | Công việc 1 (nhãn), 9 |
 
-Khi thay:
-- đổi `MODEL_VERSION`, đổi `label_source` thành `model`, điền `confidence`;
-- mô hình đọc cả bình luận thì vẫn phải chỉ ra mệnh đề bằng chứng: chọn mệnh đề có từ khóa của khía cạnh đó, không có thì mệnh đề 0;
-- chạy lại cả bước suy luận và Công việc 12; sửa test và đặc tả này.
+Khi thay (hiện đã hỗ trợ qua tham số `--absa-dir <thư-mục>` của `src/models/run.py`, hàm `suy_luan_lo_mo_hinh`):
+- khi chốt chính thức trên tập test người gán thì đổi hằng mặc định `MODEL_VERSION`; đầu ra ghi `label_source` thành `model`, điền `confidence` và `purposes`;
+- mô hình đọc cả bình luận thì vẫn phải chỉ ra mệnh đề bằng chứng (`_chon_menh_de_bang_chung`): ưu tiên mệnh đề chứa từ khóa của khía cạnh đó và khớp chiều thái độ, chưa dùng cho thái độ khác của cùng khía cạnh (bảo đảm khóa `mention_id` duy nhất); bình luận chỉ có một mệnh đề thì giữ thái độ có độ tin cậy cao nhất cho khía cạnh đó;
+- chạy lại cả bước suy luận và Công việc 12 (`python -m src.run --absa-dir <thư-mục>`; bước phân tích đếm mention theo `model_version` trong manifest của file mention); sửa test và đặc tả này.
 
 Muốn so luật với mô hình thì chấm cả hai trên cùng tập test người gán của Công việc 7.
 

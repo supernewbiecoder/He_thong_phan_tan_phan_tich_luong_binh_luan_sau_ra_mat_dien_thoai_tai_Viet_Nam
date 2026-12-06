@@ -1,6 +1,6 @@
 # Hướng dẫn thu thập: chạy crawler, chia việc hai máy, phát lại dữ liệu
 
-> Mục đích: Cách cài và chạy crawler YouTube (tìm video, cào bình luận, chạy theo lịch), quản lý hạn mức API, thêm máy và kênh, lấy thông tin tài khoản người viết, chia việc cho hai máy và phát lại dữ liệu qua Kafka; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Cách cài và chạy crawler YouTube (tìm video, cào bình luận, chạy theo lịch), quản lý hạn mức API, thêm máy và kênh, lấy thông tin tài khoản người viết, chia việc cho hai máy và phát lại dữ liệu qua Kafka; cập nhật lần cuối: 2026-11-27.
 
 Crawler nằm ở `src/ingest/crawler/`. Nó ghi bình luận ra file JSONL trong `src/ingest/data/raw/` (và đẩy vào Kafka nếu bật). Luật crawler phải theo (lấy video nào, bình luận nào, trường gì) nằm ở [đặc tả thu thập](dac-ta.md); file này chỉ nói cách chạy.
 
@@ -51,6 +51,8 @@ python -m crawler.main replay --speed 1 --model ip15prm    # đo độ trễ ở
 python -m crawler.main replay --speed 10 --strip-stats     # bỏ like, reply "của tương lai"
 python -m crawler.main replay --group ip15prm --speed 10   # máy chính cùng mọi đối thủ
 ```
+
+Chạy một lượt `discover` rồi `crawl` nối thẳng vào chuỗi theo lô (từ gốc repo, không cần `cd`): `python -m src.run --tu thu_thap` ([luồng xử lý](../0-chung/luong-xu-ly.md) mục 2).
 
 Chạy bền trên Linux, macOS: `nohup python -m crawler.main run > crawler.log 2>&1 &` hay dùng `tmux`. Trên Windows: để cửa sổ PowerShell mở, hay đặt lịch bằng Task Scheduler.
 
@@ -125,7 +127,7 @@ Hết hạn mức giữa chừng thì hôm sau chạy lại đúng lệnh đó, 
 
 ## 9. Chia việc cho hai máy
 
-Dùng khi muốn chia khối lượng cho hai khóa API. Máy `p1` là máy **tổng hợp**: giữ dữ liệu chính, nhận dữ liệu của `p2` và ghi vào bộ dữ liệu. Lưu ý: chính sách YouTube coi việc chạy một crawler bằng hai project để nhân đôi hạn mức là vùng xám (quyết định 8 của [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)); cách tuân thủ là một khóa, chạy lâu hơn, hay xin tăng hạn mức.
+Dùng khi muốn chia khối lượng cho hai khóa API. Máy `p1` là máy **tổng hợp**: giữ dữ liệu chính, nhận dữ liệu của `p2` và ghi vào bộ dữ liệu. Lưu ý: chính sách YouTube coi việc chạy một crawler bằng hai project để nhân đôi hạn mức là vùng xám (quyết định 8 của [kế hoạch](../0-chung/ke-hoach.md#3-quyết-định)); cách tuân thủ là một khóa, chạy lâu hơn, hay xin tăng hạn mức.
 
 **Phải giống nhau giữa hai máy:** cùng commit code, cùng `config/pipeline.yaml`, **cùng `AUTHOR_SALT`** (khác salt thì không gộp được người viết), cùng múi giờ, `window_weeks`, `output.layout: single`.
 

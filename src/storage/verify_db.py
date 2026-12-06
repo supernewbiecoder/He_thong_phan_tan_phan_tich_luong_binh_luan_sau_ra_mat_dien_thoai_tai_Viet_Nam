@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mục đích: Kiểm một database MongoDB đã nạp đầu ra pipeline (python -m src.run --den nap_db): đủ collection, mention đúng contract aspect-mention v3, aggregates chỉ lưu số đếm, bình luận và danh mục máy đủ trường (docs/6-luu-tru/dac-ta.md); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Kiểm một database MongoDB đã nạp đầu ra pipeline (python -m src.run --den nap_db): đủ collection, mention đúng contract aspect-mention v3, aggregates chỉ lưu số đếm, bình luận và danh mục máy đủ trường (docs/6-luu-tru/dac-ta.md); cập nhật lần cuối: 2026-12-06.
 
 Bản đầu (Việt, Công việc 3, 28/10) tự nạp dữ liệu giả bằng seed_db.py khi database trống. seed_db.py đã gỡ ngày 26/11
 vì sinh mention theo 9 khía cạnh cũ; database trống thì lệnh này báo lỗi, không tự sinh dữ liệu.
@@ -28,8 +28,8 @@ from src.storage.init_db import COLLECTIONS
 SCHEMA_PATH = PROJECT_ROOT / "contracts" / "aspect-mention.schema.json"
 MAU_KIEM = 2000          # số mention lấy ra kiểm bằng JSON Schema
 TRUONG_TY_LE = ("%", "percent", "pct", "ratio", "rate")   # aggregates không được có trường tỷ lệ
-# Có thể trống ở giai đoạn chạy theo lô: chưa có luồng cảnh báo, chưa có nhãn người
-CO_THE_TRONG = {"alerts", "gold_labels", "videos"}
+# Có thể trống ở giai đoạn chạy theo lô: chưa có luồng cảnh báo, chưa có nhãn người, chưa chạy khai thác thêm
+CO_THE_TRONG = {"alerts", "gold_labels", "videos", "explore_results"}
 
 logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(levelname)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 logger = logging.getLogger("verify_db")
@@ -53,7 +53,7 @@ class DBVerifier:
 
     def verify_unique_keys(self) -> None:
         keys = {"models": "model_id", "comments": "comment_id", "aspect_mentions": "mention_id", "aggregates": "agg_id",
-                "analysis_results": "analysis_id"}
+                "analysis_results": "analysis_id", "explore_results": "explore_id"}
         missing = []
         for collection, key in keys.items():
             indexes = self.db[collection].index_information() if collection in self.db.list_collection_names() else {}

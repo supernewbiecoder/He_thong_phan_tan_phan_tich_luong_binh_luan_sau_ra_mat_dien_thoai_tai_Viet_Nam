@@ -1,0 +1,72 @@
+% ============================================================================
+% FILE CHÍNH CỦA BÁO CÁO (MAIN ENTRY POINT CHO OVERLEAF)
+% Đề tài: Hệ thống phân tán phân tích luồng bình luận sau ra mắt điện thoại tại Việt Nam
+% Môn học: Nhập môn Khoa học dữ liệu (Intro to Data Science) - HUST
+% ============================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% Nạp toàn bộ cấu hình gói lệnh, font tiếng Việt, căn lề và định dạng HUST
+\input{preamble}
+
+\begin{document}
+
+% ----------------------------------------------------------------------------
+% PHẦN MỞ ĐẦU (Trang bìa, Mục lục, Danh mục bảng biểu, Danh mục hình vẽ)
+% ----------------------------------------------------------------------------
+\pagenumbering{arabic}
+
+% Trang bìa (không đánh số trang; trang tiếp theo tự động bắt đầu từ 1)
+\input{sections/00_cover}
+
+% Mục lục
+\clearpage
+\tableofcontents
+
+% Danh mục bảng biểu
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+\listoftables
+
+% Danh mục hình vẽ
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH VẼ}
+\listoffigures
+
+% ----------------------------------------------------------------------------
+% PHẦN NỘI DUNG CHÍNH (Đánh số trang Ả Rập liên tục)
+% ----------------------------------------------------------------------------
+\clearpage
+
+% Chương 1: Giới thiệu đề tài
+\input{sections/01_gioi_thieu}
+
+% Chương 2: Dữ liệu
+\input{sections/02_du_lieu}
+
+% Chương 3: Kiến trúc hệ thống, các thuật toán sử dụng và kết quả
+\input{sections/03_thuat_toan_ket_qua}
+
+% Chương 4: Khó khăn và thách thức
+\input{sections/04_kho_khan}
+
+% Chương 5: Kết luận và hướng phát triển
+\input{sections/05_ket_luan}
+
+% ----------------------------------------------------------------------------
+% TÀI LIỆU THAM KHẢO
+% ----------------------------------------------------------------------------
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\bibliographystyle{ieeetr}
+\bibliography{references}
+
+% ----------------------------------------------------------------------------
+% PHỤ LỤC
+% ----------------------------------------------------------------------------
+\input{sections/06_phu_luc}
+
+\end{document}

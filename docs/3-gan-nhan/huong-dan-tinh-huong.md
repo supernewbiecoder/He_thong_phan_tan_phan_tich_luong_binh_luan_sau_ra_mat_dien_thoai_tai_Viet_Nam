@@ -1,8 +1,8 @@
 # Bảng tình huống gán nhãn
 
-> Mục đích: Tra nhanh cách gán nhãn cho từng kiểu câu, nhãn viết bằng lời kèm cách ghi trên phiếu, và cho biết mỗi tình huống đã có trong đặc tả hay chưa; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Tra nhanh cách gán nhãn cho từng kiểu câu, nhãn viết bằng lời kèm cách ghi trên phiếu, và cho biết mỗi tình huống đã có trong đặc tả hay chưa; cập nhật lần cuối: 2026-11-28.
 
-File này **không đặt luật mới**. Luật nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md) và [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md). File này gom các tình huống đã có ở hai file đó thành bảng để dễ tra. Mục 8 là 10 tình huống gặp trong nhãn LLM mà trước đây đặc tả chưa nói, trưởng nhóm đã chốt ngày 02/12 (đặc tả bộ nhãn mục 7, điểm 10–19). Gặp tình huống mới chưa có ở đâu thì thêm vào mục 9 với nhãn "Chưa có", chờ chốt. Mọi câu ví dụ đều tự soạn hay đã sửa chữ, không chép nguyên bình luận thật.
+File này **không đặt luật mới**. Luật nằm ở [đặc tả bộ nhãn](dac-ta-bo-nhan.md) và [hướng dẫn gán chính thức](huong-dan-gan-nhan-chinh-thuc.md). File này gom các tình huống đã có ở hai file đó thành bảng để dễ tra. Mục 8 là 10 tình huống gặp trong nhãn LLM mà trước đây đặc tả chưa nói, trưởng nhóm đã chốt ngày 24/11 (đặc tả bộ nhãn mục 7, điểm 10–19). Gặp tình huống mới chưa có ở đâu thì thêm vào mục 9 với nhãn "Chưa có", chờ chốt. Mọi câu ví dụ đều tự soạn hay đã sửa chữ, không chép nguyên bình luận thật.
 
 ## 0. Cách đọc bảng
 
@@ -84,8 +84,8 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 | 2.19 | "mua trả góp ở đâu" | Điện thoại · Mua bán: không đánh giá · Hỏi | `D \| mua0 \| hoi \| k \| k \|` | Chỗ mua, cách mua thuộc mua bán | Có (ĐT 2.1) |
 | 2.20 | "xách tay hay chính hãng thì hơn" | Điện thoại · Mua bán: không đánh giá · Hỏi | `D \| mua0 \| hoi \| k \| k \|` | Chọn nguồn mua là mua bán, không phải so sánh máy | Có (ĐT 2.1) |
 | 2.21 | "nên mua con nào giờ" | Điện thoại · Cả máy: không đánh giá · Hỏi | `D \| mc0 \| hoi \| k \| k \|` | Chọn máy nào là chuyện cả máy | Có (ĐT 2.1, ĐT 2.2) |
-| 2.22 | "đời này nâng cấp được gì so với đời trước" | Điện thoại · Cả máy: không đánh giá · Hỏi | `D \| mc0 \| hoi \| k \| k \|` | Đời mới nâng cấp gì là cả máy, không phải mua bán | Có (ĐT 2.1, sửa 26/11) |
-| 2.23 | "đợi giảm giá rồi mua" | Điện thoại · Mua bán: không đánh giá · Bản thân | `D \| mua0 \| bt \| k \| k \|` | Ý định mua thuộc mua bán | Có (ĐT 2.1, thêm 26/11) |
+| 2.22 | "đời này nâng cấp được gì so với đời trước" | Điện thoại · Cả máy: không đánh giá · Hỏi | `D \| mc0 \| hoi \| k \| k \|` | Đời mới nâng cấp gì là cả máy, không phải mua bán | Có (ĐT 2.1, sửa 20/11) |
+| 2.23 | "đợi giảm giá rồi mua" | Điện thoại · Mua bán: không đánh giá · Bản thân | `D \| mua0 \| bt \| k \| k \|` | Ý định mua thuộc mua bán | Có (ĐT 2.1, thêm 20/11) |
 | 2.24 | "cuối năm chắc lên đời 16 pro max" | Điện thoại · Mua bán: không đánh giá · Bản thân · Gọi tên iPhone 16 Pro Max | `D \| mua0 \| bt \| k \| t \| ip16prm` | Lên đời là mua bán | Có (HD 7) |
 | 2.25 | "thay màn hết mấy triệu" | Điện thoại · Bảo hành & sửa chữa: không đánh giá · Hỏi | `D \| bh0 \| hoi \| k \| k \|` | Thay linh kiện là sửa chữa | Có (ĐT 2.1) |
 | 2.26 | "Xiaomi đỉnh thật" | Điện thoại · Hãng: khen · Đánh giá · Chỉ hãng | `D \| hang+ \| dg \| k \| h \|` | Nói hãng nói chung | Có (ĐT 2.2) |
@@ -109,13 +109,13 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 | 3.3 | "dòng Pro Max pin trâu" | … · Chỉ hãng | `… \| h \|` | Dòng chung, không có đời | Có (HD 6) |
 | 3.4 | "con này pin trâu" | … · Không nhắc | `… \| k \|` | "Con này", "máy này" không phải tên máy | Có (ĐT 6) |
 | 3.5 | "máy này pin trâu" (dưới video về S24 Ultra) | … · Không nhắc | `D \| pin+ \| dg \| k \| k \|` | Không suy tên máy từ video | Có (ĐT 0, HD 6) |
-| 3.6 | "HTC M8 hồi đó đỉnh" | … · Gọi tên HTC M8 | `D \| mc+ \| dg \| k \| t \| htcm8` | Máy ngoài danh mục: viết liền, chữ thường | Có (ĐT 6, sửa 02/12) |
+| 3.6 | "HTC M8 hồi đó đỉnh" | … · Gọi tên HTC M8 | `D \| mc+ \| dg \| k \| t \| htcm8` | Máy ngoài danh mục: viết liền, chữ thường | Có (ĐT 6, sửa 24/11) |
 | 3.7 | "Note 3 vẫn dùng tốt" | … · Gọi tên Galaxy Note 3 | `… \| t \| note3` | Ghi đúng đời máy được nhắc, không đổi sang máy gần giống có trong danh mục (vd `note10plus`) | Suy ra (ĐT 6) |
-| 3.8 | "Vivo X100 Pro chụp đẹp" | … · Gọi tên Vivo X100 Pro | `… \| t \| vivox100p` | Mã máy không phân biệt hoa thường (danh mục ghi `vivoX100p`) | Có (ĐT 6, thêm 02/12) |
+| 3.8 | "Vivo X100 Pro chụp đẹp" | … · Gọi tên Vivo X100 Pro | `… \| t \| vivox100p` | Mã máy không phân biệt hoa thường (danh mục ghi `vivoX100p`) | Có (ĐT 6, thêm 24/11) |
 | 3.9 | "cam S24U đẹp, pin ip15 yếu" | Camera: khen, của S24U; Pin: chê, của iPhone 15 PM · Gọi tên 2 máy | `D \| cam+@s24u, pin-@ip15prm \| dg \| k \| t \| s24u; ip15prm` | Gọi tên từ hai máy thì mỗi phần ghi máy của nó | Có (ĐT 8.1, HD 9) |
 | 3.10 | "pin S24U trâu hơn ip15 pro max nhiều" | Pin: so sánh, S24U hơn · Gọi tên 2 máy | `D \| pin=@s24u>ip15prm \| dg \| k \| t \| s24u; ip15prm` | Máy hơn đứng trước dấu `>` | Có (HD 7, HD 9) |
 | 3.11 | "pin S24U với ip15 như nhau" | Pin: so sánh, ngang nhau | `D \| pin=@s24u~ip15prm \| dg \| k \| t \| s24u; ip15prm` | Ngang nhau dùng `~` | Có (ĐT 8.1, HD 9) |
-| 3.12 | "Note 4 pin trâu hơn ip6, mà nói chung iOS vẫn mượt" | Pin: so sánh, Note 4 hơn; Phần mềm: khen, không thuộc máy nào được gọi tên | `D \| pin=@note4>ip6, pm+@? \| dg \| k \| t \| note4; ip6` | Phần nói chung về hệ điều hành ghi `@?` | Có (ĐT 8.1, thêm 01/12) |
+| 3.12 | "Note 4 pin trâu hơn ip6, mà nói chung iOS vẫn mượt" | Pin: so sánh, Note 4 hơn; Phần mềm: khen, không thuộc máy nào được gọi tên | `D \| pin=@note4>ip6, pm+@? \| dg \| k \| t \| note4; ip6` | Phần nói chung về hệ điều hành ghi `@?` | Có (ĐT 8.1, thêm 23/11) |
 | 3.13 | "S24U với ip15 đều đẹp, nhưng fan táo lúc nào cũng cãi" | Thiết kế: khen (S24U); Thiết kế: khen (ip15); Hãng: không đánh giá (`@?`) · Đánh giá, Công kích | `D \| tk+@s24u, tk+@ip15prm, hang0@? \| dg, ck \| k \| t \| s24u; ip15prm` | Phần về fan không thuộc máy nào | Có (ĐT 8.1) |
 | 3.14 | "con này pin trâu hơn ip15, còn S24U thì cam đẹp" | Pin: so sánh, "con này" hơn ip15; Camera: khen (S24U) | `D \| pin=@?>ip15prm, cam+@s24u \| dg \| k \| t \| ip15prm; s24u` | So sánh với máy không gọi tên: bên đó ghi `?` | Có (ĐT 8.1) |
 | 3.15 | "con này pin trâu hơn ip15" | Pin: so sánh (không ghi bên hơn) · Gọi tên iPhone 15 PM | `D \| pin= \| dg \| k \| t \| ip15prm` | Chỉ gọi tên một máy thì không ghi `@`, nên không ghi được bên hơn (hạn chế đã biết) | Có (HD 9, ĐT 9) |
@@ -136,7 +136,7 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 | 4.9 | "máy tao xanh màn, đang chờ bảo hành" | Điện thoại · Màn hình: chê; Bảo hành: không đánh giá · Báo lỗi · Đã dùng: có | `D \| man-, bh0 \| bl \| c \| k \|` | Lỗi máy của mình | Có (ĐT 3) |
 | 4.10 | reply "chuẩn, mình cũng thấy vậy" | Người bình luận · Tranh luận | `B \| \| tl \| k \| k \|` | Có chữ "chuẩn" | Có (ĐT 3) |
 | 4.11 | reply "chưa chắc đâu, bản nội địa còn mạnh hơn" | Điện thoại · Hiệu năng: so sánh · Tranh luận, Đánh giá | `D \| hn= \| tl, dg \| k \| k \|` | Có chữ "chưa chắc"; kèm nhận xét về máy | Có (ĐT 3); phần suy ra |
-| 4.12 | reply nói ngược ý cha: "hàng xách tay bản quốc tế không có ứng dụng rác đâu" | Điện thoại · Phần mềm: không đánh giá · Thông tin (**không** tranh luận) | `D \| pm0 \| tt \| k \| k \|` | Không có chữ tỏ đồng ý hay phản đối thì gán theo nội dung | Có (ĐT 3, luật 26/11) |
+| 4.12 | reply nói ngược ý cha: "hàng xách tay bản quốc tế không có ứng dụng rác đâu" | Điện thoại · Phần mềm: không đánh giá · Thông tin (**không** tranh luận) | `D \| pm0 \| tt \| k \| k \|` | Không có chữ tỏ đồng ý hay phản đối thì gán theo nội dung | Có (ĐT 3, luật 20/11) |
 | 4.13 | reply "làm sao có chống nước được" | … · Tranh luận, Đánh giá | `… \| tl, dg \| …` | "Làm sao có… được" là cách nói phản bác, cùng nghĩa "làm gì có" | Suy ra (ĐT 3: danh sách chữ là ví dụ) |
 | 4.14 | reply "thế 6s+ thì sao?" (hỏi thật) | … · Hỏi | `… \| hoi \| …` | Có chữ "thì sao" nhưng dùng để hỏi, không phải để cãi | Suy ra (ĐT 3) |
 | 4.15 | "màu này hợp rơi tự do" | … · Đùa | `… \| dua \| …` | Cố ý gây cười, ví von | Có (ĐT 3) |
@@ -146,7 +146,7 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 | 4.19 | "trêu anh review tí thôi" | Ngữ cảnh · Đùa | `N \| \| dua \| k \| k \|` | Trêu nhẹ, vô hại | Có (ĐT 3) |
 | 4.20 | "cho em xin một suất" | Ngữ cảnh · Minigame | `N \| \| mg \| k \| k \|` | Xin quà | Có (ĐT 3) |
 | 4.21 | "cảm ơn anh vì minigame" | Ngữ cảnh · Xã giao | `N \| \| xg \| k \| k \|` | Cảm ơn, không dự thi | Có (ĐT 3) |
-| 4.22 | "lên đời trợ giá 5 triệu, link ở đây" | Quảng cáo; **chiều 1 chưa chốt** | `? \| ? \| qc \| k \| k \|` | Quảng cáo bán hàng. Chiều 1 là `N` hay `D`: chờ chốt, xem 9.1 | Mục đích có (ĐT 3); chiều 1 **chưa có** (9.1) |
+| 4.22 | "lên đời trợ giá 5 triệu, link ở đây" | Ngữ cảnh · Quảng cáo | `N \| \| qc \| k \| k \|` | Quảng cáo bán hàng: `N`, không gán phần nào dù có nhắc giá (chốt 28/11, xem 9.1) | Có (ĐT 3; ĐT 7 điểm 20) |
 | 4.23 | "ib zalo nhận máy free" | Ngữ cảnh · Quảng cáo | `N \| \| qc \| k \| k \|` | Lừa đảo gộp vào quảng cáo | Có (HD 7, ĐT 8) |
 | 4.24 | "mua ở cửa hàng X rẻ hơn đấy" | Điện thoại · Mua bán; Giá: không đánh giá · Thông tin | `D \| mua0, gia0 \| tt \| k \| k \|` | Người dùng chỉ chỗ mua, không phải quảng cáo | Có (ĐT 3); phần suy ra |
 | 4.25 | "cảm ơn, nhưng pin yếu quá" | Điện thoại · Pin: chê · Xã giao, Đánh giá | `D \| pin- \| xg, dg \| k \| k \|` | Hai mục đích | Có (ĐT 3) |
@@ -177,7 +177,7 @@ Chiều nào ở giá trị **mặc định** thì không ghi, cho bảng gọn.
 
 ## 7. Câu ngắn hay gặp trong dữ liệu
 
-Các câu dưới đây lặp lại nhiều lần trong file nhãn LLM đợt 02/12 và hay bị gán mỗi lần một kiểu (xem notebook `notebooks/3_eda_labeled_data.ipynb` phần 4). Bảng ghi nhãn đúng khi câu **đứng một mình, không phải reply**.
+Các câu dưới đây lặp lại nhiều lần trong file nhãn LLM đợt 24/11 và hay bị gán mỗi lần một kiểu (xem notebook `notebooks/3_eda_labeled_data.ipynb` phần 4). Bảng ghi nhãn đúng khi câu **đứng một mình, không phải reply**.
 
 | # | Câu | Nhãn đúng | Trên phiếu | LLM hay gán | Đặc tả |
 |---|---|---|---|---|---|
@@ -186,13 +186,13 @@ Các câu dưới đây lặp lại nhiều lần trong file nhãn LLM đợt 02
 | 7.3 | "hay", "hay quá" | Không xác định · Đánh giá | `X \| \| dg` | Lúc không xác định, lúc ngữ cảnh | Suy ra (ĐT 1, phép thử). Có chữ "video hay" thì mới là ngữ cảnh |
 | 7.4 | "ok", "hi", "wow" | Không xác định · Xã giao | `X \| \| xg` | Khá ổn | Suy ra (ĐT 3) |
 | 7.5 | ".", "😂", "=)))" | Không xác định; "." là mục đích không xác định, emoji cười là xã giao | `X \| \| x` hay `X \| \| xg` | Ổn | Có (ĐT 8, HD 7) |
-| 7.6 | "cmt đầu", "xem đầu", "cmt 1" | Ngữ cảnh · Bản thân (khoe) | `N \| \| bt` | Ngữ cảnh + xã giao, đôi khi không xác định | Có (ĐT 7 điểm 16, chốt 02/12) |
+| 7.6 | "cmt đầu", "xem đầu", "cmt 1" | Ngữ cảnh · Bản thân (khoe) | `N \| \| bt` | Ngữ cảnh + xã giao, đôi khi không xác định | Có (ĐT 7 điểm 16, chốt 24/11) |
 | 7.7 | "249g" (chỉ một con số) | Không xác định · Không xác định | `X \| \| x` | Điện thoại + thiết kế | Suy ra (ĐT 1: không đoán từ video) |
 | 7.8 | "ước mơ" | Không xác định · Bản thân | `X \| \| bt` | Điện thoại + mua bán | Suy ra (ĐT 1) |
 
-## 8. Quyết thêm ngày 02/12
+## 8. Quyết thêm ngày 24/11
 
-Mười tình huống dưới đây gặp nhiều trong nhãn LLM đợt 02/12 mà trước đó đặc tả chưa nói. Trưởng nhóm chốt ngày 02/12; luật đầy đủ ở [đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-2511), điểm 10–19, và đã đưa vào hướng dẫn gán.
+Mười tình huống dưới đây gặp nhiều trong nhãn LLM đợt 24/11 mà trước đó đặc tả chưa nói. Trưởng nhóm chốt ngày 24/11; luật đầy đủ ở [đặc tả bộ nhãn mục 7](dac-ta-bo-nhan.md#7-trưởng-nhóm-đã-quyết-khi-duyệt-1911), điểm 10–19, và đã đưa vào hướng dẫn gán.
 
 | # | Tình huống | Câu ví dụ | Nhãn | Trên phiếu | Vì sao | Đặc tả |
 |---|---|---|---|---|---|---|
@@ -215,6 +215,6 @@ Mười tình huống dưới đây gặp nhiều trong nhãn LLM đợt 02/12 m
 
 | # | Tình huống | Câu ví dụ | Đề xuất | Trên phiếu | Vì sao còn phải chốt | Đặc tả |
 |---|---|---|---|---|---|---|
-| 9.1 | Quảng cáo, lừa đảo có nhắc chuyện mua bán, giá điện thoại | "lên đời trợ giá 5 triệu, link ở đây"; "thu cũ đổi mới giá cao, ib" | Ngữ cảnh · Quảng cáo, không gán phần nào: như câu mẫu dự minigame (ĐT 7 điểm 8), quảng cáo không phải ý kiến của người dùng | `N \| \| qc \| k \| k \|` | Theo thứ tự ở chiều 1 thì câu có ý về mua bán, giá là `D` (gán `mua`, `gia`), nên đề xuất này là một luật mới. Nhãn LLM đang chia ba ngả: 824 câu có mục đích quảng cáo thì 48% là `N`, 31% là `D`, 19% là `L` (số liệu minh họa, `nhan_sach.jsonl` ngày 03/12). Mẫu người gán có khoảng 100 câu ở các tầng spam | **Chưa có**, chờ trưởng nhóm chốt |
+| 9.1 | Quảng cáo, lừa đảo có nhắc chuyện mua bán, giá điện thoại | "lên đời trợ giá 5 triệu, link ở đây"; "thu cũ đổi mới giá cao, ib" | Ngữ cảnh · Quảng cáo, không gán phần nào: như câu mẫu dự minigame (ĐT 7 điểm 8), quảng cáo không phải ý kiến của người dùng | `N \| \| qc \| k \| k \|` | Theo thứ tự ở chiều 1 thì câu có ý về mua bán, giá là `D` (gán `mua`, `gia`), nên đề xuất này là một luật mới. Nhãn LLM đang chia ba ngả: 824 câu có mục đích quảng cáo thì 48% là `N`, 31% là `D`, 19% là `L` (số liệu minh họa, `nhan_sach.jsonl` ngày 25/11). Mẫu người gán có khoảng 100 câu ở các tầng spam | **Có từ 28/11**: trưởng nhóm chọn `N` (ĐT 7 điểm 20; [kế hoạch, quyết định 12](../0-chung/ke-hoach.md#3-quyết-định)). Nhãn LLM cũ không gán lại |
 
 Gặp tình huống nào bảng trên chưa có thì ghi vào đây: câu ví dụ (tự soạn hay đã sửa chữ), đề xuất nhãn, lý do, nhãn "Chưa có". Trưởng nhóm chốt xong thì đưa vào đặc tả bộ nhãn, hướng dẫn gán, và chuyển dòng lên mục phù hợp.

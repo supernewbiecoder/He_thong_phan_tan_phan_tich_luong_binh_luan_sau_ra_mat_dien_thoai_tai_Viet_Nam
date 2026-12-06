@@ -1,4 +1,4 @@
-"""Mục đích: API chỉ đọc cho dashboard 4 tab và máy chủ phục vụ trang dashboard, đọc MongoDB đã nạp bằng `python -m src.run --den nap_db` (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: API chỉ đọc cho dashboard 6 tab và máy chủ phục vụ trang dashboard, đọc MongoDB đã nạp bằng `python -m src.run --den nap_db` (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-12-06.
 
 Chạy (từ thư mục gốc repo):
   python -m src.serving.api.app --port 8000
@@ -38,7 +38,7 @@ def create_app(db=None, settings: Optional[Settings] = None) -> FastAPI:
     started = time.time()
     durations: Deque[float] = collections.deque(maxlen=500)
 
-    app = FastAPI(title="Dashboard bình luận sau ra mắt điện thoại", version="1.0.0",
+    app = FastAPI(title="Dashboard bình luận sau ra mắt điện thoại", version="1.1.0",
                   docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
     app.state.store = store
 
@@ -100,6 +100,10 @@ def create_app(db=None, settings: Optional[Settings] = None) -> FastAPI:
     @app.get("/api/overview")
     def overview():
         return store.overview()
+
+    @app.get("/api/explore")
+    def explore():
+        return store.explore()
 
     @app.get("/api/{rest:path}", include_in_schema=False)
     def unknown_endpoint(rest: str):

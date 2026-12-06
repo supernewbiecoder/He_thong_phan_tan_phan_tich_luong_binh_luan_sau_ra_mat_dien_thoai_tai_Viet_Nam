@@ -1,5 +1,6 @@
-// Mục đích: Lấy số liệu từ API (/api/*) và vẽ 4 tab của dashboard. Không có số liệu nào nhúng sẵn trong file này.
-// Cập nhật lần cuối: 2026-12-02.
+// Mục đích: Lấy số liệu từ API (/api/*) và vẽ các tab của dashboard (tab "Khai thác thêm" ở explore.js, nạp sau file
+// này và dùng các hàm chung ở đây). Không có số liệu nào nhúng sẵn trong file này.
+// Cập nhật lần cuối: 2026-12-06.
 "use strict";
 
 const ROLE_COLOR = { X: "var(--series-1)", P: "var(--series-2)", R1: "var(--series-3)", R2: "var(--series-4)" };
@@ -367,7 +368,7 @@ function questionData(q, d) {
     case "Q3a": return `${fmtInt(x.cells_enough)}/${fmtInt(x.cells)} ô máy × khía cạnh đủ dữ liệu. Đối thủ: ${x.peers.length ? x.peers.map((p) => `${esc(title(p.model_id))} (${fmtInt(p.n_opinionated)} lượt)`).join(", ") : "chưa khai báo"}.`;
     case "Q3b": return `${fmtInt(x.n_comparison_mentions)} nhận xét so sánh trực tiếp giữa X và đời trước, đối thủ (${fmtInt(x.n_decisive)} có bên thắng), đếm giống tab “So sánh mẫu máy”.`;
     case "Q4": return x.predecessor ? `Đời trước ${esc(title(x.predecessor))}: ${fmtInt(x.n_opinionated_predecessor)} lượt khen + chê trong 4 tuần đầu.` : "Chưa biết đời trước của máy này.";
-    case "Q5": return `${fmtInt(x.n_owner_negative)} lời chê do người đã dùng máy viết.`;
+    case "Q5": return `${fmtInt(x.n_owner_negative)} lời chê do người đã dùng máy viết, tính mọi nhãn chiều 2 (bảng Q5 ở tab "Theo dõi ra mắt" chỉ đếm 11 khía cạnh, bỏ "cả máy" và "hãng").`;
     case "Q6": return `${fmtInt(x.n_comments)} bình luận dưới video của máy X để dò dấu hiệu phối hợp.`;
     default: return "";
   }
@@ -406,7 +407,7 @@ function renderQuestions(d) {
   loadQ6();
 }
 
-/** Q6 nằm ở PR #2 (/api/q6). API trả 404 (chưa có endpoint) thì ghi rõ, không vẽ gì.
+/** Q6 nằm ở PR #2 (/api/q6), cắt khỏi bản nộp 06/12 (kế hoạch, quyết định 9). API trả 404 (chưa có endpoint) thì ghi rõ, không vẽ gì.
  *  Kết quả lưu theo máy và phiên bản; người dùng đã đổi tab, máy hay phiên bản trong lúc chờ thì bỏ kết quả cũ. */
 async function loadQ6() {
   const slot = () => $("#q6-slot");
@@ -418,7 +419,7 @@ async function loadQ6() {
     if (stale()) return;
     // Route chưa có thì API trả 404 với detail là chính đường dẫn; 404 vì không có dữ liệu cho máy thì detail khác.
     slot().innerHTML = error.status === 404 && error.message === "/api/q6"
-      ? '<span class="chip">Chờ endpoint <code>/api/q6</code> (PR #2 của Việt)</span>'
+      ? '<span class="chip">Cắt khỏi bản nộp (quyết định 9): endpoint <code>/api/q6</code> ở PR #2, chưa gộp</span>'
       : `<span class="chip">Không tải được Q6: ${esc(error.message)}</span>`;
     return;
   }
@@ -431,7 +432,7 @@ async function loadQ6() {
 
 // ---------------------------------------------------------------- Tab 3 và 4
 
-const COLLECTION_NAME = { models: "Máy", videos: "Video", comments: "Bình luận", aspect_mentions: "Mention", aggregates: "Dòng aggregates", alerts: "Cảnh báo", gold_labels: "Nhãn vàng", analysis_results: "Kết quả phân tích" };
+const COLLECTION_NAME = { models: "Máy", videos: "Video", comments: "Bình luận", aspect_mentions: "Mention", aggregates: "Dòng aggregates", alerts: "Cảnh báo", gold_labels: "Nhãn vàng", analysis_results: "Kết quả phân tích", explore_results: "Kết quả khai thác thêm" };
 // Mã lý do spam của luật gắn cờ src/processing/flags.py (docs/2-tien-xu-ly/dac-ta-gan-co.md)
 const REASON_NAME = { lien_ket: "Có link", so_dien_thoai: "Có số điện thoại", moi_lien_he: "Mời liên hệ (Zalo, inbox…)", co_bac_lua_dao: "Cờ bạc, lừa đảo" };
 
@@ -514,7 +515,11 @@ async function loadTab() {
     const data = state.data[key];
     RENDER[tab](data);
     if (SCOPED.has(tab)) showBanner(data.data_status, data.scope);
-    else { $("#status-banner").hidden = true; $("#scope-line").textContent = "Số liệu đếm trực tiếp từ DB, không qua mô hình."; }
+    else {
+      // Tab không theo máy X vẫn có thể có số liệu minh họa và dòng phạm vi riêng (tab "Khai thác thêm").
+      showBanner(data.data_status);
+      $("#scope-line").textContent = data.scope_line || "Số liệu đếm trực tiếp từ DB, không qua mô hình.";
+    }
     $("#loaded-at").textContent = "Tải lúc " + new Date().toLocaleTimeString("vi-VN");
   } catch (error) {
     const banner = $("#status-banner");

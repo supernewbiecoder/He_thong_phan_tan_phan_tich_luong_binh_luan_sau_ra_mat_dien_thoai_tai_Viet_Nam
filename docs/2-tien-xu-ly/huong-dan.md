@@ -1,6 +1,6 @@
 # Hướng dẫn tầng 2: EDA, làm sạch, chuẩn hóa, tách mệnh đề
 
-> Mục đích: Từng bước chạy các notebook kiểm tra dữ liệu, chạy lệnh tầng 2 ra file cho các bước sau, kiểm tra kết quả, sửa từ điển hay luật, kèm các lỗi hay gặp; cập nhật lần cuối: 2026-11-26.
+> Mục đích: Từng bước chạy các notebook kiểm tra dữ liệu, chạy lệnh tầng 2 ra file cho các bước sau, kiểm tra kết quả, sửa từ điển hay luật, kèm các lỗi hay gặp; cập nhật lần cuối: 2026-11-28.
 
 Luật: [đặc tả tầng 2](dac-ta.md) và 4 đặc tả con. Số liệu đã chạy: [báo cáo](bao-cao.md). Lệnh dưới đây viết cho **PowerShell trên Windows**, chạy từ **gốc repo**.
 
@@ -52,7 +52,7 @@ Mỗi notebook nạp cả 473.786 bình luận vào bộ nhớ, nên cần vài 
 
 Lệnh đọc file raw từng dòng, chạy làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam, ghi ra `data/processed/`. File raw không bị sửa.
 
-Muốn chạy luôn cả chuỗi (tầng 2 → suy luận → aggregates, Q1–Q5) thì dùng `python -m src.run`, xem [luồng xử lý mục 2](../0-chung/luong-xu-ly.md#2-giai-đoạn-1-theo-lô). Mục này chỉ chạy tầng 2.
+Muốn chạy luôn cả chuỗi (tầng 2 → suy luận → aggregates, Q1–Q5 → khai thác thêm) thì dùng `python -m src.run`, xem [luồng xử lý mục 2](../0-chung/luong-xu-ly.md#2-giai-đoạn-1-theo-lô). Mục này chỉ chạy tầng 2.
 
 **Chạy thử 2.000 bình luận** (vài giây), mở file ra xem có đúng ý không:
 
@@ -121,7 +121,7 @@ Lần chạy dùng để phát hành cho cả nhóm thì ghi một dòng vào b�
 
 ## 6. Dùng kết quả ở bước sau
 
-Từ 20/11 đơn vị phân tích là **cả bình luận** (phương án A). Bảng mệnh đề dưới đây chỉ cần khi muốn xem vị trí bằng chứng hay chạy luật theo mệnh đề.
+Từ 15/11 đơn vị phân tích là **cả bình luận** (phương án A). Bảng mệnh đề dưới đây chỉ cần khi muốn xem vị trí bằng chứng hay chạy luật theo mệnh đề.
 
 Đọc file đã xử lý, mỗi mệnh đề một dòng:
 
@@ -146,7 +146,7 @@ gan_co(s)                                     # {"is_vietnamese": True, "is_spam
 
 Trường nào dùng cho việc gì: [đặc tả mục 3](dac-ta.md#3-dùng-trường-nào-cho-việc-gì).
 
-Script lấy mệnh đề của Công việc 9 cũ (`extract_clauses.py`) đã gỡ khỏi `main` 26/11; ai dùng lại thì chạy với `--index-base 0` để `clause_idx` đếm từ 0 như contract.
+Script lấy mệnh đề của Công việc 9 cũ (`extract_clauses.py`) đã gỡ khỏi `main` 20/11; ai dùng lại thì chạy với `--index-base 0` để `clause_idx` đếm từ 0 như contract.
 
 ## 7. Lỗi hay gặp
 

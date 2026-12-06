@@ -1,10 +1,10 @@
 # Báo cáo tầng 7: dashboard đọc từ DB qua API (Công việc 13)
 
-> Mục đích: Báo cáo việc chuyển dashboard từ file JSON tĩnh sang đọc MongoDB qua API: đã làm gì, kiểm chứng thế nào, còn hạn chế gì; bản 17/11, phần chuyển về `main` ngày 26/11, tab trả lời câu hỏi và bảng khả thi Q1–Q6 ngày 02/12; cập nhật lần cuối: 2026-12-02.
+> Mục đích: Báo cáo việc chuyển dashboard từ file JSON tĩnh sang đọc MongoDB qua API: đã làm gì, kiểm chứng thế nào, còn hạn chế gì; bản 17/11, phần chuyển về `main` ngày 20/11, tab trả lời câu hỏi và bảng khả thi Q1–Q6 ngày 24/11; cập nhật lần cuối: 2026-11-28.
 
 Người thực hiện: Nguyễn Lê Quân. Cách chạy và mô tả kỹ thuật: [hướng dẫn tầng 7](huong-dan.md).
 
-**Ghi chú 26/11:** mục 1–5 là bản 17/11 trên nhánh `nlquan`, giữ nguyên số liệu lúc đó (dữ liệu `clean_data.jsonl` v1.0, contract v2, 9 khía cạnh cũ). Phần chuyển về `main` theo bộ nhãn chốt và contract v3 ở [mục 6](#6-chuyển-về-main-ngày-2611). Tab trả lời câu hỏi và bảng khả thi Q1–Q6 ở [mục 7](#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212).
+**Ghi chú 20/11:** mục 1–5 là bản 17/11 trên nhánh `nlquan`, giữ nguyên số liệu lúc đó (dữ liệu `clean_data.jsonl` v1.0, contract v2, 9 khía cạnh cũ). Phần chuyển về `main` theo bộ nhãn chốt và contract v3 ở [mục 6](#6-chuyển-về-main-ngày-2611). Tab trả lời câu hỏi và bảng khả thi Q1–Q6 ở [mục 7](#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-2411).
 
 ## 1. Đã làm gì
 
@@ -24,7 +24,7 @@ Bốn tab theo kế hoạch của nhóm: **Theo dõi ra mắt** (Q1, Q2, Q5, c�
 
 ![Tab Sức khỏe hệ thống, giao diện tối](hinh-dashboard/cv13-suc-khoe-he-thong.png)
 
-Ba ảnh trên chụp lại ngày 02/12 trên dữ liệu v4 với nhãn luật mốc `rule-v1.1` (bản 17/11 chụp trên số liệu của `demo_data.py`, đã gỡ). Đây là **số liệu minh họa**: ảnh cho thấy giao diện, không phải kết quả phân tích.
+Ba ảnh trên chụp lại ngày 24/11 trên dữ liệu v4 với nhãn luật mốc `rule-v1.1` (bản 17/11 chụp trên số liệu của `demo_data.py`, đã gỡ). Đây là **số liệu minh họa**: ảnh cho thấy giao diện, không phải kết quả phân tích.
 
 ## 2. Cách xử lý số liệu minh họa
 
@@ -66,7 +66,7 @@ Sau khi viết xong, một lượt review độc lập đọc lại toàn bộ c
 ## 4. Phát hiện cần cả nhóm xử lý
 
 1. **`clean_data.jsonl` v1.0 không có trường `author_is_creator`.** Contract v2 bắt buộc trường này. Code Công việc 12 từ chối cả 75.387 mention với lỗi `REFERENCE_MISMATCH` cho tới khi bình luận nguồn có trường đó. Để chạy được phép đối chiếu ở mục 3, tôi dùng một bản sao tạm của dữ liệu có thêm `author_is_creator = false`; bản sao này không nằm trong repo. Dữ liệu chuẩn cần được bổ sung trường này ở crawler hoặc tiền xử lý.
-2. **Chưa có nơi chuẩn để dashboard đọc kết quả Công việc 12 từ DB.** Phần này dùng tạm collection `analysis_results`; cần đưa vào data-model.md hoặc chọn nơi khác. (26/11: đã thêm vào `src/storage/init_db.py` và thiết kế dữ liệu.)
+2. **Chưa có nơi chuẩn để dashboard đọc kết quả Công việc 12 từ DB.** Phần này dùng tạm collection `analysis_results`; cần đưa vào data-model.md hoặc chọn nơi khác. (20/11: đã thêm vào `src/storage/init_db.py` và thiết kế dữ liệu.)
 3. **`predecessor` chưa có trong `config/pipeline.yaml`** (Công việc 2). Khi không có cấu hình phân tích cho một máy, Q4 không vẽ được và trang ghi rõ lý do.
 
 ## 5. Hạn chế
@@ -78,11 +78,11 @@ Sau khi viết xong, một lượt review độc lập đọc lại toàn bộ c
 - Không có word cloud vì DB không lưu tần suất từ.
 - `index.html` cũ bị thay hoàn toàn. Nhánh `task12` cũng sửa file này (bỏ phần dự báo), nên khi hai nhánh cùng vào `main` sẽ có xung đột ở file đó; cách giải quyết là giữ bản mới.
 
-## 6. Chuyển về `main` ngày 26/11
+## 6. Chuyển về `main` ngày 20/11
 
 | Thay đổi | Lý do |
 |---|---|
-| Khía cạnh lấy từ bộ nhãn chốt (`src/labeling/final_labels.py`): 11 khía cạnh thay cho 9 khía cạnh cũ | Bộ nhãn chốt 26/11; không chép tay danh sách nhãn |
+| Khía cạnh lấy từ bộ nhãn chốt (`src/labeling/final_labels.py`): 11 khía cạnh thay cho 9 khía cạnh cũ | Bộ nhãn chốt 20/11; không chép tay danh sách nhãn |
 | Đếm thêm `n_cmp` (thái độ `so_sanh`), không vào mẫu số % khen, % chê | Contract v3: câu so sánh có thái độ riêng |
 | Q5 theo khía cạnh (lời chê của người đã dùng máy) thay cho 9 loại lỗi | Bộ loại lỗi chưa chốt (kế hoạch tổng thể bước 2.6) |
 | `load_db.py` chuyển sang `src/storage/`, đọc file tầng 2 (`processing-2.0`), giữ `pipeline_version` của tầng 2, bỏ `author_name` | Một chỗ nạp DB duy nhất; bản 17/11 ghi đè sai phiên bản tầng 2 |
@@ -90,11 +90,13 @@ Sau khi viết xong, một lượt review độc lập đọc lại toàn bộ c
 | Lý do spam trên tab hệ thống theo 4 mã của `src/processing/flags.py` | Luật `cleaner/` cũ đã gỡ |
 | Thêm bước `nap_db` vào `python -m src.run` | Chạy một lệnh từ dữ liệu thô tới DB cho dashboard |
 
-Kiểm chứng trên dữ liệu v4 (02/12): xem [mục 7](#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-0212).
+Kiểm chứng trên dữ liệu v4 (24/11): xem [mục 7](#7-tab-trả-lời-câu-hỏi-và-khả-thi-q1q6-2411).
 
-## 7. Tab trả lời câu hỏi và khả thi Q1–Q6 (02/12)
+## 7. Tab trả lời câu hỏi và khả thi Q1–Q6 (24/11)
 
-Phân công 02/12 giao Công việc 13 hai việc: dashboard cho thấy dữ liệu trả lời câu hỏi thế nào, và cùng Việt xem với đầu ra đã có thì câu nào khả thi. Hai việc gộp vào một tab mới, **Trả lời câu hỏi** (tab đầu tiên, endpoint `/api/questions`). Mỗi câu có:
+**Ghi chú 28/11.** Bảng khả thi dưới đây là bản đề xuất ngày 24/11, giữ nguyên làm bản ghi. Ngày 28/11, sau khi chốt phạm vi máy và cắt Q3b, Q6 ([kế hoạch, quyết định 5, 9, 13](../0-chung/ke-hoach.md#3-quyết-định)), cột "điều kiện" mà tab hiện ra được sửa theo các quyết định đó (`src/serving/api/questions.py`). Ghi chú của tab giờ ghi "phạm vi máy chốt ngày 28/11". Cả 6 tab đã chạy trên MongoDB thật với DB PhoBERT ngày 28/11 ([hướng dẫn demo](../0-chung/huong-dan-demo.md)).
+
+Phân công 24/11 giao Công việc 13 hai việc: dashboard cho thấy dữ liệu trả lời câu hỏi thế nào, và cùng Việt xem với đầu ra đã có thì câu nào khả thi. Hai việc gộp vào một tab mới, **Trả lời câu hỏi** (tab đầu tiên, endpoint `/api/questions`). Mỗi câu có:
 - đo bằng gì, lấy từ collection nào;
 - máy X đang có bao nhiêu dữ liệu (đếm sống trong DB);
 - Công việc 12 làm được bao nhiêu phép kiểm định, bao nhiêu có ý nghĩa, và vì sao không làm được phần còn lại;
@@ -102,7 +104,7 @@ Phân công 02/12 giao Công việc 13 hai việc: dashboard cho thấy dữ li�
 
 ![Tab Trả lời câu hỏi](hinh-dashboard/cv13-tra-loi-cau-hoi.png)
 
-**Bảng khả thi.** Đây là đề xuất, chờ Việt góp ý và trưởng nhóm duyệt ([quyết định 5](../0-chung/ke-hoach.md#3-quyết-định-đang-chờ-trưởng-nhóm)). Nội dung giống `src/serving/api/questions.py`: sửa chỗ này thì sửa cả chỗ kia. Số liệu đếm trên v4 với nhãn `rule-v1.1` (số liệu minh họa), máy X là s23u, đời trước s22u, đối thủ iPhone 14 Pro Max và Xiaomi 13 Ultra. Mật độ theo nhãn người lấy từ báo cáo dữ liệu của Việt trong PR #2 (`docs/6-luu-tru/bao-cao-data-db-q1-q6.md`, chưa vào `main`).
+**Bảng khả thi.** Đây là đề xuất, chờ Việt góp ý và trưởng nhóm duyệt ([quyết định 5](../0-chung/ke-hoach.md#3-quyết-định)). Nội dung giống `src/serving/api/questions.py`: sửa chỗ này thì sửa cả chỗ kia. Số liệu đếm trên v4 với nhãn `rule-v1.1` (số liệu minh họa), máy X là s23u, đời trước s22u, đối thủ iPhone 14 Pro Max và Xiaomi 13 Ultra. Mật độ theo nhãn người lấy từ báo cáo dữ liệu của Việt trong PR #2 (`docs/6-luu-tru/bao-cao-data-db-q1-q6.md`, chưa vào `main`).
 
 | Câu | Khả thi? | Căn cứ trên dữ liệu | Điều kiện |
 |---|---|---|---|
@@ -116,7 +118,7 @@ Phân công 02/12 giao Công việc 13 hai việc: dashboard cho thấy dữ li�
 
 Tóm lại, với đầu ra hiện có thì Q1, Q2 trả lời được (vẫn là số liệu minh họa cho tới khi có mô hình). Q3a, Q4, Q5, Q6 được một phần. Q3b chưa làm được.
 
-**Kiểm chứng trên dữ liệu v4 (02/12).**
+**Kiểm chứng trên dữ liệu v4 (24/11).**
 - Chạy `python -m src.run` trên v4 (473.786 bình luận, 307.557 mention `rule-v1.1`, 3.872 dòng aggregates) rồi `--tu nap_db --den nap_db` vào MongoDB 7.0: chạy hết, không lỗi.
 - API: `/api/health`, `meta`, `launch`, `compare`, `questions`, `system`, `overview` đều trả 200. `/api/q6` trả 404 vì PR #2 chưa vào `main`; tab ghi "chờ PR #2".
 - `python -m pytest tests/test_serving_api.py -q`: 57 test qua, trong đó 4 test mới cho tab này.

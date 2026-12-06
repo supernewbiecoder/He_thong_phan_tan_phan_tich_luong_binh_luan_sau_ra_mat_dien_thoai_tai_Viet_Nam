@@ -1,15 +1,17 @@
 # Hướng dẫn tầng 5: tính aggregates và trả lời Q1–Q5
 
-> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-12-03.
+> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-11-28.
 
-Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 20/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 26/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7.
+Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 15/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 20/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7. Ngày 26/11 thêm chế độ chỉ đếm, mọi máy (`--all-models`, mục 2). Ngày 28/11 thêm phần khai thác thêm (mục 8).
+
+Thư mục này còn có phần **khai thác thêm từ dữ liệu**, tách khỏi Q1–Q5: các phép đo trên like, chuỗi trả lời, người viết, tuổi tài khoản, thời gian, giá, lên đời, cụm lời chê. Luật ở [đặc tả khai thác thêm](dac-ta-kham-pha.md), kết quả ở [báo cáo khai thác thêm](bao-cao-kham-pha.md), cách chạy ở mục 8.
 
 ## 1. Chuẩn bị đầu vào
 
 | File từ thư mục gốc project | Nội dung cần có |
 |---|---|
 | `data/aspect_mentions.jsonl` | Nhãn chiều 2 (11 khía cạnh của [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) và `may_chung`, `hang_nguoi_dung`, `khac`), thái độ, máy được nhắc; thông tin so sánh cho Q3 và đã dùng máy cho Q5. Phải đúng [contract v3](../../contracts/aspect-mention.schema.json) (`defect_type` luôn `null`). |
-| `data/aspect_mentions.comments.jsonl` (từ 20/11; trước đó là `data/clean_data.jsonl`) | Bình luận nguồn, mệnh đề gốc, ID, nguồn/video, thời gian, cờ spam và tiếng Việt để đối chiếu mention. Bước suy luận ghi ra, chỉ gồm bình luận có mention ([dac-ta-suy-luan.md mục 1](../4-mo-hinh/dac-ta-suy-luan.md#1-vị-trí-trong-chuỗi-đầu-vào-đầu-ra)). Lệnh `python -m src.run` tự truyền đường dẫn này cùng `--mentions` và `--model-version`. |
+| `data/aspect_mentions.comments.jsonl` (từ 15/11; trước đó là `data/clean_data.jsonl`) | Bình luận nguồn, mệnh đề gốc, ID, nguồn/video, thời gian, cờ spam và tiếng Việt để đối chiếu mention. Bước suy luận ghi ra, chỉ gồm bình luận có mention ([dac-ta-suy-luan.md mục 1](../4-mo-hinh/dac-ta-suy-luan.md#1-vị-trí-trong-chuỗi-đầu-vào-đầu-ra)). Lệnh `python -m src.run` tự truyền đường dẫn này cùng `--mentions` và `--model-version`. |
 | `config/pipeline.yaml` | Danh mục máy và ngày ra mắt. |
 | [config/analysis.yaml](../../config/analysis.yaml) | Chọn X, đời trước, hai đối thủ và phiên bản nhãn cần phân tích. |
 
@@ -47,9 +49,23 @@ Kết quả ở `data/aggregates/current/`. Mặc định bootstrap **2.000** l�
 
 Exit 0 và `status: passed` nghĩa là xử lý/đối soát đạt, **chưa đồng nghĩa được phép kết luận**. Exit 2: đọc lỗi JSON, sửa đầu vào rồi chạy lại; output cũ không đại diện cho lần chạy lỗi. Chạy thành công sẽ thay kết quả, không cộng dồn.
 
+**Chỉ đếm, mọi máy** (thêm 26/11). Bộ 4 máy ở `config/analysis.yaml` đã bỏ ngày 20/11. Chọn bao nhiêu máy và đặt lại Q1–Q6 thế nào là [quyết định 5](../0-chung/ke-hoach.md#3-quyết-định), đang chờ. Trong lúc chờ, muốn có số đếm của mọi máy (cho dashboard) thì chạy:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.analysis.build_aggregates --all-models --model-version rule-v1.1
+```
+
+- Phạm vi là mọi máy trong `config/pipeline.yaml` có ngày ra mắt; không có máy X. Mọi luật kiểm và luật loại giữ như khi chạy 4 máy. Mention bị loại khi không rõ máy, máy không có ngày ra mắt (`NO_LAUNCH_DATE`), bình luận là spam, không phải tiếng Việt, do chủ kênh viết, hay viết ngoài 28 ngày đầu. Một máy nằm trong bộ 4 ra đúng các dòng như khi chạy 4 máy (có test).
+- Chỉ ghi `aggregates.jsonl` và `aggregation_manifest.json`, mặc định vào `data/aggregates/all_models/`. **Không tính Q1–Q5**, vì phải biết X, đời trước và đối thủ; các cờ Q2–Q5 trong báo cáo đều bằng 0.
+- Phải ghi `--model-version`. Không ghi vào thư mục đang có `business_questions.json` của một lần chạy 4 máy, để số đếm của phạm vi này không nằm cạnh câu trả lời Q1–Q5 của phạm vi khác.
+- Manifest ghi `scope: all_models` và số mention bị loại theo lý do (`excluded_by_reason`; một mention có thể mang nhiều lý do nên tổng có thể lớn hơn số bị loại).
+- Dashboard đọc được file này. Không có kết quả kiểm định nên mọi số là số liệu minh họa; đời trước và đối thủ ở tab so sánh lấy từ `config/pipeline.yaml`, chưa phải bộ máy của quyết định 5.
+
+`python -m src.run` vẫn chạy chế độ 4 máy.
+
 ## 3. Các file kết quả
 
-Mỗi lần chạy thành công giữ **3 file**; validation tạm và các bảng đếm phụ được xử lý nội bộ.
+Mỗi lần chạy thành công giữ **3 file**; validation tạm và các bảng đếm phụ được xử lý nội bộ. Chạy `--all-models` chỉ giữ `aggregates.jsonl` và `aggregation_manifest.json`.
 
 | File | Mục đích |
 |---|---|
@@ -94,21 +110,21 @@ Chi tiết đặc tả: [muc-tieu.md](../0-chung/muc-tieu.md).
 
 | File | Vai trò |
 |---|---|
-| [build_aggregates.py](../../src/analysis/build_aggregates.py) | Điểm chạy toàn bộ luồng, ghi 3 file kết quả. |
-| [validation.py](../../src/analysis/validation.py), [validate_inputs.py](../../src/analysis/validate_inputs.py) | Kiểm tra đầu vào; đọc/ghi và CLI chẩn đoán validation. |
+| [build_aggregates.py](../../src/analysis/build_aggregates.py) | Điểm chạy toàn bộ luồng, ghi 3 file kết quả; `--all-models` chỉ đếm, ghi 2 file. |
+| [validation.py](../../src/analysis/validation.py), [validate_inputs.py](../../src/analysis/validate_inputs.py) | Kiểm tra đầu vào; đọc/ghi và CLI chẩn đoán validation. `AllModelsConfig`: phạm vi mọi máy có ngày ra mắt. |
 | [aggregation.py](../../src/analysis/aggregation.py) | Nhóm, đếm và đối soát aggregates. |
 | [questions.py](../../src/analysis/questions.py) | Tính Q1–Q5, CI, Holm và điều kiện kết luận. |
 | [tests](../../tests) và [fixtures](../../tests/fixtures) | Kiểm tra input đúng/sai, số đếm, thống kê, xuất file; fixture cũng là đầu vào demo nên cần giữ. |
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider tests/test_analysis_validation.py tests/test_analysis_aggregation.py tests/test_analysis_questions.py -q
+.\.venv\Scripts\python.exe -m pytest -p no:cacheprovider tests/test_analysis_validation.py tests/test_analysis_aggregation.py tests/test_analysis_questions.py tests/test_analysis_all_models.py -q
 ```
 
 Đạt khi tất cả test pass; số đếm demo khớp mục 2.
 
 ## 7. Kết quả chạy
 
-Demo (`--demo`) chạy lại ngày 26/11 với fixture theo contract v3. Pipeline trả `status: passed`: **15 mention → 12 dòng aggregates**, 4 cụm nguồn/video; mọi đối soát đều đạt. Toàn mẫu có 3 khen, 4 chê, 3 không đánh giá và 5 so sánh (5 mention có `compare_with`, nay mang thái độ `so_sanh` nên không vào % khen, % chê).
+Demo (`--demo`) chạy lại ngày 20/11 với fixture theo contract v3. Pipeline trả `status: passed`: **15 mention → 12 dòng aggregates**, 4 cụm nguồn/video; mọi đối soát đều đạt. Toàn mẫu có 3 khen, 4 chê, 3 không đánh giá và 5 so sánh (5 mention có `compare_with`, nay mang thái độ `so_sanh` nên không vào % khen, % chê).
 
 ### 7.1. Aggregates tổng hợp và Q1: X được đón nhận tốt hay dở?
 
@@ -173,3 +189,22 @@ Tám khía cạnh còn lại có 0 lượt trong demo. Các dòng đều có `pr
 ### 7.6. CI, kiểm định và kết luận dùng báo cáo
 
 **Q1–Q5 đều có trạng thái `insufficient_data`.** CI 95%, `p_value` và `p_adjusted` đều là `null`; chưa thực hiện được phép nào trong 92 phép kiểm định dự kiến. Vì vậy chưa có p-value hợp lệ để hiệu chỉnh Holm. Mẫu chỉ có 4 cụm nguồn/video, dưới ngưỡng suy luận ở mục 5; thêm giới hạn dữ liệu nhân tạo, nhãn luật và chất lượng nhãn chưa được xác nhận.
+
+## 8. Khai thác thêm từ dữ liệu
+
+Phần này không tính Q1–Q5 và không đọc `config/analysis.yaml`. Nó đọc file tầng 2, file nhận xét của bước suy luận và danh mục máy, rồi ghi số tổng hợp ra `data/kham_pha/` (ngoài git):
+
+```powershell
+.\.venv\Scripts\python.exe -m src.analysis.explore_run       # khoảng 2 phút trên kho v4
+.\.venv\Scripts\python.exe -m src.analysis.explore_figures   # vẽ hình vào docs/5-phan-tich/hinh-kham-pha/
+```
+
+Thêm `--limit 20000` vào lệnh đầu để chạy thử trên 20.000 dòng đầu. Đổi file vào bằng `--comments`, `--mentions`, `--catalog`; đổi thư mục ra bằng `--output`.
+
+| File ra | Có gì |
+|---|---|
+| `kham_pha.json` | Mọi số của đặc tả mục 3. Không có chữ bình luận, `author_hash` hay `comment_id` |
+| `mau_duyet.json` | `comment_id` để duyệt tay: mẫu giá, mẫu lên đời, mẫu của từng cụm lời chê, lời chê nhiều like nhất. Không đưa lên git, không trích vào báo cáo khi chưa duyệt |
+| `kham_pha.manifest.json` | SHA-256 và số dòng của file vào, phiên bản, thời gian chạy, phiên bản thư viện |
+
+Code: `explore_metadata.py` (số đếm trực tiếp), `explore_opinions.py` (số dựa trên nhãn), `explore_text.py` (luật trên chữ, gom cụm), `explore_run.py` (chạy cả luồng), `explore_figures.py` (vẽ hình). Test: `tests/test_analysis_explore.py`, toàn câu tự soạn.

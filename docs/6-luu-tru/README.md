@@ -1,7 +1,7 @@
 # Thiết Kế Schema MongoDB, Bộ Query Q1–Q6 & Hướng Dẫn Setup/Load Dữ Liệu
 
 > **Database:** `smartphone_analytics` (MongoDB 7.0+)  
-> **Cập nhật:** 2026-12-02 (Bổ sung schema & index cho Q6, tách `is_minigame`, tối ưu compound index theo ESR rule cho `init_db.py`, `load_db.py`, và endpoint `/api/q6` trong `src/serving/api/`).
+> **Cập nhật:** 2026-11-24 (Bổ sung schema & index cho Q6, tách `is_minigame`, tối ưu compound index theo ESR rule cho `init_db.py`, `load_db.py`, và endpoint `/api/q6` trong `src/serving/api/`).
 
 ---
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Mục đích: Dashboard đọc số liệu từ API (/api/*), không nhúng số liệu tĩnh: tab trả lời câu hỏi Q1–Q6 và 4 tab theo kế hoạch; cập nhật lần cuối: 2026-12-02. -->
+<!-- Mục đích: Dashboard đọc số liệu từ API (/api/*), không nhúng số liệu tĩnh: tab trả lời câu hỏi Q1–Q6, 4 tab theo kế hoạch và tab khai thác thêm; cập nhật lần cuối: 2026-12-06. -->
 <html lang="vi">
 <head>
   <meta charset="utf-8">
@@ -33,6 +33,7 @@
       <button role="tab" data-tab="compare" aria-selected="false">So sánh mẫu máy</button>
       <button role="tab" data-tab="system" aria-selected="false">Sức khỏe hệ thống</button>
       <button role="tab" data-tab="overview" aria-selected="false">Tổng quan dữ liệu</button>
+      <button role="tab" data-tab="explore" aria-selected="false">Khai thác thêm</button>
     </nav>
   </header>
 
@@ -42,6 +43,7 @@
     <section id="tab-compare" class="tab-panel" role="tabpanel" hidden></section>
     <section id="tab-system" class="tab-panel" role="tabpanel" hidden></section>
     <section id="tab-overview" class="tab-panel" role="tabpanel" hidden></section>
+    <section id="tab-explore" class="tab-panel" role="tabpanel" hidden></section>
   </main>
 
   <footer class="page-foot">
@@ -51,5 +53,6 @@
 
   <div id="tooltip" class="tooltip" role="status" hidden></div>
   <script src="app.js"></script>
+  <script src="explore.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-"""Mục đích: So luật gắn cờ spam (src/processing/flags.py) với mô hình ML theo đặc tả 01/12 (docs/4-mo-hinh/dac-ta-spam.md mục 4): học trên nhãn Gemini của video train, chọn mô hình bằng cross-validation chia nhóm theo video, chấm MỘT lần trên nhãn người mẫu A thuộc video test; cập nhật lần cuối: 2026-12-02.
+"""Mục đích: So luật gắn cờ spam (src/processing/flags.py) với mô hình ML theo đặc tả (docs/4-mo-hinh/dac-ta-spam.md mục 4): học trên nhãn Gemini của video train, chọn mô hình bằng cross-validation chia nhóm theo video, chấm MỘT lần trên nhãn người thuộc video test; cập nhật lần cuối: 2026-12-04.
 
 Chạy từ gốc repo (cần data/processed/comments.jsonl, data/labels/split.json):
     python -m src.models.spam.train --gemini data/labels/gemini/<file>.csv
@@ -8,8 +8,8 @@ Ghi data/labels/spam_ml_eval.json và mô hình artifacts/spam/spam-ml.joblib (k
 - Spam hiếm: chưa đủ MIN_SPAM ca spam Gemini trong video train thì dừng, không huấn luyện.
 - Ngoài phần chấm trên nhãn người, ghi thêm so sánh luật và mô hình trên phần cross-validation, coi nhãn Gemini là
   đúng: đó là số liệu minh họa, không dùng để quyết giữ hay đổi luật.
-- Nhãn người: data/labels/mau_a.jsonl + nhan_binh_luan.jsonl (sau check_sheet gop), chỉ lấy video test. Dưới
-  MIN_SPAM ca spam thật thì không so mô hình với luật, chỉ báo luật (đặc tả mục 4.4).
+- Nhãn người: mẫu gộp (mau_gop.jsonl, mặc định) hoặc mẫu A cũ (mau_a.jsonl) + nhan_binh_luan.jsonl (sau
+  check_sheet gop), chỉ lấy video test. Dưới MIN_SPAM ca spam thật thì không so mô hình với luật, chỉ báo luật.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.labeling.estimate import co_luat, doc_jsonl, ghep, ghi_json
+from src.labeling.estimate import _tim_mau, co_luat, doc_jsonl, ghep, ghi_json
 from src.labeling.sheet import RA, VAO
 from src.labeling.weighted_metrics import average_precision, bootstrap_ci, mcnemar_exact, prf, stratum_weights
 
@@ -80,16 +80,22 @@ def mo_ta(y, du_doan, tang, tong_the, video) -> dict:
             "ktc95": bootstrap_ci(y, du_doan, tang, tong_the, clusters=video, n_boot=2000, seed=SEED)}
 
 
-def cham_nhan_nguoi(mo_hinh, nguong_ml: float, nguong_kh: float, test_v: set[str], vao: Path) -> dict:
-    """Chấm luật, mô hình, kết hợp trên nhãn người mẫu A thuộc video test. Chưa đủ nhãn thì ghi lý do."""
-    if not (RA / "mau_a.jsonl").exists() or not (RA / "nhan_binh_luan.jsonl").exists():
+def cham_nhan_nguoi(mo_hinh, nguong_ml: float, nguong_kh: float, test_v: set[str], vao: Path,
+                    mau_ten: str | None = None) -> dict:
+    """Chấm luật, mô hình, kết hợp trên nhãn người thuộc video test. Chưa đủ nhãn thì ghi lý do."""
+    try:
+        mau_path, ten = _tim_mau(mau_ten, ra=RA)
+    except SystemExit:
         return {"trang_thai": "chua_co_nhan_nguoi",
-                "ly_do": "Chưa có mau_a.jsonl hoặc nhan_binh_luan.jsonl (chạy python -m src.labeling.check_sheet gop)."}
-    mau = doc_jsonl(RA / "mau_a.jsonl")
+                "ly_do": "Chưa có mau_gop.jsonl hay mau_a.jsonl (chạy python -m src.labeling.human_sample)."}
+    if not (RA / "nhan_binh_luan.jsonl").exists():
+        return {"trang_thai": "chua_co_nhan_nguoi",
+                "ly_do": "Chưa có nhan_binh_luan.jsonl (chạy python -m src.labeling.check_sheet gop)."}
+    mau = doc_jsonl(mau_path)
     tong_the = {r["tang"]: r["N_h"] for r in mau}
     test = [r for r in ghep(mau, doc_jsonl(RA / "nhan_binh_luan.jsonl")) if r["video_id"] in test_v]
     yt = np.array([int(r["spam"]) for r in test])
-    kq = {"so_mau_a_co_nhan_trong_video_test": len(test), "so_spam_that": int(yt.sum())}
+    kq = {"ten_mau": ten, "so_mau_co_nhan_trong_video_test": len(test), "so_spam_that": int(yt.sum())}
     if yt.sum() < MIN_SPAM:
         return {**kq, "trang_thai": "khong_du_spam_de_so",
                 "ly_do": f"Dưới {MIN_SPAM} bình luận spam thật trong video test: chỉ báo luật "
@@ -107,7 +113,7 @@ def cham_nhan_nguoi(mo_hinh, nguong_ml: float, nguong_kh: float, test_v: set[str
             "ghi_chu": "quy_ve_ca_du_lieu dùng trọng số tầng N_h/n_h của mẫu A; McNemar tính trên mẫu, không trọng số."}
 
 
-def chay(gemini: Path, vao: Path = VAO) -> dict:
+def chay(gemini: Path, vao: Path = VAO, mau_ten: str | None = None) -> dict:
     from sklearn.base import clone
     from sklearn.model_selection import StratifiedGroupKFold
 
@@ -168,7 +174,7 @@ def chay(gemini: Path, vao: Path = VAO) -> dict:
             "LUU_Y": "Coi nhãn Gemini là đúng, dự đoán ngoài phần học của cross-validation: số liệu minh họa.",
             "luat_flags": cv_mo_ta(luat), "ml": cv_mo_ta(ml_cv), "ket_hop_luat_va_ml": cv_mo_ta(kh_cv),
             "mcnemar_luat_vs_ml": mcnemar_exact(y, luat, ml_cv)},
-        "cham_nhan_nguoi_video_test": cham_nhan_nguoi(mo_hinh, nguong_ml, nguong_kh, test_v, vao),
+        "cham_nhan_nguoi_video_test": cham_nhan_nguoi(mo_hinh, nguong_ml, nguong_kh, test_v, vao, mau_ten),
         "mo_hinh_file": MO_HINH.relative_to(GOC).as_posix(),
     }
     ghi_json(KET_QUA, kq)
@@ -179,9 +185,11 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Học mô hình spam trên nhãn Gemini, so với luật gắn cờ")
     p.add_argument("--gemini", type=Path, required=True, help="file nhãn Gemini dạng phiếu (CSV hoặc .xlsx)")
     p.add_argument("--vao", type=Path, default=VAO, help="file tiền xử lý")
+    p.add_argument("--mau", type=str, default=None,
+                   help="file mẫu người gán (.jsonl): mặc định mau_gop.jsonl, fallback mau_a.jsonl")
     a = p.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")
-    kq = chay(a.gemini, a.vao)
+    kq = chay(a.gemini, a.vao, a.mau)
     cv = kq["cv_so_voi_gemini"]
     print(json.dumps({k: kq[k] for k in ("mo_hinh_chon", "so_train", "so_spam_gemini_train", "cach_chia_train_test")}
                      | {f"cv_{k}": {m: cv[k][m] for m in ("precision", "recall", "f1")}

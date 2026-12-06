@@ -1,12 +1,12 @@
 # Thiết kế dữ liệu
 
-> Mục đích: Định nghĩa các collection, trường, mã danh mục và quy ước dùng chung giữa các nhóm; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Định nghĩa các collection, trường, mã danh mục và quy ước dùng chung giữa các nhóm; cập nhật lần cuối: 2026-11-25.
 
-**Trạng thái: ĐÃ CHỐT** (Công việc 4, 2026-10-28; aspect_mentions lên v2 ngày 2026-11-08 sau khi đối chiếu Data_vip_pro_v4; lên **v3 ngày 2026-11-26** theo bộ nhãn chốt, Nguyễn Lê Quân làm theo giao việc của trưởng nhóm). Đổi bất kỳ trường nào phải tăng `schema_version` và báo cả nhóm.
+**Trạng thái: ĐÃ CHỐT** (Công việc 4, 2026-10-28; aspect_mentions lên v2 ngày 2026-11-08 sau khi đối chiếu Data_vip_pro_v4; lên **v3 ngày 2026-11-20** theo bộ nhãn chốt, Nguyễn Lê Quân làm theo giao việc của trưởng nhóm). Đổi bất kỳ trường nào phải tăng `schema_version` và báo cả nhóm.
 
 ## Nguyên tắc
 
-1. **Đơn vị phân tích là cả bình luận** (phương án A, 20/11): đếm theo (bình luận, máy, nhãn chiều 2). Mỗi dòng `aspect_mentions` ghi kèm mệnh đề bằng chứng (`clause_idx`).
+1. **Đơn vị phân tích là cả bình luận** (phương án A, 15/11): đếm theo (bình luận, máy, nhãn chiều 2). Mỗi dòng `aspect_mentions` ghi kèm mệnh đề bằng chứng (`clause_idx`).
 2. **Tách máy của video và máy được nhắc.** `video_model` là ngữ cảnh; `target_model` là máy mà nhận xét nói tới. Mọi thống kê dùng `target_model`.
 3. **Lưu số đếm, không lưu %.** `aggregates` chỉ chứa số đếm `n_pos`, `n_neg`, `n_neu`, `n_cmp`; tỷ lệ, khoảng tin cậy, kiểm định tính ở tầng phân tích.
 4. **Mọi nhãn đều có nguồn gốc:** `label_source` (`rule`, `llm`, `model`, `human`) và `model_version`. Nhờ vậy dashboard chạy được ngay với nhãn luật, sau này thay bằng mô hình mà không đổi schema.
@@ -17,7 +17,7 @@
 
 ### Nhãn chiều 2 (`aspect`)
 
-Theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) (26/11). Trong code, danh sách chỉ có ở một nơi: [src/labeling/final_labels.py](../../src/labeling/final_labels.py). Định nghĩa và ca khó nằm ở đặc tả bộ nhãn và [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
+Theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-2611) (20/11). Trong code, danh sách chỉ có ở một nơi: [src/labeling/final_labels.py](../../src/labeling/final_labels.py). Định nghĩa và ca khó nằm ở đặc tả bộ nhãn và [hướng dẫn gán chính thức](../3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md).
 
 | Mã | Tên | Bao gồm |
 |---|---|---|
@@ -42,7 +42,7 @@ Theo [bộ nhãn chốt](../3-gan-nhan/dac-ta-bo-nhan.md#8-bộ-nhãn-chốt-b8-
 `tich_cuc` (khen), `tieu_cuc` (chê, kể cả báo lỗi), `so_sanh` (so với máy khác, có bên hơn), `khong_danh_gia` (hỏi, nhắc, giải thích mà không khen chê).
 
 ### Mục đích (`purposes`) và máy được nhắc (`model_mention`)
-Mục đích: 13 nhãn chiều 3 của bộ nhãn chốt (`danh_gia`, `hoi`, `bao_loi`, `quang_cao`…), tính cho cả bình luận. Trưởng nhóm giữ chiều này trong contract (quyết định 5, 26/11). Máy được nhắc: `goi_ten_may`, `chi_hang`, `khong_nhac`.
+Mục đích: 13 nhãn chiều 3 của bộ nhãn chốt (`danh_gia`, `hoi`, `bao_loi`, `quang_cao`…), tính cho cả bình luận. Trưởng nhóm giữ chiều này trong contract (quyết định 5, 20/11). Máy được nhắc: `goi_ten_may`, `chi_hang`, `khong_nhac`.
 
 ### Loại lỗi (`defect_type`)
 Chưa có bộ mã. 9 loại lỗi cũ đã bỏ cùng 9 khía cạnh cũ; bộ mới làm trên mẫu riêng các bình luận báo lỗi (việc 4.4 trong [kế hoạch](ke-hoach.md#gđ4-sau-absa)). Ở v3 trường này luôn `null`.
@@ -116,7 +116,7 @@ Collection quan trọng nhất. Mỗi dòng = một nhận xét của một bìn
 | `days_since_launch` | int/null | ngày đăng (giờ VN) trừ `launch_date` của `target_model`; có thể âm hoặc vượt cửa sổ | A |
 | `label_source` | enum | `rule`/`llm`/`model`/`human` | B |
 | `model_version` | string | vd `rule-v1.1`, `aspect-lr-v1` | B |
-| `schema_version` | int | hiện là `3` (2026-11-26) | B |
+| `schema_version` | int | hiện là `3` (2026-11-20) | B |
 
 Quy ước:
 - Mọi trường phải có mặt; không biết thì ghi `null`, không bỏ trường.

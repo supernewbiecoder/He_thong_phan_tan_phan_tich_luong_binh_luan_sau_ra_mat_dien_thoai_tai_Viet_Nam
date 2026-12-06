@@ -1,4 +1,4 @@
-/* Mục đích: Giao diện dashboard; màu theo vai trò, có bản sáng và tối. Cập nhật lần cuối: 2026-12-02. */
+/* Mục đích: Giao diện dashboard; màu theo vai trò, có bản sáng và tối. Cập nhật lần cuối: 2026-12-06. */
 :root {
   color-scheme: light;
   --page: #f9f9f7;
@@ -219,3 +219,16 @@ button.link:hover { text-decoration: underline; }
 .theme-toggle { align-self: flex-end; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
   border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
 .theme-toggle:hover { border-color: var(--axis); }
+
+/* Tab "Khai thác thêm" (explore.js) */
+.section-title { grid-column: 1 / -1; font-size: 16px; margin: 12px 0 0; }
+.section-note { grid-column: 1 / -1; color: var(--ink-2); font-size: 13px; margin: -10px 0 0; max-width: 90ch; }
+.split { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 12px; }
+.heat.compact td.cell { min-width: 52px; padding: 6px 4px; }
+.heat td.cell.self { background: var(--neutral-mid); color: var(--muted); }
+.heat td.cell.none { color: var(--muted); }
+.heat tbody th { font-weight: 500; }
+.cluster { font-size: 13px; margin: 2px 0; }
+.cluster b { font-variant-numeric: tabular-nums; }
+.split.clusters { row-gap: 18px; }
+.muted { color: var(--muted); font-weight: 400; }

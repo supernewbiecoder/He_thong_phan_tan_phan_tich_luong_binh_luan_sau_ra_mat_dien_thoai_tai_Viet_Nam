@@ -1,4 +1,9 @@
-"""Validate, aggregate and answer Q1-Q5: python -m src.analysis.build_aggregates."""
+"""Validate, aggregate and answer Q1-Q5: python -m src.analysis.build_aggregates.
+
+With --all-models (count only): validate and count every catalog model with a launch_date, writing aggregates.jsonl
+and aggregation_manifest.json only. Q1-Q5 need X, a predecessor and rivals, which is decision 5 (still pending), so
+they are not computed in that mode (docs/5-phan-tich/huong-dan.md, mục 2).
+"""
 from __future__ import annotations
 
 import argparse
@@ -22,10 +27,15 @@ from src.analysis.validate_inputs import (
     file_hash, run as run_validation, write_json, write_jsonl,
 )
 from src.analysis.validation import (
-    ROOT, MENTION_SCHEMA_VERSION, VALIDATOR_VERSION, InputError, ValidationConfig, iter_jsonl, strict_json_loads,
+    ROOT, MENTION_SCHEMA_VERSION, VALIDATOR_VERSION, AllModelsConfig, InputError, config_from_mapping, iter_jsonl,
+    strict_json_loads,
 )
 
 OUTPUT_NAMES = ("aggregates.jsonl", "business_questions.json", "aggregation_manifest.json")
+ALL_MODELS_OUTPUT_NAMES = ("aggregates.jsonl", "aggregation_manifest.json")
+# Validation issue codes that exclude a mention from the counts (one mention may carry several).
+EXCLUSION_CODES = ("MODEL_VERSION_NOT_SELECTED", "UNKNOWN_TARGET", "NO_LAUNCH_DATE", "OUT_OF_SCOPE_MODEL",
+                   "COMMENT_SPAM", "NON_VIETNAMESE", "AUTHOR_IS_CREATOR", "OUTSIDE_WINDOW")
 INTERMEDIATE_OUTPUT_NAMES = tuple(name + ".jsonl" for name in COUNT_TABLES if name != "aggregates") + ("aggregation_report.json",)
 
 
@@ -74,7 +84,7 @@ def load_validated_bundle(directory: Path):
     counts = report.get("counts")
     if not isinstance(counts, dict) or type(counts.get("accepted")) is not int or counts["accepted"] <= 0 or counts.get("rejected") != 0:
         raise InputError("Validation report has no usable accepted dataset")
-    config = ValidationConfig.from_mapping(report["config"])
+    config = config_from_mapping(report["config"])
     mentions = _read_rows(directory / "valid_mentions.jsonl")
     index = _read_rows(directory / "analysis_index.jsonl")
     if len(mentions) != counts["accepted"] or len(index) != counts["accepted"]:
@@ -95,7 +105,9 @@ def build_parser():
     parser.add_argument("--model-version", help="Select one inference version instead of the config default")
     parser.add_argument("--bootstrap-resamples", type=int, default=2000, help="Video bootstrap iterations, at least 1000 (default 2000, see InferenceSettings)")
     parser.add_argument("--seed", type=int, default=42, help="Reproducible bootstrap seed")
-    parser.add_argument("--output", type=Path, help="Output directory (default: data/aggregates/current, or demo with --demo)")
+    parser.add_argument("--output", type=Path, help="Output directory (default: data/aggregates/current, demo with --demo, all_models with --all-models)")
+    parser.add_argument("--all-models", action="store_true",
+                        help="Count every catalog model with a launch_date; write aggregates only, no Q1-Q5 (needs --model-version)")
     return parser
 
 
@@ -107,6 +119,10 @@ def _run_bundle(directory: Path, output: Path, *, input_mode: str, settings: Inf
     if any((output / name).resolve() in protected for name in OUTPUT_NAMES + INTERMEDIATE_OUTPUT_NAMES):
         raise InputError("Aggregate outputs must not overwrite validation inputs")
     mentions, index, config, validation_report, validation_manifest = load_validated_bundle(directory)
+    all_models = isinstance(config, AllModelsConfig)
+    if all_models and (output / "business_questions.json").exists():
+        raise InputError("Output already holds business_questions.json of a four-model run; counts of every model "
+                         "must not sit next to Q1-Q5 of another scope. Choose another --output")
     protected.update(Path(item["path"]).resolve() for item in validation_manifest.get("inputs", []))
     if any((output / name).resolve() in protected for name in OUTPUT_NAMES + INTERMEDIATE_OUTPUT_NAMES):
         raise InputError("Aggregate outputs must not overwrite source input files")
@@ -115,6 +131,9 @@ def _run_bundle(directory: Path, output: Path, *, input_mode: str, settings: Inf
     if result.report["eligibility_counts"] != validation_report.get("eligibility_counts"):
         raise InputError("Aggregate eligibility totals disagree with the validation report")
     report = result.report
+    if all_models:
+        return _write_all_models(result, config, validation_report, validation_manifest, output,
+                                 input_mode=input_mode, generated_at=generated_at, directory=directory)
     report.update(counts_only=False, config=asdict(config), data_kind=validation_report["data_kind"], validation_status=validation_report["status"], input_mode=input_mode)
     if report["data_kind"] == "fixture" or validation_report.get("usage") == "exploratory_only":
         report["usage"] = "exploratory_only"
@@ -162,9 +181,58 @@ def _run_bundle(directory: Path, output: Path, *, input_mode: str, settings: Inf
     return report, output
 
 
+def _write_all_models(result, config, validation_report, validation_manifest, output, *, input_mode, generated_at, directory):
+    """All-models mode: aggregates.jsonl and a manifest; no business_questions.json (no X, decision 5 pending)."""
+    report = result.report
+    issue_counts = validation_report.get("issue_counts") or {}
+    report.update(
+        counts_only=True, scope="all_models", models_in_scope=len(config.models_in_scope),
+        models_counted=len(report["counts_by_model"]), config=asdict(config), data_kind=validation_report["data_kind"],
+        validation_status=validation_report["status"], input_mode=input_mode,
+        validation_counts=validation_report["counts"],
+        excluded_by_reason={code: issue_counts[code] for code in EXCLUSION_CODES if issue_counts.get(code)},
+    )
+    if report["data_kind"] == "fixture" or validation_report.get("usage") == "exploratory_only":
+        report["usage"] = "exploratory_only"
+    report["notes"].append("All-models mode: counts only. Q1-Q5 need X, a predecessor and rivals (decision 5, pending) "
+                           "and are not computed; Q2-Q5 eligibility is therefore zero.")
+    report["notes"].append("excluded_by_reason counts issues; one excluded mention may carry several reasons.")
+    manifest = {
+        "aggregator_version": AGGREGATOR_VERSION, "generated_at": generated_at,
+        "mention_schema_version": MENTION_SCHEMA_VERSION,
+        "output_format": "cv12-all-models-counts-v1", "scope": "all_models", "aggregation_report": report,
+        "status": report["status"], "data_kind": report["data_kind"], "usage": report["usage"],
+        "config": asdict(config), "validation_validator_version": validation_manifest.get("validator_version"),
+        "input_mode": input_mode, "analysis_version": None,
+        "inputs": (
+            [{"path": str(directory / name), "sha256": file_hash(directory / name)} for name in VALIDATION_OUTPUTS]
+            if input_mode == "validated_bundle" else validation_manifest["inputs"]
+        ),
+        "validation": {"report": validation_report, "manifest": validation_manifest},
+        "code_sha256": {name: file_hash(Path(__file__).parent / name) for name in (
+            "aggregation.py", "build_aggregates.py", "validation.py", "validate_inputs.py",
+        )},
+    }
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".aggregates-", dir=output) as temporary:
+        staging = Path(temporary)
+        write_jsonl(staging / "aggregates.jsonl", result.tables["aggregates"])
+        manifest["output_sha256"] = {"aggregates.jsonl": file_hash(staging / "aggregates.jsonl")}
+        write_json(staging / "aggregation_manifest.json", manifest)
+        for name in ALL_MODELS_OUTPUT_NAMES:   # the manifest is replaced last
+            (staging / name).replace(output / name)
+    return report, output
+
+
 def run(args):
     settings = InferenceSettings(resamples=args.bootstrap_resamples, seed=args.seed)
-    output = args.output or ROOT / "data/aggregates" / ("demo" if args.demo else "current")
+    if args.all_models and args.demo:
+        raise InputError("--all-models cannot be combined with --demo")
+    if args.all_models and args.validation_dir is not None:
+        raise InputError("--validation-dir already records its scope; do not add --all-models")
+    if args.all_models and args.model_version is None:
+        raise InputError("--all-models needs --model-version (e.g. rule-v1.1)")
+    output = args.output or ROOT / "data/aggregates" / ("demo" if args.demo else "all_models" if args.all_models else "current")
     options = (args.comments, args.models, args.config, args.schema, args.model_version)
     if args.validation_dir is not None:
         if any(value is not None for value in options):
@@ -176,6 +244,7 @@ def run(args):
     for name in ("mentions", "comments", "models", "config", "schema", "model_version"):
         if getattr(args, name) is not None:
             setattr(validation_args, name, getattr(args, name))
+    validation_args.all_models = args.all_models
     if args.demo:
         validation_args.demo = "all"
         validation_args.fixtures = ROOT / "tests/fixtures/aggregation_cases.json"
@@ -196,6 +265,13 @@ def main(argv=None):
     except (InputError, OSError, ValueError, TypeError, KeyError, yaml.YAMLError, SchemaError) as exc:
         print(json.dumps({"status": "input_error", "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
+    if report.get("scope") == "all_models":
+        print(json.dumps({"status": report["status"], "scope": "all_models", "data_kind": report["data_kind"],
+                          "usage": report["usage"], "validation_counts": report["validation_counts"],
+                          "excluded_by_reason": report["excluded_by_reason"], "input_mentions": report["input_mentions"],
+                          "models_counted": report["models_counted"], "aggregate_rows": report["table_rows"]["aggregates"],
+                          "output": str(output)}, ensure_ascii=False, indent=2))
+        return 0
     print(json.dumps({"status": report["status"], "data_kind": report["data_kind"],
                       "usage": report["usage"], "input_mentions": report["input_mentions"],
                       "table_rows": report["table_rows"], "question_analysis": report["question_analysis"],

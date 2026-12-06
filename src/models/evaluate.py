@@ -1,4 +1,4 @@
-"""Mục đích: Khung chấm điểm chung (Công việc 7, docs/4-mo-hinh/dac-ta.md mục 5) cho luật mốc rule-v1.1, nhãn LLM, TF-IDF + LR, BERT: kiểm chống rò rỉ theo split.json, precision/recall/F1 từng nhãn chiều 2 và từng thái độ, macro-F1, micro-F1, có và không có trọng số tầng, khoảng tin cậy bootstrap phân tầng theo video, ma trận nhầm lẫn tổng và theo (máy của video, nhãn chiều 2); cập nhật lần cuối: 2026-12-04.
+"""Mục đích: Khung chấm điểm chung (Công việc 7, docs/4-mo-hinh/dac-ta.md mục 5) cho luật mốc rule-v1.1, nhãn LLM, TF-IDF + LR, BERT: kiểm chống rò rỉ theo split.json, precision/recall/F1 từng nhãn chiều 2 và từng thái độ, macro-F1, micro-F1, có và không có trọng số tầng, khoảng tin cậy bootstrap phân tầng theo video, ma trận nhầm lẫn tổng và theo (máy của video, nhãn chiều 2); cập nhật lần cuối: 2026-12-06.
 
 Chạy từ gốc repo:
     python -m src.models.evaluate --gold data/labels/nhan_binh_luan.jsonl --pred data/aspect_mentions.jsonl \
@@ -29,7 +29,7 @@ Cách chấm (đã chốt với người giao việc 04/12):
   chấm. Khoảng tin cậy 95%: bootstrap phân tầng theo cụm video (`cluster_resamples`), phân vị 2,5 và 97,5; dưới 90% lần
   rút tính được chỉ số thì không báo khoảng (như `bootstrap_ci`).
 - Ma trận nhầm lẫn theo máy dùng máy của video (trường `model` của mẫu gộp), không dùng máy được nhắc, để không phụ thuộc
-  quyết định 2 đang chờ (docs/0-chung/ke-hoach.md mục 3).
+  cách đoán máy (quyết định 2, docs/0-chung/ke-hoach.md mục 3).
 
 Đầu ra trong `--output`: `danh_gia.json` (chỉ số, khoảng tin cậy, ma trận nhầm lẫn, metadata), `tom_tat.md`,
 `tom_tat.csv` (chỉ số dạng dài), `nham_lan_may_khia_canh.csv` (ma trận theo máy × nhãn chiều 2, cho phép kiểm sai số mô

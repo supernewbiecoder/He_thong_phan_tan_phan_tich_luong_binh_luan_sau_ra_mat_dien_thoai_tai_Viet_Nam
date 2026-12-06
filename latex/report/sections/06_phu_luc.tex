@@ -1,0 +1,69 @@
+% ============================================================================
+% PHỤ LỤC (Tương ứng mục PHỤ LỤC trong Intro_Data_Science_Report.pdf)
+% Người phụ trách: Bùi Trần Đức Việt (202416402) & Nguyễn Đức Mạnh (20235154)
+% ============================================================================
+\clearpage
+\appendix
+\chapter*{PHỤ LỤC}
+\addcontentsline{toc}{chapter}{PHỤ LỤC}
+\markboth{PHỤ LỤC}{PHỤ LỤC}
+
+\section*{Phụ lục A. Danh mục 11 khía cạnh và quy ước bộ nhãn chiều 2}
+
+Bộ nhãn chính thức chốt ngày 20/11/2026 gồm 11 khía cạnh cốt lõi về điện thoại cùng 2 nhãn ngoài khía cạnh và nhãn \texttt{khac} (tổng 14 nhãn chiều 2 trong Contract v3):
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \begin{tabularx}{\textwidth}{|l|l|Y|}
+        \hline
+        \textbf{Mã nhãn} & \textbf{Tên gọi} & \textbf{Phạm vi nội dung chính} \\
+        \hline
+        \texttt{pin\_sac} & Pin \& sạc & Thời lượng pin, tụt pin, tốc độ sạc, sạc nhanh, sạc không dây. \\
+        \hline
+        \texttt{man\_hinh} & Màn hình & Độ sáng, màu sắc, tần số quét, viền màn hình, lỗi sọc/ám màu. \\
+        \hline
+        \texttt{hieu\_nang} & Hiệu năng & Chip xử lý, RAM, độ mượt, chơi game, giật lag, quá nhiệt/nóng máy. \\
+        \hline
+        \texttt{camera} & Camera & Ảnh chụp, quay video, zoom, chụp đêm, chống rung, camera trước/sau. \\
+        \hline
+        \texttt{thiet\_ke} & Thiết kế & Ngoại hình, màu sắc, chất liệu khung/lưng, trọng lượng, cảm giác cầm nắm. \\
+        \hline
+        \texttt{do\_ben} & Độ bền & Chống nước IP, rơi vỡ, trầy xước, bong nắp lưng, tuổi thọ linh kiện. \\
+        \hline
+        \texttt{phan\_mem} & Phần mềm & Hệ điều hành (iOS/OneUI/HyperOS), cập nhật OTA, tính năng AI, lỗi vặt UI. \\
+        \hline
+        \texttt{phan\_cung\_khac} & Phần cứng khác & Loa, mic, sóng di động/Wi-Fi, vân tay/FaceID, cổng kết nối, phụ kiện đi kèm. \\
+        \hline
+        \texttt{gia} & Giá & Mức giá niêm yết, giá xách tay/chính hãng, đáng tiền hay đắt/rẻ. \\
+        \hline
+        \texttt{mua\_ban} & Mua bán & Khuyến mãi, thu cũ đổi mới, trả góp, đặt cọc, tình trạng cháy hàng. \\
+        \hline
+        \texttt{bao\_hanh\_sua\_chua} & Bảo hành \& sửa chữa & Chính sách hãng, đổi trả, chi phí thay linh kiện, thái độ trung tâm bảo hành. \\
+        \hline
+        \texttt{may\_chung} & Cả máy (ngoài khía cạnh) & Đánh giá chung toàn máy (``máy ngon'', ``đáng mua'') không nêu bộ phận cụ thể. \\
+        \hline
+        \texttt{hang\_nguoi\_dung} & Hãng \& người dùng & Nhận xét về thương hiệu (Apple, Samsung...) hoặc cộng đồng người dùng. \\
+        \hline
+        \texttt{khac} & Khác & Các nội dung liên quan điện thoại không thuộc 13 nhóm trên. \\
+        \hline
+    \end{tabularx}
+    \caption*{Bảng A.1: Tổng hợp 14 nhãn chiều 2 trong bộ nhãn ABSA}
+\end{table}
+
+\section*{Phụ lục B. Cấu trúc 9 collections trong MongoDB}
+
+Cơ sở dữ liệu \texttt{smartphone\_analytics} (và \texttt{smartphone\_analytics\_phobert}) gồm 9 collections khởi tạo qua \texttt{src/storage/init\_db.py}: \texttt{models} (\texttt{model\_id}), \texttt{videos} (\texttt{video\_id}), \texttt{comments} (\texttt{comment\_id}), \texttt{aspect\_mentions} (\texttt{mention\_id}), \texttt{aggregates} (\texttt{agg\_id}), \texttt{alerts} (\texttt{alert\_id}), \texttt{gold\_labels} (\texttt{clause\_id} + \texttt{annotator}), \texttt{analysis\_results} (\texttt{analysis\_id}) và \texttt{explore\_results} (\texttt{explore\_id}). Chi tiết chỉ mục ESR và ràng buộc toàn vẹn đã được trình bày ở Mục~\ref{subsec:thiet-ke-mongodb}.
+
+\section*{Phụ lục C. Liên kết mã nguồn và hướng dẫn tái lập thực nghiệm}
+
+\begin{itemize}
+    \item Kho mã nguồn GitHub: \url{https://github.com/supernewbiecoder/He_thong_phan_tan_phan_tich_luong_binh_luan_sau_ra_mat_dien_thoai_tai_Viet_Nam}
+    \item Chạy toàn bộ 583 kiểm thử tự động: \texttt{python -m pytest tests -q}
+    \item Chạy chuỗi xử lý theo lô với PhoBERT: \texttt{python -m src.run --absa-dir artifacts/absa/full\_train/phobert}
+    \item Kiểm tra toàn vẹn MongoDB và khởi chạy Dashboard:
+    \begin{itemize}
+        \item \texttt{python -m src.storage.verify\_db}
+        \item \texttt{python -m src.serving.api.app --port 8000} (truy cập \url{http://localhost:8000/})
+    \end{itemize}
+\end{itemize}

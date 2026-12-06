@@ -1,10 +1,11 @@
-"""Mục đích: Đọc MongoDB và dựng dữ liệu cho từng tab của dashboard (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-12-03.
+"""Mục đích: Đọc MongoDB và dựng dữ liệu cho từng tab của dashboard (docs/7-hien-thi/huong-dan.md); cập nhật lần cuối: 2026-12-06.
 
 Nguồn theo docs/0-chung/thiet-ke-du-lieu.md (contract aspect-mention v3):
   aggregates        số đếm khen/chê/không đánh giá/so sánh -> Q1, Q2, Q3a, Q4
   aspect_mentions   từng mention                -> bình luận mẫu, Q3b, Q5
   models, comments, videos, alerts
   analysis_results  kết quả Công việc 12 (khoảng tin cậy, kiểm định, kết luận)
+  explore_results   kết quả khai thác thêm (kham_pha.json) -> tab Khai thác thêm, trả nguyên số, không tính lại
 
 API tự tính các tỷ lệ mô tả từ số đếm. Khoảng tin cậy và kiểm định KHÔNG tính ở
 đây: chúng lấy từ kết quả Công việc 12, và chỉ được gắn vào khi số đếm trong kết
@@ -20,18 +21,22 @@ from .metrics import add_counts, same_counts, summarize
 from src.labeling.final_labels import NEGATIVE, POSITIVE
 
 from .questions import ANSWER_STATUS_TEXT, FEASIBILITY_TEXT, QUESTIONS, UNAVAILABLE_REASON_TEXT
-from .settings import ASPECTS, UNVERIFIED_LABEL_SOURCES, Settings
+from .settings import ASPECTS, LABEL_NAMES, PURPOSE_NAMES, UNVERIFIED_LABEL_SOURCES, Settings
 
 ZERO = {"n_pos": 0, "n_neg": 0, "n_neu": 0, "n_cmp": 0}
 N_TOTAL = {"$add": ["$n_pos", "$n_neg", "$n_neu", {"$ifNull": ["$n_cmp", 0]}]}
 
 COLLECTIONS = ("models", "videos", "comments", "aspect_mentions", "aggregates", "alerts",
-               "gold_labels", "analysis_results")
+               "gold_labels", "analysis_results", "explore_results")
+EXPLORE_KINDS = ("direct", "illustrative")
+EXPLORE_HOW_TO_LOAD = ("Chưa nạp kết quả khai thác thêm. Chạy python -m src.run --tu kham_pha --den nap_db; "
+                       "hay chạy riêng python -m src.analysis.explore_run rồi "
+                       "python -m src.storage.load_db --explore data/kham_pha/kham_pha.json.")
 TEST_FIELDS = ("test_id", "estimate", "ci95", "p_value", "p_adjusted", "significant", "conclusion",
                "conclusion_allowed", "status", "reasons", "compare_with")
 BLOCKER_TEXT = {
     "synthetic_or_unconfirmed_dataset": "Dữ liệu nhân tạo hoặc chưa được xác nhận",
-    "label_accuracy_not_verified": "Chưa đánh giá độ chính xác của nhãn",
+    "label_accuracy_not_verified": "Chưa xác nhận độ chính xác của nhãn cho phân tích (chưa kiểm sai số mô hình theo máy × khía cạnh)",
     "rule_baseline_labels": "Nhãn là baseline luật từ khóa",
     "creator_status_unknown": "Có bình luận chưa biết người viết có phải chủ kênh không",
 }
@@ -675,7 +680,7 @@ class DashboardStore:
                     "conclusions": answer.get("conclusions") or []},
             })
         return {"scope": scope, "data_status": status, "min_opinionated": minimum,
-                "note": "Khả thi là đề xuất của Công việc 13 cùng Việt, chờ trưởng nhóm duyệt (quyết định 5).",
+                "note": "Khả thi do Công việc 13 cùng Việt đề xuất ngày 02/12; phạm vi máy chốt ngày 06/12 (quyết định 5).",
                 "questions": items}
 
     # ------------------------------------------------------------------ Tab 3 và 4
@@ -754,6 +759,57 @@ class DashboardStore:
             "by_brand": [{"brand": brand, "n_comments": count} for brand, count in by_brand.most_common()],
             "by_model": by_model, "by_hour": stats["by_hour"], "by_month": stats["by_month"],
             "timezone": f"UTC+{self.settings.timezone_offset_hours}",
+        }
+
+    # ------------------------------------------------------------------ Tab "Khai thác thêm"
+
+    def explore(self) -> Dict[str, object]:
+        """Document `explore_results` nạp gần nhất (docs/6-luu-tru/dac-ta.md mục 4.9), trả nguyên số của
+        kham_pha.json. Chỉ gắn thêm tên nhãn, tên mục đích, loại số của từng phần, phiên bản, giờ tính lấy từ manifest
+        và ngưỡng "ít dữ liệu" (docs/7-hien-thi/huong-dan.md mục 3)."""
+        latest = list(self.db.explore_results.find({}, {"_id": 0}).sort("loaded_at", -1).limit(1))
+        if not latest:
+            return {"available": False, "note": EXPLORE_HOW_TO_LOAD, "scope_line": "Chưa nạp kết quả khai thác thêm."}
+        document = latest[0]
+        result = document.get("result") or {}
+        declared = result.get("number_kinds") or {}
+        kinds = {name: kind for kind in EXPLORE_KINDS for name in declared.get(kind) or []}
+        illustrative = "illustrative" in kinds.values()
+        model_version = document.get("model_version") or result.get("model_version")
+        loaded_at = str(document.get("loaded_at") or "")
+        computed_at, limit = document.get("computed_at"), document.get("limit")
+        reasons = [
+            f"Thẻ có chip “Số liệu minh họa” dùng nhãn mô hình {model_version}, chưa kiểm chứng trên nhãn người",
+            "Luật bắt giá, luật bắt chuyện lên đời và các cụm lời chê chưa được duyệt tay",
+        ] if illustrative else []
+        if limit:
+            so_dong = f"{limit:,}".replace(",", ".")
+            reasons.append(f"Lần tính này là chạy thử: chỉ đọc {so_dong} dòng đầu mỗi file, số không đại diện cho cả kho")
+        return {
+            "available": True,
+            "explore_id": document.get("explore_id"),
+            "explore_version": document.get("explore_version"),
+            "model_version": model_version,
+            "pipeline_version": document.get("pipeline_version"),
+            "loaded_at": loaded_at or None,
+            "computed_at": computed_at,
+            "limit": limit,
+            "inputs": document.get("inputs"),
+            "source_sha256": document.get("source_sha256"),
+            "n_documents": self.db.explore_results.count_documents({}),
+            "scope_line": " · ".join(part for part in (
+                f"Khai thác thêm {document.get('explore_version')}", f"nhãn {model_version}",
+                f"tầng 2 {document.get('pipeline_version') or 'không ghi'}",
+                f"tính lúc {str(computed_at)[:16].replace('T', ' ')} UTC" if computed_at else "chưa rõ giờ tính",
+                f"nạp vào DB {loaded_at[:16].replace('T', ' ')} UTC" if loaded_at else "") if part),
+            "data_status": {"illustrative": bool(reasons), "reasons": reasons},
+            "min_n": self.settings.min_opinionated,
+            "kinds": kinds,
+            "data": result.get("data") or {},
+            "sections": {name: result[name] for name in kinds if name in result},
+            "aspects": list(ASPECTS),
+            "label_names": LABEL_NAMES,
+            "purpose_names": PURPOSE_NAMES,
         }
 
     def health(self) -> Dict[str, object]:

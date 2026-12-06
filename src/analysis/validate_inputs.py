@@ -20,7 +20,7 @@ import yaml
 from jsonschema.exceptions import SchemaError
 
 from src.analysis.validation import (
-    ROOT, SCHEMA_PATH, VALIDATOR_VERSION, MENTION_SCHEMA_VERSION, InputError, Issue, ValidationResult,
+    ROOT, SCHEMA_PATH, VALIDATOR_VERSION, MENTION_SCHEMA_VERSION, AllModelsConfig, InputError, Issue, ValidationResult,
     build_report, check_catalog, index_comments, issue_rows, iter_jsonl,
     load_comments, load_config, load_model_catalog, load_schema_validator,
     model_catalog_from_data, resolve_duplicates, strict_json_loads, validate_record,
@@ -99,12 +99,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", type=Path, help="Output directory (default: data/validation or data/validation/demo)")
     parser.add_argument("--demo", nargs="?", const="all", metavar="CASE", help="Use synthetic fixtures: all, valid, or another fixture case name")
     parser.add_argument("--fixtures", type=Path, default=FIXTURE_PATH, help="Synthetic fixture definitions used by --demo")
+    parser.add_argument("--all-models", action="store_true",
+                        help="Scope = every catalog model with a launch_date (count only, no X; needs --model-version)")
     return parser
 
 
 def run(args: argparse.Namespace) -> tuple[dict, Path]:
     if args.demo is not None and any((args.mentions, args.comments, args.models)):
         raise InputError("--demo cannot be combined with --mentions, --comments or --models")
+    all_models = getattr(args, "all_models", False)
+    if all_models and args.demo is not None:
+        raise InputError("--all-models cannot be combined with --demo")
+    if all_models and args.model_version is None:
+        # config/analysis.yaml keeps the fixture version; counting every model must name the inference version.
+        raise InputError("--all-models needs --model-version (e.g. rule-v1.1)")
     config = load_config(args.config)
     if args.model_version is not None:
         if not args.model_version.strip() or args.model_version != args.model_version.strip():
@@ -134,10 +142,13 @@ def run(args: argparse.Namespace) -> tuple[dict, Path]:
         models_path = args.models or ROOT / "config" / "pipeline.yaml"
         input_paths.extend((mentions_path, comments_path, models_path))
         catalog = load_model_catalog(models_path)
+        if all_models:
+            config = AllModelsConfig.for_catalog(config, catalog)
         comments = load_comments(comments_path, config)
         records = iter_jsonl(mentions_path)
     check_catalog(catalog, config)
-    output = (args.output or ROOT / "data" / "validation" / ("demo" if args.demo is not None else "current")).resolve()
+    default = "demo" if args.demo is not None else "all_models" if all_models else "current"
+    output = (args.output or ROOT / "data" / "validation" / default).resolve()
     resolved_inputs = {path.resolve() for path in input_paths}
     if any((output / name).resolve() in resolved_inputs for name in OUTPUT_NAMES):
         raise InputError("Output artifacts must not overwrite any input file")

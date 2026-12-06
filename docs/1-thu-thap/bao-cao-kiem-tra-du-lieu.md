@@ -1,8 +1,8 @@
 # Báo cáo kiểm tra cấu trúc dữ liệu v4
 
-> Mục đích: Số liệu cấu trúc của dữ liệu v4 (bước B1 của nhánh khám phá nhãn): Level 0, theo máy, thời gian, kênh, video, reply, điều rút ra cho bước khám phá nhãn, và cách chạy lại; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Số liệu cấu trúc của dữ liệu v4 (bước B1 của nhánh khám phá nhãn): Level 0, theo máy, thời gian, kênh, video, reply, điều rút ra cho bước khám phá nhãn, và cách chạy lại; cập nhật lần cuối: 2026-11-25.
 
-**Trạng thái:** B1 xong. Chạy `notebooks/1_raw_audit.ipynb` (bản 22/11 trên nhánh) ngày 22/11/2026, trên v4: 473.786 dòng, SHA-256 `722d0e1e…2b45`. Hết 24 ô code, không lỗi, khoảng 42 giây.
+**Trạng thái:** B1 xong. Chạy `notebooks/1_raw_audit.ipynb` (bản 16/11 trên nhánh) ngày 16/11/2026, trên v4: 473.786 dòng, SHA-256 `722d0e1e…2b45`. Hết 24 ô code, không lỗi, khoảng 42 giây.
 
 Số Level 0 (mục 1) **trùng khớp từng con số** với lần chạy ngày 11/11 trên `main`, nên kết quả tái lập được. Cách chạy lại: mục 4.
 
@@ -72,7 +72,7 @@ Tỷ lệ tính trên 473.786 bình luận.
 ## 4. Cách chạy lại
 
 1. Đặt dữ liệu v4 vào `src/ingest/data/` và kiểm số dòng, SHA-256 theo [đặc tả mục 7](dac-ta.md#7-phiên-bản-dữ-liệu). Cài thư viện theo [hướng dẫn cài đặt](../0-chung/cai-dat.md). Notebook nạp cả 473.786 bình luận vào bộ nhớ, cần vài GB RAM trống.
-2. Mở `notebooks/1_raw_audit.ipynb`, chọn kernel của `.venv`, bấm *Run All* (lần chạy 22/11 mất khoảng 42 giây). Notebook chỉ đọc và đếm, không ghi file nào.
+2. Mở `notebooks/1_raw_audit.ipynb`, chọn kernel của `.venv`, bấm *Run All* (lần chạy 16/11 mất khoảng 42 giây). Notebook chỉ đọc và đếm, không ghi file nào.
 3. Tham số hay đổi: `AN_COT` (cột bị ẩn khi xem, mặc định ẩn `author_name`), `NGUONG_BINH_LUAN` (máy ít bình luận hơn mức này bị đánh dấu, mặc định 3.000), `MAY_XEM` (máy vẽ theo ngày), `QUA_RE` (từ khóa nhận video tặng quà; xem điểm 3 mục 3 trước khi dùng).
 4. Chép số từ bảng tổng hợp cuối mục 2 và mục 5 của notebook vào báo cáo này, ghi ngày chạy.
 5. **Trước khi commit notebook, chọn *Clear All Outputs* rồi lưu**: output có chữ bình luận thật, và `.gitignore` không chặn được output nằm trong notebook.

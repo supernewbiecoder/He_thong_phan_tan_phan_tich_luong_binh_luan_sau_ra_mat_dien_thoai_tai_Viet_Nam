@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Mục đích: Tạo các collection MongoDB kèm validator và index theo thiết kế dữ liệu (docs/0-chung/thiet-ke-du-lieu.md, docs/6-luu-tru/dac-ta.md) và contract aspect-mention v3; cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Tạo các collection MongoDB kèm validator và index theo thiết kế dữ liệu (docs/0-chung/thiet-ke-du-lieu.md, docs/6-luu-tru/dac-ta.md) và contract aspect-mention v3; cập nhật lần cuối: 2026-12-06.
 
 Tác giả bản đầu: Việt (Công việc 3, 28/10). Bản 26/11 đổi sang bộ nhãn chốt (src/labeling/final_labels.py) và thêm
-collection `analysis_results` (kết quả Q1–Q5 của Công việc 12, dashboard đọc). 8 collection:
-models, videos, comments, aspect_mentions, aggregates (chỉ lưu số đếm, không lưu %), alerts, gold_labels,
-analysis_results. Nạp dữ liệu thật: src/storage/load_db.py.
+collection `analysis_results` (kết quả Q1–Q5 của Công việc 12, dashboard đọc). Bản 06/12 thêm `explore_results`
+(kết quả khai thác thêm, dashboard đọc). 9 collection: models, videos, comments, aspect_mentions, aggregates (chỉ lưu
+số đếm, không lưu %), alerts, gold_labels, analysis_results, explore_results. Nạp dữ liệu thật: src/storage/load_db.py.
 """
 
 import argparse
@@ -32,7 +32,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("init_db")
 
-# 8 Collection Names
+# 9 Collection Names
 COLLECTIONS = [
     "models",
     "videos",
@@ -42,6 +42,7 @@ COLLECTIONS = [
     "alerts",
     "gold_labels",
     "analysis_results",
+    "explore_results",
 ]
 
 # Nhãn theo contract aspect-mention v3, lấy từ bộ nhãn chốt (không chép tay)
@@ -235,6 +236,20 @@ SCHEMA_VALIDATORS: Dict[str, Dict[str, Any]] = {
             },
         }
     },
+    # Kết quả khai thác thêm (docs/6-luu-tru/dac-ta.md mục 4.9); load_db.py kiểm thêm phần riêng tư trước khi ghi
+    "explore_results": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["explore_id", "explore_version", "model_version", "source_sha256", "result"],
+            "properties": {
+                "explore_id": {"bsonType": "string"},
+                "explore_version": {"bsonType": "string"},
+                "model_version": {"bsonType": "string"},
+                "source_sha256": {"bsonType": "string"},
+                "result": {"bsonType": "object"},
+            },
+        }
+    },
 }
 
 
@@ -291,7 +306,7 @@ def init_database(client, db_name: str = "smartphone_analytics", drop: bool = Fa
 
     # Build Indexes
     create_indexes(db)
-    logger.info("All 8 collections initialized successfully with proper indexes.")
+    logger.info("All %d collections initialized successfully with proper indexes.", len(COLLECTIONS))
     return db
 
 
@@ -299,7 +314,7 @@ def create_indexes(db):
     """
     Sets up primary unique indexes and query-optimizing compound indexes.
     """
-    logger.info("Creating indexes across all 8 collections...")
+    logger.info("Creating indexes across all %d collections...", len(COLLECTIONS))
 
     # 1. models
     db.models.create_index([("model_id", pymongo.ASCENDING)], unique=True, name="idx_models_pk")
@@ -415,6 +430,9 @@ def create_indexes(db):
 
     # 8. analysis_results (Q1–Q5 của Công việc 12, mỗi máy X × phiên bản nhãn một document)
     db.analysis_results.create_index([("analysis_id", pymongo.ASCENDING)], unique=True, name="idx_analysis_results_pk")
+
+    # 9. explore_results (kết quả khai thác thêm, mỗi phiên bản phép đo × phiên bản nhãn một document)
+    db.explore_results.create_index([("explore_id", pymongo.ASCENDING)], unique=True, name="idx_explore_results_pk")
 
 
 def main():

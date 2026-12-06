@@ -1,4 +1,4 @@
-# Phạm vi hiện theo bản đặc tả Q1–Q5; cần xác nhận với nhóm trước báo cáo chính thức.
+# Bộ trình bày sâu cho Q1–Q5, chốt ngày 06/12 (docs/0-chung/ke-hoach.md, quyết định 5; lý do ở docs/0-chung/muc-tieu.md mục 7).
 target_model: s23u
 predecessor_model: s22u
 rival_models:
@@ -9,7 +9,8 @@ timezone: Asia/Ho_Chi_Minh
 window_days: 28
 
 # Chỉ dùng cho --demo và test (fixture ghi rule-v0, luôn đánh dấu data_kind=fixture).
-# python -m src.run luôn truyền --model-version bằng MODEL_VERSION của bước suy luận (hiện rule-v1.1).
+# python -m src.run truyền --model-version bằng model_version trong manifest của file mention
+# (luật mốc: MODEL_VERSION, hiện rule-v1.1; mô hình ABSA: phiên bản trong metadata.json của mô hình).
 expected_model_version: rule-v0
 # Contract v3 (như v2): clause_idx là vị trí mảng từ 0 trong comments.clauses.
 clause_reference: position

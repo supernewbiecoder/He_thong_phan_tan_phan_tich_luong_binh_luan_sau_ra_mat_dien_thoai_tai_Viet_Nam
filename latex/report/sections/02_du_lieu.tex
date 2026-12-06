@@ -1,0 +1,314 @@
+% ============================================================================
+% CHƯƠNG 2. DỮ LIỆU
+% ============================================================================
+\chapter{Dữ liệu}
+\label{chap:du-lieu}
+
+\section{Nguồn dữ liệu}
+\label{sec:nguon-du-lieu}
+
+Dữ liệu của đề tài được thu thập trực tiếp từ YouTube, tập trung vào bình luận tiếng Việt dưới các video đánh giá, mở hộp, so sánh và trải nghiệm dài hạn về điện thoại thông minh tại Việt Nam. Toàn bộ báo cáo dùng phiên bản dữ liệu chính thức \texttt{v4} (schema phiên bản 3), với mã băm kiểm toàn vẹn SHA-256 của tệp \texttt{comments.jsonl} là \texttt{722d0e1e...2b45}.
+
+Nguồn thu thập gồm 44 kênh YouTube công nghệ tại Việt Nam, trong đó 5 kênh lớn nhất chiếm 62,7\% và 10 kênh lớn nhất chiếm 86,8\% tổng lượng bình luận; riêng Vật Vờ Studio chiếm 22,85\%. Tệp siêu dữ liệu \texttt{videos.jsonl} có 5.167 video, gồm 4.682 video có bình luận và 1.027 video (21,9\%) có dưới 10 bình luận. Phân loại theo tiêu đề video, bình luận tập trung nhiều nhất ở nhóm \texttt{review} (53,16\%), tiếp theo là \texttt{compare} (25,44\%), \texttt{unbox} (16,80\%) và \texttt{long\_term} (4,33\%). Tệp cấu hình \texttt{models.json} khai báo 139 dòng máy thuộc 63 nhóm đối thủ của Apple, Samsung, Xiaomi, OPPO, vivo, realme, Honor và Tecno; trong số này có 127 dòng máy ghi nhận bình luận thực tế.
+
+Tệp \texttt{comments.jsonl} chứa 473.786 bình luận với 21 trường dữ liệu, dung lượng khoảng $388\text{ MB}$, được nhóm thu thập từ ngày 19/10/2026 đến ngày 01/11/2026. Do mỗi dòng máy có ngày ra mắt khác nhau trong lịch sử, mốc đăng bình luận gốc trên YouTube trải từ 11/04/2014 đến 20/10/2026. Tập dữ liệu gồm 271.375 bình luận gốc (57,3\%), 202.411 bình luận phản hồi (42,7\%) và 13.462 bình luận của chủ kênh (2,84\%). Ngoài dữ liệu YouTube tự thu thập, nhóm tham khảo thêm hai bộ dữ liệu đánh giá điện thoại tiếng Việt trên sàn thương mại điện tử là UIT-ViSD4SA~\cite{uit_visd4sa} (gán nhãn mức đoạn văn bản) và UIT-ViSFD~\cite{uit_visfd} (khoảng 11.000 đánh giá) để đối chiếu danh mục khía cạnh và kiểm tra khả năng chuyển miền.
+
+\section{Cách thức thu thập dữ liệu}
+\label{sec:thu-thap-du-lieu}
+
+\subsection{Công cụ}
+\label{subsec:cong-cu-thu-thap}
+
+Mô-đun thu thập tại \texttt{src/ingest/} được viết bằng Python 3.10+ để tự động lấy dữ liệu, kiểm soát hạn mức API và theo dõi tính toàn vẹn. Hệ thống gọi YouTube Data API v3 qua thư viện \texttt{google-api-python-client} nhằm truy xuất siêu dữ liệu video và luồng bình luận, dùng \texttt{requests}, \texttt{pandas}, \texttt{sqlite3} lưu trạng thái vào \texttt{state.db}, và đọc cấu hình tập trung từ \texttt{config/pipeline.yaml} qua \texttt{PyYAML}. Các bản ghi xuất ra định dạng JSON Lines (\texttt{.jsonl}) đều được kiểm tra lược đồ tự động theo JSON Schema trong \texttt{contracts/}, tính mã băm SHA-256 và ghi vào tệp \texttt{manifest} để cả nhóm dùng chung một bản dữ liệu.
+
+\subsection{Cách thức thu thập}
+\label{subsec:cach-thu-thap}
+
+Quá trình thu thập dữ liệu thực hiện theo 4 bước:
+\begin{enumerate}
+    \item Khai báo danh mục 139 dòng máy trong \texttt{config/pipeline.yaml} gồm danh sách bí danh \texttt{aliases}, từ khóa loại trừ \texttt{exclude} và ngày công bố đầu tiên \texttt{launch\_date} làm mốc $T_0$.
+    \item Quét danh sách video từ 44 kênh công nghệ đã chọn. Một video được đưa vào tập thu thập khi tiêu đề sau khi chuyển chữ thường và bỏ dấu chứa ít nhất một bí danh trong \texttt{aliases}, không chứa từ khóa thuộc \texttt{exclude} và có ngày đăng nằm quanh mốc \texttt{launch\_date}. Video nhắc nhiều dòng máy cùng lúc được gán mã ghép theo thứ tự bảng chữ cái như \texttt{ip15prm|s24u}.
+    \item Gọi API \texttt{commentThreads} và \texttt{comments} để lấy toàn bộ bình luận gốc và bình luận phản hồi đăng trong cửa sổ $[0, 28)$ ngày kể từ \texttt{launch\_date}, đồng thời lưu kèm \texttt{parent\_text} cho mỗi phản hồi để giữ ngữ cảnh hội thoại. Bộ thu thập có cơ chế xoay vòng API key, tạm nghỉ tăng dần theo hàm mũ và ghi điểm phục hồi vào \texttt{state.db}.
+    \item Ẩn danh hóa tài khoản người bình luận bằng hàm băm một chiều có muối dùng chung toàn nhóm: \texttt{author\_hash = SHA-256(salt + channel\_id)}. Trường \texttt{author\_name} bị ẩn mặc định trong các notebook phân tích và loại bỏ hoàn toàn trước khi nạp vào MongoDB.
+\end{enumerate}
+
+\section{Tiền xử lý dữ liệu}
+\label{sec:tien-xu-ly}
+
+\subsection{Quy trình xử lý 4 công đoạn tại \texttt{src/processing/}}
+\label{subsec:quy-trinh-tien-xu-ly}
+
+Pipeline tiền xử lý tầng 2 (\texttt{src/processing/run.py}, phiên bản \texttt{processing-2.0}) đọc luồng bản ghi sự kiện thô từ \texttt{raw/comments.jsonl}, tuyệt đối không ghi đè tệp gốc mà xuất sang tệp tạm trước khi đổi tên nguyên tử thành \texttt{data/processed/comments.jsonl} kèm tệp kiểm toán \texttt{comments.manifest.json}. Toàn bộ bốn công đoạn được kiểm chứng bằng 39 bài kiểm thử tự động (\texttt{test\_processing.py}, \texttt{test\_processing\_clauses.py}, \texttt{test\_processing\_flags.py}):
+
+\begin{enumerate}
+    \item Làm sạch kỹ thuật (\texttt{clean.py}, bước B1--B7): kiểm tra rỗng hoặc chỉ chứa khoảng trắng (B1, B7); giải mã lặp tối đa 3 vòng thực thể HTML như \texttt{\&amp;}, \texttt{\&\#39;}, \texttt{\&quot;} (B2); loại bỏ ký tự điều khiển và định dạng vô hình thuộc các nhóm Unicode \texttt{Cc}, \texttt{Cf}, \texttt{Cs} nhưng bảo toàn ký tự nối \texttt{ZWJ} đứng giữa hai emoji ghép và dải thẻ cờ quốc gia \texttt{U+E0020--U+E007F} (B3); chuẩn hóa tổ hợp dấu Unicode về dạng dựng sẵn \texttt{NFC} (B4); đưa mọi kiểu ngắt dòng \texttt{\textbackslash r\textbackslash n}, \texttt{\textbackslash r}, \texttt{U+0085} và các dòng trống liên tiếp về một ký tự \texttt{\textbackslash n} duy nhất (B5); gộp khoảng trắng ngang (\texttt{NBSP}, \texttt{U+3000}, tab) về một dấu cách đơn (B6). Đầu ra \texttt{text\_clean} giữ nguyên chữ hoa/thường và ngữ nghĩa gốc để dùng cho hiển thị và trích dẫn.
+    \item Chuẩn hóa ngôn ngữ (\texttt{normalize.py}, bước N1--N7): chạy tuần tự có chủ đích trên \texttt{text\_clean} để sinh \texttt{text\_norm} phục vụ mô hình: (N1) thay thế địa chỉ email, liên kết, số điện thoại di động Việt Nam và thẻ \texttt{@handle} lần lượt bằng \texttt{<email>}, \texttt{<url>}, \texttt{<phone>}, \texttt{<user>} nhưng tách trả lại dấu câu dính cuối URL; (N2) chuyển toàn bộ về chữ thường; (N3) đồng nhất vị trí dấu thanh trên các vần mở \texttt{oa, oe, uy} về kiểu cũ (\texttt{hoà} $\to$ \texttt{hòa}, loại trừ cụm \texttt{qu+y} như \texttt{quý}); (N4) quy đổi các biến thể tiếng cười (\texttt{kkk}, \texttt{hahaha}, \texttt{hihi}) về \texttt{haha}, rút gọn emoticon lặp quá 2 ký tự và thu gọn chữ cái lặp $\ge 3$ lần trong từ về 1 ký tự có ưu tiên giữ nguyên âm mang dấu thanh (\texttt{quáaaaa} $\to$ \texttt{quá}, \texttt{đẹppp} $\to$ \texttt{đẹp}); (N5) chèn khoảng trắng sau dấu câu dính liền chữ (\texttt{đẹp,pin} $\to$ \texttt{đẹp, pin}) mà không cắt nhầm số thập phân (\texttt{6.7 inch}, \texttt{12,5}); (N6) mở rộng từ viết tắt và teencode đứng độc lập qua từ điển 64 mục \texttt{abbreviations.tsv}, đồng thời chặn quy đổi các ký hiệu đơn vị đứng ngay sau chữ số (\texttt{500 k}, \texttt{50 ms}, \texttt{9 v}); (N7) chuẩn hóa lại khoảng trắng và trích xuất mảng \texttt{emojis} gom đúng từng cụm emoji ghép (màu da, cờ quốc gia, \texttt{keycap}).
+    \item Tách mệnh đề (\texttt{clauses.py}): bảo vệ không cắt bên trong vùng ký tự của URL và email, sau đó xác định 4 loại ranh giới gồm xuống dòng (\texttt{xuong\_dong}), dấu kết câu (\texttt{het\_cau}), dấu phẩy (\texttt{dau\_phay}) và 10 từ nối tương phản (\texttt{nhưng}, \texttt{nhưng mà}, \texttt{tuy nhiên}, \texttt{tuy vậy}, \texttt{có điều}, \texttt{được cái}, \texttt{bù lại}, \texttt{ngược lại}, \texttt{nhma}, \texttt{nma}). Các mảnh không chứa từ vựng (chỉ có emoji/dấu câu) hoặc mảnh dưới \texttt{MIN\_CHU = 2} từ nằm sát dấu phẩy được gộp tự động sang mệnh đề kế cận, bảo đảm mọi phần tử trong \texttt{clauses[]} đều thỏa bất biến chỉ số \texttt{text\_clean[start:end] == text}.
+    \item Gắn cờ lọc nhiễu (\texttt{flags.py}): tách riêng cờ ngôn ngữ \texttt{is\_vietnamese} và cờ rác \texttt{is\_spam}. Bộ nhận diện tiếng Việt kiểm tra sự hiện diện của chữ cái tiếng Việt có dấu trước; nếu chuỗi hoàn toàn không dấu và thuộc bảng chữ Latin, thuật toán loại trừ 56 từ mượn công nghệ trung tính (\texttt{iphone}, \texttt{snapdragon}, \texttt{camera}, \texttt{hz}, \texttt{fps}...) rồi kiểm tra tỷ lệ từ khớp cấu trúc âm tiết tiếng Việt (\texttt{AM\_TIET\_RE}) với ngưỡng $\ge 0{,}5$. Bộ lọc spam quét 4 nhóm biểu thức chính quy theo thứ tự \texttt{lien\_ket}, \texttt{so\_dien\_thoai}, \texttt{moi\_lien\_he} (Zalo/Telegram/inbox), \texttt{co\_bac\_lua\_dao}, trong đó cố ý không bắt tên miền trần như \texttt{tgdd.vn} khi người xem chỉ nhắc tên nhà bán lẻ. Kiểm định $\chi^2$ (định nghĩa tại Mục~\ref{sec:thang-do}) trên mẫu 603 bình luận người gán cho thấy 79,3\% bình luận chứa URL thực chất là link Facebook dự thưởng minigame và chỉ 17,1\% là quảng cáo ($\chi^2 = 381,0$, $p = 7,45 \times 10^{-85}$), làm cơ sở tách riêng cờ \texttt{is\_minigame} khỏi \texttt{is\_spam}.
+\end{enumerate}
+
+Kết quả kiểm toán chất lượng dữ liệu mức Level 0 và làm sạch trên toàn bộ kho \texttt{v4} được tổng hợp tại Bảng~\ref{tab:preprocessing-stats}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{|Y|r|r|}
+        \hline
+        \textbf{Giai đoạn / Tiêu chí kiểm tra trên tập \texttt{v4}} & \textbf{Số lượng} & \textbf{Tỷ lệ (\%)} \\
+        \hline
+        Tổng dữ liệu thô ban đầu (\texttt{v4}, 0 trùng \texttt{comment\_id}) & 473.786 & 100,00 \\
+        \hline
+        Bình luận rỗng / chỉ chứa ký tự vô hình (B1 + B7) & 47 & 0,01 \\
+        \hline
+        Bình luận cần sửa lỗi kỹ thuật (B2--B6: khoảng trắng, vô hình, NFC...) & 52.045 & 10,99 \\
+        \hline
+        Bình luận trùng nội dung toàn tập / cùng tác giả đăng lại & 19.510 / 7.584 & 4,12 / 1,60 \\
+        \hline
+        Bình luận rất ngắn ($\le 2$ từ) / chỉ chứa emoji & 26.184 / 2.433 & 5,53 / 0,51 \\
+        \hline
+        Bình luận chứa URL / chỉ chứa URL & 10.682 / 169 & 2,25 / 0,04 \\
+        \hline
+        Ước lượng không phải tiếng Việt có dấu (không dấu, không rõ, ngoại ngữ...) & 28.636 & 6,04 \\
+        \hline
+        Ước lượng tiếng Việt có dấu (Level 0) & 445.150 & 93,96 \\
+        \hline
+        Bình luận đăng dồn nghi vấn ($\ge 3$ lần cùng nội dung trong 10 phút) & 1.360 & 0,29 \\
+        \hline
+        Bình luận dưới 4 video tặng quà (giveaway) trong top 5 video đông nhất & 15.998 & 3,38 \\
+        \hline
+    \end{tabularx}
+    \caption{Thống kê kiểm toán chất lượng dữ liệu và làm sạch trên tập \texttt{v4}}
+    \label{tab:preprocessing-stats}
+\end{table}
+
+\subsection{Đặc tả các trường đặc trưng đầu ra}
+\label{subsec:dac-trung-dau-ra}
+
+Mỗi dòng trong \texttt{data/processed/comments.jsonl} giữ nguyên toàn bộ 21 trường gốc của \texttt{CommentEvent} (như \texttt{comment\_id}, \texttt{video\_id}, \texttt{parent\_id}, \texttt{parent\_text}, \texttt{model}, \texttt{author\_hash}, \texttt{published\_at}, \texttt{like\_count}, \texttt{author\_is\_creator}) và bổ sung hoặc điền đầy đủ 9 trường đặc trưng tầng 2 như mô tả tại Bảng~\ref{tab:preprocess-features}. Sự phân tách rõ vai trò giữa \texttt{text\_clean} và \texttt{text\_norm} giúp hệ thống vừa giữ được đặc trưng chuẩn hóa cho mô hình học máy, vừa không bao giờ hiển thị câu chữ đã bị biến dạng teencode/token lên giao diện người dùng.
+
+\begin{table}[H]
+    \centering
+    \linespread{1.05}\selectfont
+    \footnotesize
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{|l|l|c|Y|}
+        \hline
+        \textbf{Trường đầu ra} & \textbf{Kiểu dữ liệu} & \textbf{Công đoạn} & \textbf{Ý nghĩa đặc trưng \& Phân hệ sử dụng ở tầng sau} \\
+        \hline
+        \texttt{text\_clean} & \texttt{string} & Bước 2.1 & Văn bản đã khử lỗi mã hóa/khoảng trắng, giữ nguyên chữ hoa và dấu câu; dùng để hiển thị phiếu gán nhãn, trích dẫn trên Dashboard và bắt từ viết hoa (như ``AI''). \\
+        \hline
+        \texttt{text\_norm} & \texttt{string} & Bước 2.2 & Văn bản chữ thường đã ẩn token nhạy cảm, đồng nhất dấu thanh và mở rộng 64 từ viết tắt; làm đầu vào trực tiếp cho TF-IDF, PhoBERT và thống kê từ vựng EDA. \\
+        \hline
+        \texttt{emojis} & \texttt{string[]} & Bước 2.2 & Danh sách biểu tượng cảm xúc theo thứ tự xuất hiện (gộp đúng emoji ghép); cung cấp tín hiệu sắc thái biểu cảm bổ trợ. \\
+        \hline
+        \texttt{clauses} & \texttt{object[]} & Bước 2.3 & Mảng mệnh đề \texttt{\{idx, start, end, text, text\_norm\}}; định vị đoạn bằng chứng \texttt{clause\_idx}, \texttt{clause\_text} trong Contract v3 và làm đơn vị chấm của luật mốc \texttt{rule-v1.1}. \\
+        \hline
+        \texttt{is\_vietnamese} & \texttt{boolean} & Bước 2.4 & Cờ nhận diện bình luận tiếng Việt (có dấu hoặc không dấu hợp lệ); lọc bỏ bình luận ngoại ngữ trước khi đưa vào suy luận ABSA. \\
+        \hline
+        \texttt{is\_spam} & \texttt{boolean} & Bước 2.4 & Cờ đánh dấu bình luận rác/quảng cáo; loại trừ khỏi tập suy luận và thống kê Q1--Q5. \\
+        \hline
+        \texttt{spam\_reasons} & \texttt{string[]} & Bước 2.4 & Mảng mã lý do vi phạm (\texttt{lien\_ket}, \texttt{so\_dien\_thoai}, \texttt{moi\_lien\_he}, \texttt{co\_bac\_lua\_dao}); phục vụ phân rã nguồn nhiễu trên tab Sức khỏe hệ thống. \\
+        \hline
+        \texttt{pipeline\_version} & \texttt{string} & \texttt{run.py} & Định danh phiên bản bộ xử lý (\texttt{processing-2.0}) nhằm khóa tính tái lập dữ liệu. \\
+        \hline
+        \texttt{processed\_at} & \texttt{string} & \texttt{run.py} & Dấu thời gian chạy chuẩn UTC (\texttt{ISO-8601}), đồng bộ cùng tệp \texttt{comments.manifest.json}. \\
+        \hline
+    \end{tabularx}
+    \caption{Danh mục 9 trường đặc trưng sinh mới/điền đầy ở đầu ra tầng tiền xử lý (\texttt{processing-2.0})}
+    \label{tab:preprocess-features}
+\end{table}
+
+\subsection{Ví dụ minh họa biến đổi dữ liệu xuyên suốt (Raw-to-Tabular)}
+\label{subsec:vi-du-tien-xu-ly}
+
+Để minh họa trực quan cách một bình luận thô chuyển hóa thành dữ liệu dạng bảng phục vụ phân tích, xét bản ghi thực tế \texttt{comment\_id = "UgxfryuEapFY2i-TzMl4AaABAg"} dưới video đánh giá Galaxy S23 Ultra (\texttt{video\_id = "PY\_kkQgQvH0"}, \texttt{model = "s23u"}). Bình luận gốc vừa khen tổng thể S23 Ultra, vừa chê mức giá mở bán bằng từ viết tắt \texttt{đc} kèm biểu tượng \texttt{:)}, đồng thời nhắc thêm hai mẫu máy khác (\texttt{Red Magic 8 Pro}, \texttt{Redmi K50}).
+
+\noindent\textbf{1) Bản ghi sự kiện thô đầu vào (\texttt{raw/comments.jsonl}, Schema v3):}
+{\scriptsize
+\begin{verbatim}
+{
+  "comment_id": "UgxfryuEapFY2i-TzMl4AaABAg", "video_id": "PY_kkQgQvH0",
+  "parent_id": null, "parent_text": null, "model": "s23u", "source": "youtube",
+  "text": "Công nhận con samsung s23 ultra này gần như ngon òy.  Gim lúa để mua red magic 8 pro\r\n"
+        + "và redmi k50 hoy. Chứ giá bán này sao trụ đc &#39;ok&#39; :)",
+  "text_norm": "", "author_hash": "7c4a8d09ca3762af...95991b7852b855",
+  "published_at": "2023-02-06T13:15:22Z", "like_count": 4, "author_is_creator": false
+}
+\end{verbatim}
+}
+
+\noindent\textbf{2) Biến đổi qua 4 công đoạn tiền xử lý (\texttt{src/processing/}):} Bảng~\ref{tab:preprocess-walkthrough} đối chiếu kết quả đầu ra sau từng bước xử lý trên bản ghi trên. Đáng chú ý, ở bước N6, từ viết tắt \texttt{đc} được mở thành \texttt{được}, emoticon \texttt{:)} được giữ nguyên, còn mã máy \texttt{k50} không bị đổi nhầm do từ điển chỉ khớp từ đơn độc lập.
+
+\begin{table}[H]
+    \centering
+    \linespread{1.05}\selectfont
+    \scriptsize
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.7cm}|Y|}
+        \hline
+        \textbf{Bước xử lý} & \textbf{Trạng thái dữ liệu sau biến đổi} \\
+        \hline
+        Bước 2.1 (\texttt{clean.py}: B2, B4, B5, B6) $\to$ \texttt{text\_clean} & \texttt{"Công nhận con samsung s23 ultra này gần như ngon òy. Gim lúa để mua red magic 8 pro\textbackslash nvà redmi k50 hoy. Chứ giá bán này sao trụ đc 'ok' :)"} \textit{(giải mã \texttt{\&\#39;}, chuẩn hóa \texttt{\textbackslash r\textbackslash n} và gộp khoảng trắng kép)}. \\
+        \hline
+        Bước 2.2 (\texttt{normalize.py}: N1--N7) $\to$ \texttt{text\_norm}, \texttt{emojis} & \texttt{text\_norm}: \texttt{"công nhận con samsung s23 ultra này gần như ngon òy. gim lúa để mua red magic 8 pro\textbackslash nvà redmi k50 hoy. chứ giá bán này sao trụ được 'ok' :)"}; \quad \texttt{emojis}: \texttt{[]} \textit{(ký tự ASCII \texttt{:)} không tính vào mảng Unicode emoji)}. \\
+        \hline
+        Bước 2.3 (\texttt{clauses.py}) $\to$ \texttt{clauses[0..2]} & \texttt{[0] (0..52)}: \texttt{text = "Công nhận con samsung s23 ultra này gần như ngon òy."} (\texttt{het\_cau}) \newline
+        \texttt{[1] (53..101)}: \texttt{text = "Gim lúa để mua red magic 8 pro\textbackslash nvà redmi k50 hoy."} (\texttt{het\_cau}) \newline
+        \texttt{[2] (102..136)}: \texttt{text = "Chứ giá bán này sao trụ đc 'ok' :)"} $\to$ \texttt{text\_norm = "...sao trụ được 'ok' :)"}. \\
+        \hline
+        Bước 2.4 (\texttt{flags.py}) $\to$ Cờ lọc nhiễu & \texttt{is\_vietnamese = true} (lý do: \texttt{co\_dau\_tieng\_viet}); \quad \texttt{is\_spam = false}; \quad \texttt{spam\_reasons = []}; \quad \texttt{pipeline\_version = "processing-2.0"}. \\
+        \hline
+    \end{tabularx}
+    \caption{Minh họa trạng thái biến đổi qua 4 bước tiền xử lý trên một bình luận thực tế}
+    \label{tab:preprocess-walkthrough}
+\end{table}
+
+\noindent\textbf{3) Chuyển hóa thành dữ liệu dạng bảng hoàn chỉnh (\texttt{aspect\_mentions}, Contract v3):} Sau khi đi qua khâu gán nhãn 6 chiều / suy luận mô hình (\texttt{lien\_quan = dien\_thoai}, \texttt{muc\_dich = [danh\_gia, ban\_than]}, \texttt{da\_dung = khong\_ro}, \texttt{may\_nhac = goi\_ten\_may}), một bình luận thô ban đầu được phân rã thành 4 dòng dữ liệu dạng bảng chuẩn hóa theo từng cặp \texttt{(máy mục tiêu, khía cạnh)} tại Bảng~\ref{tab:tabular-output-example}. Nhờ tách theo \texttt{target\_model}, lời khen mua hàng dành cho \texttt{redmagic8pro} và \texttt{redmik50} không bị cộng nhầm vào thống kê của \texttt{s23u}.
+
+\begin{table}[H]
+    \centering
+    \linespread{1.05}\selectfont
+    \scriptsize
+    \renewcommand{\arraystretch}{1.14}
+    \setlength{\tabcolsep}{3.5pt}
+    \begin{tabularx}{\textwidth}{|l|c|c|c|l|l|c|Y|}
+        \hline
+        \textbf{\texttt{mention\_id} (rút gọn)} & \textbf{\texttt{clause}} & \textbf{\texttt{video\_model}} & \textbf{\texttt{target\_model}} & \textbf{\texttt{aspect}} & \textbf{\texttt{sentiment}} & \textbf{\texttt{is\_owner}} & \textbf{\texttt{clause\_text} (bằng chứng gốc)} \\
+        \hline
+        \texttt{Ugxfry...\#0\#may\_chung} & 0 & \texttt{s23u} & \texttt{s23u} & \texttt{may\_chung} & \texttt{tich\_cuc} & \texttt{null} & Công nhận con samsung s23 ultra này gần như ngon òy. \\
+        \hline
+        \texttt{Ugxfry...\#1\#mua\_ban} & 1 & \texttt{s23u} & \texttt{redmagic8pro} & \texttt{mua\_ban} & \texttt{tich\_cuc} & \texttt{null} & Gim lúa để mua red magic 8 pro và redmi k50 hoy. \\
+        \hline
+        \texttt{Ugxfry...\#1\#mua\_ban\_2} & 1 & \texttt{s23u} & \texttt{redmik50} & \texttt{mua\_ban} & \texttt{tich\_cuc} & \texttt{null} & Gim lúa để mua red magic 8 pro và redmi k50 hoy. \\
+        \hline
+        \texttt{Ugxfry...\#2\#gia} & 2 & \texttt{s23u} & \texttt{s23u} & \texttt{gia} & \texttt{tieu\_cuc} & \texttt{null} & Chứ giá bán này sao trụ đc 'ok' :) \\
+        \hline
+    \end{tabularx}
+    \caption{Kết quả chuẩn hóa bình luận mẫu thành các dòng dữ liệu dạng bảng trong \texttt{aspect\_mentions} (Contract v3)}
+    \label{tab:tabular-output-example}
+\end{table}
+
+\section{Xây dựng bộ nhãn và gán nhãn dữ liệu}
+\label{sec:gan-nhan}
+
+\subsection{Thiết kế bộ nhãn 6 chiều}
+\label{subsec:bo-nhan-6-chieu}
+
+Thay vì bê nguyên bộ nhãn từ sàn thương mại điện tử, nhóm khảo sát mở trên mẫu ngẫu nhiên 600 bình luận thuộc 507 video (tối đa 5 bình luận mỗi video) để ghi nhận cách thảo luận thực tế trên YouTube. Bộ nhãn chính thức chốt ngày 20/11/2026 gồm 6 chiều:
+\begin{enumerate}
+    \item Chiều 1 -- Tính liên quan (\texttt{lien\_quan}, đơn nhãn): 6 nhóm gồm \texttt{dien\_thoai} (65,8\% trên mẫu 600 câu), \texttt{ngu\_canh} (18,5\%, nói về video, người đánh giá hoặc minigame), \texttt{nguoi\_binh\_luan} (8,0\%, phản hồi hoặc công kích qua lại), \texttt{khong\_xac\_dinh} (4,3\%), \texttt{khong\_lien\_quan} (2,5\%) và \texttt{khong\_noi\_dung} (0,8\%).
+    \item Chiều 2 -- Khía cạnh sản phẩm (\texttt{noi\_ve}, đa nhãn): áp dụng cho bình luận \texttt{dien\_thoai}, gồm 11 khía cạnh cốt lõi là Pin \& sạc (\texttt{pin\_sac}), Màn hình (\texttt{man\_hinh}), Hiệu năng (\texttt{hieu\_nang}, tính cả nóng máy), Camera (\texttt{camera}), Thiết kế (\texttt{thiet\_ke}), Độ bền (\texttt{do\_ben}), Phần mềm (\texttt{phan\_mem}), Phần cứng khác (\texttt{phan\_cung\_khac}, gồm loa, mic, bộ nhớ và kết nối), Giá (\texttt{gia}), Mua bán (\texttt{mua\_ban}) và Bảo hành \& sửa chữa (\texttt{bao\_hanh\_sua\_chua}); cộng thêm 2 nhãn ngoài khía cạnh là \texttt{may\_chung} (đánh giá chung cả máy) và \texttt{hang\_nguoi\_dung} (nhận xét về hãng hoặc cộng đồng người dùng).
+    \item Chiều 3 -- Mục đích phát ngôn (\texttt{muc\_dich}, đa nhãn): 13 nhãn hành vi là \texttt{danh\_gia}, \texttt{thong\_tin}, \texttt{hoi}, \texttt{de\_nghi}, \texttt{tranh\_luan}, \texttt{cong\_kich}, \texttt{dua}, \texttt{ban\_than}, \texttt{xa\_giao}, \texttt{minigame}, \texttt{bao\_loi}, \texttt{quang\_cao} và \texttt{khong\_xac\_dinh}.
+    \item Chiều 4 -- Thái độ cảm xúc (\texttt{thai\_do}): gắn theo từng cặp \texttt{(bình luận, khía cạnh)} với 4 sắc thái là \texttt{tich\_cuc} (khen), \texttt{tieu\_cuc} (chê), \texttt{so\_sanh} (đặt cạnh máy khác) và \texttt{khong\_danh\_gia} (trung tính, hỏi hoặc nêu thông tin). Một khía cạnh trong cùng câu có thể mang đồng thời hai thái độ trái ngược, chẳng hạn ``cam ngày đẹp, đêm kém'' được gán \texttt{cam+-}.
+    \item Chiều 5 -- Trạng thái đã dùng máy (\texttt{da\_dung}, đơn nhãn): tách người đã trực tiếp sử dụng hoặc sở hữu (\texttt{co}) khỏi nhóm chưa rõ (\texttt{khong\_ro}) để phục vụ câu hỏi Q5.
+    \item Chiều 6 -- Máy được nhắc (\texttt{may\_nhac} và \texttt{ten\_may}): phân loại \texttt{goi\_ten\_may}, \texttt{chi\_hang} hoặc \texttt{khong\_nhac}, kèm danh sách mã máy chuẩn hóa và cú pháp gắn đích \texttt{@mã\_máy}, hoặc \texttt{@máy\_hơn>máy\_kém} cho câu so sánh trực tiếp.
+\end{enumerate}
+
+\subsection{Quy trình gán nhãn thủ công và kiểm định đồng thuận}
+\label{subsec:gan-nhan-thu-cong}
+
+Nhóm soạn hướng dẫn gán nhãn \texttt{huong-dan-gan-nhan-chinh-thuc.md} cùng công cụ kiểm lỗi cú pháp \texttt{check\_sheet.py}, tách bạch hoàn toàn giữa tập kiểm thử chuẩn (\textit{gold test}) do người thật gán tay 100\% (gán đôi độc lập và phân xử) với tập huấn luyện bán tự động ở mục sau. Độ đồng thuận giữa các thành viên được đo bằng hệ số Cohen's $\kappa$ và chỉ số Jaccard (Công thức~\eqref{eq:cohen-kappa}, ngưỡng đạt chuẩn $\kappa \ge 0,60$).
+
+Đợt hiệu chỉnh đa thành viên với 7 người tham gia cùng tập kiểm chứng Mẫu A (603 bình luận trên 442 video, gồm 73 cặp gán đôi) ghi nhận độ đồng thuận ổn định ở các chiều cấp bình luận: \texttt{may\_nhac} đạt $\kappa = 0,926 / 0,975$, \texttt{tieng\_viet} đạt $0,892 / 0,801$, \texttt{lien\_quan} đạt $0,873 / 0,849$, \texttt{spam} đạt $0,930 / 0,793$ và \texttt{da\_dung} đạt $0,811 / 1,000$. Có 9 trên 12 nhãn Chiều 2 được đánh giá đạt $\kappa \ge 0{,}70$, riêng \texttt{pin\_sac}, \texttt{man\_hinh} và \texttt{phan\_cung\_khac} đạt 1,000, \texttt{hieu\_nang} đạt 0,982 và \texttt{camera} đạt 0,956 (Hình~\ref{fig:eda-hieu-chinh-kappa}). Các nhãn có độ lệch cao hơn như \texttt{mua\_ban} và \texttt{do\_ben} được rà soát lại và bổ sung ví dụ minh họa trước khi chuyển sang gán tập kiểm thử đóng băng (1.002 bình luận trên 185 video).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{eda_hieu_chinh_kappa.png}
+    \caption{Ma trận Pairwise Cohen's $\kappa$ cho Chiều 1 (\texttt{lien\_quan}) và độ đồng thuận theo từng chiều, từng khía cạnh trên tập hiệu chỉnh nhóm}
+    \label{fig:eda-hieu-chinh-kappa}
+\end{figure}
+
+\subsection{Gán nhãn tập huấn luyện quy mô lớn bằng LLM}
+\label{subsec:gan-nhan-llm}
+
+Để có đủ dữ liệu huấn luyện cho các mô hình học máy và học sâu, nhóm dùng nhiều mô hình ngôn ngữ lớn (LLM) gán nhãn bán tự động theo bộ đặc tả 6 chiều. Tập hợp nhất \texttt{toan\_bo\_merged\_labelled\_train.csv} gồm 136.473 bình luận duy nhất (0 trùng lặp \texttt{comment\_id}), bao phủ 1.314 video và 121 dòng máy \texttt{may\_video}. Phân bổ nguồn nhãn bạc theo Hình~\ref{fig:eda-llm-sources} gồm: \texttt{gemini-3.5-flash-lite} chiếm 49,0\% (66.852 dòng), các lô chạy LLM theo mã thành viên \texttt{n01, n03, n05, n06} chiếm 35,1\% (47.853 dòng), \texttt{gemini-4-hydrogen} chiếm 8,9\% (12.119 dòng), \texttt{gemini-2.5-flash} chiếm 6,4\% (8.687 dòng) và \texttt{claude-sonnet-5-5} chiếm 0,7\% (962 dòng).
+
+Trước khi đưa vào huấn luyện, toàn bộ 136.473 dòng được kiểm tra tự động để xử lý lỗi định dạng từ LLM và bảng tính: xóa 113 dòng rỗng \texttt{binh\_luan}, xóa 85 dòng lỗi công thức \texttt{\#ERROR!} ở cột \texttt{noi\_ve\_thai\_do}, bóc tách hậu tố \texttt{@?} trên 1.094 dòng để giữ lại 1.593 lượt nhắc khía cạnh, chỉnh 795 dòng vi phạm luật chéo giữa Chiều 1 và Chiều 2, đồng thời sửa các mã gõ tắt như 47 dòng \texttt{k} thành \texttt{khong} ở cột \texttt{tieng\_viet}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{eda_llm_sources.png}
+    \caption{Phân bổ số lượng bình luận và tỷ trọng các nhóm mô hình LLM trong tập huấn luyện 136.473 bình luận}
+    \label{fig:eda-llm-sources}
+\end{figure}
+
+\section{Trực quan hóa và khám phá dữ liệu (EDA)}
+\label{sec:eda}
+
+Khám phá dữ liệu trên tập thô \texttt{v4} (473.786 bình luận), tập huấn luyện đã gán nhãn (136.473 bình luận) và tập kiểm chứng người thật (603 bình luận) cho thấy năm đặc điểm ảnh hưởng trực tiếp tới thiết kế mô hình và quy trình phân tích.
+
+Về phân bố theo dòng máy và thời gian, Hình~\ref{fig:eda-model-dist} cho thấy lượng bình luận lệch mạnh theo quy luật đuôi dài trên 121 dòng máy \texttt{may\_video} trong tập huấn luyện cũng như 127 dòng máy trong \texttt{v4}, với 81/127 máy có dưới 3.000 bình luận. Các dòng cao cấp của Apple và Samsung (iPhone 11--17 Pro Max, Galaxy S20--S25 Ultra, Note 8) chiếm phần lớn thảo luận. Bên cạnh đó, cột \texttt{ten\_may} xuất hiện tới 2.669 giá trị duy nhất do nhiều cách viết tắt, nên nhận diện tên máy cần kết hợp từ điển chuẩn hóa \texttt{aliases} hoặc trích xuất thực thể thay vì phân loại tập đóng. Theo thời gian sau ra mắt trên \texttt{v4}, lượng bình luận tập trung cao ở tuần đầu rồi giảm dần: tuần 1 chiếm 38,3\%, tuần 2 chiếm 27,7\%, tuần 3 chiếm 20,6\% và tuần 4 chiếm 13,3\%.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{eda_device_distribution.png}
+    \caption{Phân bố số lượng bình luận của Top 20 dòng máy theo \texttt{may\_video} (trái) và Top 20 mã máy \texttt{ten\_may} được nhắc nhiều nhất (phải) trong tập huấn luyện}
+    \label{fig:eda-model-dist}
+\end{figure}
+
+Tình trạng mất cân bằng lớp diễn ra rõ ở cả các chiều đơn nhãn lẫn đa nhãn (Hình~\ref{fig:eda-label-dist}). Ở chiều đơn nhãn, \texttt{tieng\_viet} có 98,1\% \texttt{co} so với 1,9\% \texttt{khong} ($\approx 51:1$), \texttt{lien\_quan} có \texttt{dien\_thoai} 61,6\% so với \texttt{khong\_lien\_quan} 1,6\% ($38,7:1$) và \texttt{da\_dung} có 92,0\% \texttt{khong\_ro} so với 8,0\% \texttt{co} ($11,5:1$). Riêng \texttt{may\_nhac} đỡ lệch hơn với \texttt{khong\_nhac} 56,8\%, \texttt{goi\_ten\_may} 23,9\% và \texttt{chi\_hang} 19,3\%. Ở Chiều 3 \texttt{muc\_dich}, 33,4\% bình luận (45.545 dòng) mang từ 2 nhãn trở lên, còn độ chênh giữa \texttt{danh\_gia} (47,3\%) với \texttt{quang\_cao} (0,46\%, 632 dòng) và \texttt{bao\_loi} (0,85\%, 1.154 dòng) lên tới $102:1$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{eda_label_distribution.png}
+    \caption{Phân bố các chiều đơn nhãn (\texttt{tieng\_viet}, \texttt{lien\_quan}, \texttt{da\_dung}, \texttt{may\_nhac}) thể hiện mức độ mất cân bằng lớp trong tập dữ liệu}
+    \label{fig:eda-label-dist}
+\end{figure}
+
+Sự chênh lệch tương tự lặp lại ở 11 khía cạnh và 4 thái độ cảm xúc (Hình~\ref{fig:eda-aspect-dist}). Nhóm khía cạnh phổ biến có trên 10.000 lượt nhắc gồm \texttt{may\_chung} (hơn 16.500 lượt), \texttt{thiet\_ke}, \texttt{hieu\_nang}, \texttt{gia}, \texttt{mua\_ban} và \texttt{camera}; trong khi đó \texttt{do\_ben} chỉ có khoảng 3.000 lượt, \texttt{bao\_hanh\_sua\_chua} khoảng 718 lượt và \texttt{khac} khoảng 148 lượt (độ lệch trên $110:1$). Về thái độ, \texttt{tich\_cuc} chiếm khoảng 34\%, \texttt{khong\_danh\_gia} khoảng 33\%, \texttt{tieu\_cuc} khoảng 27\% và \texttt{so\_sanh} khoảng 6,1\%. Do còn có 995 lượt nhắc mang hai thái độ trên cùng một khía cạnh (như \texttt{cam+-}), đầu ra mô hình được thiết kế dưới dạng 56 nhãn nhị phân độc lập và đánh giá bằng Macro-F1 (Mục~\ref{sec:thang-do}) thay vì chỉ dựa vào Accuracy.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{eda_aspect_sentiment.png}
+    \caption{Phân bố các khía cạnh Chiều 2 (\texttt{noi\_ve}) tách theo 4 thái độ cảm xúc trong tập dữ liệu 136.473 bình luận}
+    \label{fig:eda-aspect-dist}
+\end{figure}
+
+Xét cấu trúc hội thoại và độ dài văn bản (Hình~\ref{fig:eda-comment-length}), bình luận phản hồi chiếm 39,46\% tập huấn luyện (53.857 dòng) và 5,50\% bình luận dài không quá 2 từ (``ok'', ``Chuẩn'', ``Đẹp''). Khi ghép bình luận con với bình luận cha, trung vị độ dài là 16 từ, phân vị 99\% là 128 từ và phân vị 99,9\% là 220 từ. Nhờ đó, cấu trúc đầu vào \texttt{may\_video + binh\_luan + binh\_luan\_cha} với \texttt{max\_length = 256} token giữ được trên 99,5\% nội dung mà không gây lãng phí bộ nhớ GPU.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{eda_comment_length.png}
+    \caption{Phân phối độ dài bình luận con theo trạng thái Reply (trái) và tổng độ dài khi ghép ngữ cảnh bình luận cha (phải)}
+    \label{fig:eda-comment-length}
+\end{figure}
+
+Cuối cùng, dữ liệu xuất hiện độ lệch lớn giữa dòng máy trong tiêu đề video và dòng máy người viết thực sự đề cập. Kiểm định trên mẫu 603 bình luận người gán tại Hình~\ref{fig:eda-target-mismatch} (dùng KTC 95\% Cluster Bootstrap và kiểm định nhị thức hai phía ở Bảng~\ref{tab:metrics-summary}) cho thấy trong 123 bình luận nói về điện thoại có gọi tên máy cụ thể, có tới 74,0\% (KTC 95\% $[65{,}9\%; 81{,}7\%]$, $p = 4{,}87 \times 10^{-8}$) nhắc tới dòng máy khác với \texttt{may\_video}, và 28,5\% nhắc từ hai dòng máy trở lên trong cùng một bình luận. Vì vậy, mọi thống kê Q1--Q5 đều phải gom nhóm theo \texttt{target\_model} thay vì lấy mặc định theo máy của video.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{eda_target_model_mismatch.png}
+    \caption{Phân tích sai lệch giữa máy của video (\texttt{may\_video}) và máy được nhắc thực tế (\texttt{ten\_may}) trên mẫu kiểm chứng người gán}
+    \label{fig:eda-target-mismatch}
+\end{figure}
+
+\section{Cách phân chia dữ liệu}
+\label{sec:phan-chia-du-lieu}
+
+Để đánh giá đúng khả năng tổng quát hóa và tránh rò rỉ dữ liệu, nhóm chia tập theo cụm \texttt{video\_id} bằng \texttt{StratifiedGroupKFold}, đồng thời tách riêng nguồn nhãn bạc từ LLM và nhãn vàng do người thật gán như tổng hợp tại Bảng~\ref{tab:data-split-summary}.
+
+Các bình luận trong cùng một video thường chia sẻ bối cảnh chung (cùng phản hồi một nhận xét của người đánh giá, cùng nhắc ngầm dòng máy của video hoặc nằm trong một chuỗi reply); ngoài ra tập huấn luyện còn có 5.115 dòng câu ngắn trùng lặp. Nếu chia ngẫu nhiên theo từng bình luận, mô hình có thể ghi nhớ ngữ cảnh video và cho điểm kiểm định cao giả tạo. Do đó, mọi phép chia Train/Validation và 5-fold Cross-Validation đều gom nhóm theo \texttt{video\_id} để toàn bộ bình luận của một video chỉ thuộc về một tập duy nhất.
+
+Ở phần huấn luyện và kiểm định, nhóm tiến hành EDA trên phiên bản hợp nhất ban đầu gồm 136.473 bình luận (1.314 video, 121 dòng máy), sau đó bổ sung các lô nhãn LLM hậu kiểm lên tổng 181.290 bình luận sạch và tách ra 154.690 bình luận (thuộc 1.474 video không nằm trong 270 video giữ lại để kiểm thử) vào tệp \texttt{train\_valid.csv} chia 5-fold \texttt{StratifiedGroupKFold} theo \texttt{video\_id}. Hạt giống ngẫu nhiên được cố định xuyên suốt quá trình tinh chỉnh siêu tham số và chọn ngưỡng quyết định cho các lớp thiểu số.
+
+Ở phần kiểm thử cuối cùng, nhóm không dùng nhãn LLM để chấm điểm nhằm tránh thiên lệch theo lỗi của chính LLM. Mọi phép so sánh giữa luật mốc \texttt{rule-v1.1}, mô hình học máy truyền thống (TF-IDF kết hợp Logistic Regression hoặc Linear SVM) và mô hình học sâu (PhoBERT, ViSoBERT) đều thực hiện trên tập chuẩn 100\% do người thật gán nhãn và kiểm định đồng thuận, gồm tập kiểm chứng 603 bình luận (442 video) và tập kiểm thử đóng băng gán đôi, tách hoàn toàn khỏi bước huấn luyện và chọn siêu tham số.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|>{\raggedright\arraybackslash}p{2.5cm}|r|r|Y|}
+        \hline
+        \textbf{Tập dữ liệu} & \textbf{Nguồn nhãn} & \textbf{Bình luận} & \textbf{Video} & \textbf{Vai trò \& Nguyên tắc chống rò rỉ} \\
+        \hline
+        Tập thô \texttt{v4} & Chưa nhãn & 473.786 & 4.682 & Kho dữ liệu suy luận toàn cục cho Q1--Q6 gồm 127 dòng máy và 44 kênh. \\
+        \hline
+        Train / Validation & LLM (Silver) & 154.690 & 1.474 & Huấn luyện và chọn siêu tham số 5-fold theo \texttt{video\_id} (trích từ 181.290 dòng hậu kiểm; bản EDA ban đầu gồm 136.473 dòng / 1.314 video). \\
+        \hline
+        Mẫu A (hiệu chỉnh) & Người thật (Gold) & 603 & 442 & Kiểm định đồng thuận $\kappa$ giữa các thành viên (73 cặp gán đôi) và khảo sát độ lệch máy mục tiêu. \\
+        \hline
+        Tập kiểm thử đóng băng & Người thật (Gold) & 1.002 & 185 & Chọn phân tầng từ 270 video holdout, gán đôi và phân xử độc lập; làm chuẩn đánh giá cuối cho mọi mô hình. \\
+        \hline
+    \end{tabularx}
+    \caption{Tổng hợp chiến lược phân chia và sử dụng dữ liệu trong hệ thống}
+    \label{tab:data-split-summary}
+\end{table}

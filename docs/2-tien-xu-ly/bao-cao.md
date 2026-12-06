@@ -1,12 +1,12 @@
 # Báo cáo tầng 2: EDA, làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ trên dữ liệu v4
 
-> Mục đích: Ghi lại tầng 2 đã làm gì, đang có những gì, số liệu chính, và điều rút ra cho các bước sau; cập nhật lần cuối: 2026-12-03.
+> Mục đích: Ghi lại tầng 2 đã làm gì, đang có những gì, số liệu chính, và điều rút ra cho các bước sau; cập nhật lần cuối: 2026-11-28.
 
 **Trạng thái:**
 - Mục 1, 2: xong.
 - Mục 3.1: số liệu Level 0 và bước 2.1 (làm sạch), lấy từ lần chạy notebook ngày 11/11 trên dữ liệu v4.
-- Mục 3.2, 3.6, 3.7: số lấy từ manifest của lệnh tầng 2 (`processing-2.0`) chạy ngày 01/12 trên v4; file ra có SHA-256 `ecdb9cdb…3efe` ([đặc tả tầng 2 mục 6](dac-ta.md#6-phiên-bản)).
-- Mục 3.3, 3.4: chép từ [báo cáo kiểm tra dữ liệu v4](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md) mục 2 (notebook `1_raw_audit` ngày 22/11, cùng dữ liệu v4).
+- Mục 3.2, 3.6, 3.7: số lấy từ manifest của lệnh tầng 2 (`processing-2.0`) chạy ngày 23/11 trên v4; file ra có SHA-256 `ecdb9cdb…3efe` ([đặc tả tầng 2 mục 6](dac-ta.md#6-phiên-bản)).
+- Mục 3.3, 3.4: chép từ [báo cáo kiểm tra dữ liệu v4](../1-thu-thap/bao-cao-kiem-tra-du-lieu.md) mục 2 (notebook `1_raw_audit` ngày 16/11, cùng dữ liệu v4).
 - Các ô `___` còn lại chờ chạy notebook `2_2_normalize` (mục 7) và `2_3_clauses` (mục 8).
 
 Luật: [đặc tả tầng 2](dac-ta.md). Cách chạy: [hướng dẫn](huong-dan.md).
@@ -22,15 +22,15 @@ Luật: [đặc tả tầng 2](dac-ta.md). Cách chạy: [hướng dẫn](huong-
 | 19/11 | Viết bước 2.3 tách mệnh đề (`clauses.py`), 11 test; lệnh chạy ghi thêm cột `clauses` và thống kê mệnh đề vào manifest; thêm mục mệnh đề vào notebook |
 | 19/11 | Tách notebook gộp (123 ô) thành mỗi bước một notebook: `1_raw_audit`, `2_1_clean`, `2_2_normalize`, `2_3_clauses`, `3_aspect_keywords`; hàm dùng chung ở `notebooks/helpers.py`. Ba notebook tầng 2 đọc file đã xử lý và tự kiểm file khớp code |
 | 19/11 | Tái cấu trúc repo: đặt lại tên module tiếng Anh theo việc (`clean.py`, `normalize.py`, `clauses.py`, `run.py`); tách đặc tả thành tổng quan tầng + 3 đặc tả con; đặt lại phiên bản code `processing-1.0` (chưa phát hành bản nào trước đó) |
-| 20/11 | Chốt phương án A (đơn vị là cả bình luận): mệnh đề chỉ còn là vị trí bằng chứng và đơn vị chấm của luật mốc. Viết bước 2.4 gắn cờ (`flags.py`): nhận tiếng Việt và spam bằng luật mốc, 7 test, [đặc tả](dac-ta-gan-co.md); lệnh chạy ghi thêm 3 cột và thống kê cờ vào manifest; phiên bản lên `processing-2.0` |
+| 15/11 | Chốt phương án A (đơn vị là cả bình luận): mệnh đề chỉ còn là vị trí bằng chứng và đơn vị chấm của luật mốc. Viết bước 2.4 gắn cờ (`flags.py`): nhận tiếng Việt và spam bằng luật mốc, 7 test, [đặc tả](dac-ta-gan-co.md); lệnh chạy ghi thêm 3 cột và thống kê cờ vào manifest; phiên bản lên `processing-2.0` |
 
 **Đã kiểm thế nào:**
-- 39/39 test tầng 2 qua; toàn bộ `tests/` của repo qua 291/291 (20/11).
+- 39/39 test tầng 2 qua; toàn bộ `tests/` của repo qua 291/291 (15/11).
 - Cả notebook chạy hết, không lỗi, không cảnh báo, trên bộ dữ liệu giả 3.000 bình luận cùng định dạng v4.
 - Ô tự kiểm xác nhận các bước trong notebook cho kết quả giống hệt hàm `chuan_hoa()`.
 - Tốc độ đo trên 50.000 bản ghi giả: khoảng 2 phút cho 473.786 bình luận (bước 2.1–2.3), chưa tính đọc/ghi file. Bước 2.4 chưa đo riêng trên mẫu lớn.
 - Bước 2.4 chạy trên 3.000 bình luận giả: 446 gắn spam (bộ giả cố ý chứa nhiều link, số điện thoại), 22 không phải tiếng Việt. Số này chỉ để thử code, không nói gì về dữ liệu thật.
-- Tới 20/11 chưa chạy trên dữ liệu thật; chạy trên v4 ngày 01/12 (mục 3.2, 3.6, 3.7).
+- Tới 15/11 chưa chạy trên dữ liệu thật; chạy trên v4 ngày 23/11 (mục 3.2, 3.6, 3.7).
 
 ## 2. Đang có những gì
 
@@ -42,7 +42,7 @@ Luật: [đặc tả tầng 2](dac-ta.md). Cách chạy: [hướng dẫn](huong-
 | Từ điển viết tắt | `src/processing/resources/abbreviations.tsv` | 64 mục; đầu file có danh sách mục cố ý chưa đưa vào |
 | 2.3 Tách mệnh đề | `src/processing/clauses.py` | Cắt ở xuống dòng, hết câu, dấu phẩy, từ nối tương phản; gộp mẩu ngắn |
 | 2.4 Gắn cờ | `src/processing/flags.py` | `is_vietnamese`, `is_spam`, `spam_reasons` bằng luật mốc, chưa đo |
-| Lệnh chạy | `src/processing/run.py` | Đầu ra `data/processed/comments.jsonl` + `comments.manifest.json` (có từ 01/12, SHA-256 `ecdb9cdb…3efe`, ngoài git) |
+| Lệnh chạy | `src/processing/run.py` | Đầu ra `data/processed/comments.jsonl` + `comments.manifest.json` (có từ 23/11, SHA-256 `ecdb9cdb…3efe`, ngoài git) |
 | Phiên bản code | `PIPELINE_VERSION` trong `src/processing/__init__.py` | `processing-2.0` |
 | Test | `tests/test_processing.py`, `tests/test_processing_clauses.py`, `tests/test_processing_flags.py` | 21 + 11 + 7 test, chạy bằng `unittest` |
 | Đặc tả | `docs/2-tien-xu-ly/dac-ta.md` + `dac-ta-lam-sach.md`, `dac-ta-chuan-hoa.md`, `dac-ta-tach-menh-de.md`, `dac-ta-gan-co.md` | 8 quyết định chờ nhóm (đặc tả tổng quan mục 7) |
@@ -81,7 +81,7 @@ Tỷ lệ tính trên 473.786 bình luận.
 | ↳ B5 xuống dòng | 2.885 (0,61%) |
 | ↳ B6 khoảng trắng | 30.676 (6,48%) |
 
-### 3.2 Chuẩn hóa (lệnh tầng 2, 01/12)
+### 3.2 Chuẩn hóa (lệnh tầng 2, 23/11)
 
 | Chỉ số | Giá trị |
 |---|---|
@@ -95,7 +95,7 @@ Tỷ lệ tính trên 473.786 bình luận.
 | Bình luận có emoji | ___ (chờ notebook) |
 | Số chữ khác nhau trước / sau chuẩn hóa | ___ (chờ notebook) |
 
-### 3.3 Theo máy và thời gian (notebook `1_raw_audit`, 22/11)
+### 3.3 Theo máy và thời gian (notebook `1_raw_audit`, 16/11)
 
 | Chỉ số | Giá trị |
 |---|---|
@@ -103,9 +103,9 @@ Tỷ lệ tính trên 473.786 bình luận.
 | Máy có < 3.000 lượt bình luận | 81 trên 127 |
 | % lượt bình luận tuần 1 / 2 / 3 / 4 | 38,3 / 27,7 / 20,6 / 13,3 |
 | Lượt bình luận ngoài tuần 1–4 | 673 |
-| Bộ 4 máy ví dụ (s26u, s25u, ip17prm, xiaomi17u): ô khía cạnh có < 30 bình luận nhắc | Không tính: bỏ bộ 4 máy ngày 26/11 |
+| Bộ 4 máy ví dụ (s26u, s25u, ip17prm, xiaomi17u): ô khía cạnh có < 30 bình luận nhắc | Không tính: bỏ bộ 4 máy ngày 20/11 |
 
-### 3.4 Video, kênh, reply (notebook `1_raw_audit`, 22/11)
+### 3.4 Video, kênh, reply (notebook `1_raw_audit`, 16/11)
 
 | Chỉ số | Giá trị |
 |---|---|
@@ -124,7 +124,7 @@ Tỷ lệ tính trên 473.786 bình luận.
 | Ứng viên viết tắt chưa có trong từ điển, gặp ≥ 100 lần | ___ |
 | Mục từ điển không gặp lần nào | ___ |
 
-### 3.6 Mệnh đề (lệnh tầng 2, 01/12)
+### 3.6 Mệnh đề (lệnh tầng 2, 23/11)
 
 | Chỉ số | Giá trị |
 |---|---|
@@ -134,7 +134,7 @@ Tỷ lệ tính trên 473.786 bình luận.
 | Mệnh đề theo loại ranh giới (xuống dòng / hết câu / dấu phẩy / từ nối) | 50.543 / 133.148 / 169.508 / 21.209; 473.725 mệnh đề còn lại là mệnh đề đầu bình luận |
 | Mệnh đề dài có chứa "mà" hoặc "còn" (có thể bỏ sót ranh giới) | ___ (chờ notebook `2_3_clauses`) |
 
-### 3.7 Gắn cờ (lệnh tầng 2, 01/12)
+### 3.7 Gắn cờ (lệnh tầng 2, 23/11)
 
 Lấy từ manifest, mục `co`.
 
@@ -163,9 +163,9 @@ Phần còn lại điền sau khi chạy các notebook.
 
 ## 5. Việc tiếp theo
 
-1. **Đã chạy lệnh tầng 2 trên v4** (01/12) và ghi dòng phiên bản vào [đặc tả tổng quan](dac-ta.md) mục 6. Còn chạy notebook `2_2_normalize`, `2_3_clauses` ([hướng dẫn](huong-dan.md) mục 2) để điền các ô `___` còn lại ở mục 3.2, 3.5, 3.6.
-2. **Chốt 8 quyết định** ở [đặc tả tổng quan mục 7](dac-ta.md#7-quyết-định-đang-chờ-nhóm): kiểu dấu thanh, mục viết tắt nhập nhằng, video tặng quà, `author_name`, chữ không dấu, cột đặc trưng phụ, luật tách mệnh đề, luật gắn cờ.
-3. **Công việc 11:** đo luật gắn cờ ([đặc tả](dac-ta-gan-co.md)) bằng nhãn mẫu A (từ 30/11 là mẫu người gán gộp, [đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)); trước đó đọc mẫu theo từng lý do trong `spam_reasons`.
-4. **Công việc 2:** dùng `1_raw_audit` mục 3.1, 3.4 và `3_aspect_keywords` mục 3 khi quyết phạm vi phân tích (bộ 4 máy đã bỏ ngày 26/11).
-5. **Công việc 1:** lấy mẫu người gán từ dữ liệu **chưa lọc**, để đo được bộ lọc loại nhầm bao nhiêu. Từ 30/11 hai mẫu A, B cũ gộp thành một mẫu ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)).
-6. **Công việc 8, 9:** nhãn LLM cũ gán theo mệnh đề không dùng nữa; từ 30/11 nhãn huấn luyện là nhãn Gemini theo bộ nhãn chốt.
+1. **Đã chạy lệnh tầng 2 trên v4** (23/11) và ghi dòng phiên bản vào [đặc tả tổng quan](dac-ta.md) mục 6. Còn chạy notebook `2_2_normalize`, `2_3_clauses` ([hướng dẫn](huong-dan.md) mục 2) để điền các ô `___` còn lại ở mục 3.2, 3.5, 3.6.
+2. **Chốt 8 quyết định** ở [đặc tả tổng quan mục 7](dac-ta.md#7-quyết-định-của-nhóm): kiểu dấu thanh, mục viết tắt nhập nhằng, video tặng quà, `author_name`, chữ không dấu, cột đặc trưng phụ, luật tách mệnh đề, luật gắn cờ. Đã chốt ngày 28/11: giữ cả 8 như code đang chạy.
+3. **Công việc 11:** đo luật gắn cờ ([đặc tả](dac-ta-gan-co.md)) bằng nhãn mẫu A (từ 22/11 là mẫu người gán gộp, [đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)); trước đó đọc mẫu theo từng lý do trong `spam_reasons`.
+4. **Công việc 2:** dùng `1_raw_audit` mục 3.1, 3.4 và `3_aspect_keywords` mục 3 khi quyết phạm vi phân tích (bộ 4 máy đã bỏ ngày 20/11).
+5. **Công việc 1:** lấy mẫu người gán từ dữ liệu **chưa lọc**, để đo được bộ lọc loại nhầm bao nhiêu. Từ 22/11 hai mẫu A, B cũ gộp thành một mẫu ([đặc tả gán nhãn mục 4](../3-gan-nhan/dac-ta.md#4-mẫu-người-gán-gộp)).
+6. **Công việc 8, 9:** nhãn LLM cũ gán theo mệnh đề không dùng nữa; từ 22/11 nhãn huấn luyện là nhãn Gemini theo bộ nhãn chốt.
