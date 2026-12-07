@@ -1,7 +1,10 @@
-# Mục đích: File không đưa lên git: dữ liệu, file model, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-12-02.
+# Mục đích: File không đưa lên git: dữ liệu, file mô hình, môi trường Python, file bí mật, file tự sinh; cập nhật lần cuối: 2026-12-05.
+# Danh sách file dữ liệu có trong git và lý do: AGENTS.md mục 3. Mở thêm file thì sửa cả hai chỗ.
 
-# Dữ liệu (GitHub giới hạn 100 MB/file; dữ liệu chia sẻ ngoài git, xem docs/0-chung/cai-dat.md)
-data/
+# ---- Dữ liệu ---------------------------------------------------------------------------------------------------------
+# Mặc định không lên git: GitHub chặn file trên 100 MB; dữ liệu thô và file tiền xử lý có author_name.
+src/ingest/data/
+data/*
 state.db
 *.jsonl
 *.csv
@@ -9,15 +12,46 @@ state.db
 *.parquet
 *.zip
 *.tar.gz
+*.tam
 
-# File model đã huấn luyện: sinh lại bằng code, không đưa lên git
+# Ngoại lệ: dữ liệu nhãn nhóm cần dùng chung (không có chữ của người viết ngoài bình luận, không có author_*).
+!data/labels/
+data/labels/*
+!data/labels/split.json
+!data/labels/phieu_toan_bo/
+data/labels/phieu_toan_bo/*
+!data/labels/phieu_toan_bo/chia_viec.json
+!data/labels/phieu_toan_bo_labelled/
+data/labels/phieu_toan_bo_labelled/*
+!data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.zip
+!data/labels/phieu_toan_bo_labelled/gop.json
+!data/labels/llm/
+data/labels/llm/*
+!data/labels/llm/lam_sach/
+data/labels/llm/lam_sach/*
+!data/labels/llm/lam_sach/bao_cao.json
+!data/labels/llm/lam_sach/bi_bo.csv
+!data/labels/llm/lam_sach/phan_bo_do_phu.md
+!data/labels/llm/lam_sach/phan_bo_do_phu.json
+!data/labels/train_valid/
+data/labels/train_valid/*
+!data/labels/train_valid/train_valid.zip
+
+# ---- File mô hình đã huấn luyện (artifacts/): sinh lại bằng code, file BERT nặng hàng trăm MB ----------------------------
 artifacts/
 *.pkl
 *.joblib
 *.pt
+*.pth
+*.bin
 *.safetensors
+*.onnx
 
-# Python & Jupyter
+# ---- Bí mật ----------------------------------------------------------------------------------------------------------
+.env
+*.log
+
+# ---- Python, Jupyter -------------------------------------------------------------------------------------------------
 __pycache__/
 .pytest_cache/
 *.py[cod]
@@ -27,21 +61,15 @@ __pycache__/
 *.egg-info/
 dist/
 build/
-
-# Virtual Environments
 .venv/
 venv/
 env/
 ENV/
 
-# OS and Editor files
+# ---- Hệ điều hành, trình soạn thảo -----------------------------------------------------------------------------------
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 *.swp
 *.swo
-
-# Local runtime logs and credentials
-*.log
-.env

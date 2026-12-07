@@ -1,6 +1,6 @@
 # Báo cáo mô hình ABSA đa đầu ra (Công việc 8 và 9)
 
-> Mục đích: Trình bày thiết kế, dữ liệu huấn luyện, bảng điểm so sánh chi tiết 4 mô hình (`rule-v1.1`, `absa-tfidf-lr-v1.0`, `absa-visobert-v1.0`, `absa-phobert-v1.0`) kèm khoảng tin cậy bootstrap theo cụm video và phân tích lỗi trên các lát cắt ngôn ngữ khó; cập nhật lần cuối: 2026-12-02.
+> Mục đích: Trình bày thiết kế, dữ liệu huấn luyện, bảng điểm so sánh chi tiết 4 mô hình (`rule-v1.1`, `absa-tfidf-lr-v1.0`, `absa-visobert-v1.0`, `absa-phobert-v1.0`) kèm khoảng tin cậy bootstrap theo cụm video, phân tích lỗi và thông tin bản huấn luyện trọn bộ `train_valid.csv` (`split-2.0`); cập nhật lần cuối: 2026-12-05.
 
 > [!IMPORTANT]
 > Toàn bộ điểm số trong báo cáo này được đo trên **tập Validation chia theo cụm video từ nhãn LLM đã làm sạch** (14.105 bình luận / 160 video). Theo quy ước tại [AGENTS.md](../../AGENTS.md) mục 4 và [đặc tả mô hình](dac-ta.md) mục 2, đây là **số liệu minh họa** phục vụ đối chiếu nội bộ giữa các kiến trúc trong lúc chờ Công việc 1 khóa tập test người gán (~1.000 bình luận gán đôi, đã phân xử). Tuyệt đối không coi nhãn LLM là đáp án chuẩn cuối cùng.
@@ -36,7 +36,7 @@ Thực hiện bởi [`src/models/absa/data.py`](../../src/models/absa/data.py) (
 
 ## 2. Cấu hình 4 mô hình đối chiếu
 
-Cả 4 phương pháp được đánh giá trên cùng một khung [`src/models/evaluate.py`](../../src/models/evaluate.py) (`eval-1.0`), cùng 14.105 bình luận Validation:
+Cả 4 phương pháp được đánh giá nội bộ trên cùng bộ chỉ số validation [`src/models/absa/metrics.py`](../../src/models/absa/metrics.py) (`absa-val-1.0`), cùng 14.105 bình luận Validation:
 
 | Mô hình | Phiên bản | Đầu vào & Tiền xử lý | Kiến trúc & Siêu tham số | Thời gian chạy | Checksum trọng số (SHA-256) |
 |---|---|---|---|---:|---|
@@ -151,10 +151,10 @@ Tổng tỷ lệ bình luận có ít nhất một nhãn trong 44 cặp đoán l
 
 ## 6. Kết luận bước hiện tại và hướng tiếp theo
 
-1. **Đã hoàn thành toàn bộ khung code, test (434/434 test pass) và huấn luyện đủ 4 mô hình** lưu tại `artifacts/absa/` kèm cơ chế `--resume` an toàn và tích hợp `--absa-dir` cho `src/models/run.py`.
+1. **Đã hoàn thành khung code, kiểm thử và huấn luyện đầy đủ:** ngoài 4 mô hình đối chiếu trên Validation đợt đầu, đã huấn luyện xong bản chính thức **`absa-phobert-v1.0` (`full-train`) trên trọn bộ 154.690 câu / 1.474 video của `train_valid.csv` (`split-2.0`, SHA-256 `0923adb8…aa42b`)**, 3 epoch (`train_loss`: `1,2949` → `0,8734` → `0,7794`), lưu tại `artifacts/absa/full_train/phobert/` (`weights.pt` SHA-256 `204c178a…384c`) kèm ngưỡng trung bình từ các fold và tích hợp `--absa-dir` cho `src/models/run.py`.
 2. **So sánh hai ứng viên BERT:**
    - **`absa-phobert-v1.0`** dẫn đầu toàn diện về độ chính xác trên Validation (+3,49 điểm % Micro-F1 khía cạnh và +4,64 điểm % Micro-F1 Joint-44 so với `visobert`), phù hợp nhất cho **chuỗi chạy theo lô hằng ngày** (`src/run.py`).
    - **`absa-visobert-v1.0`** đứng thứ hai, huấn luyện và suy luận nhanh gấp ~2,3–3,0 lần và không phụ thuộc bước tách từ `pyvi` trên CPU, là ứng viên sáng giá nếu triển khai luồng streaming độ trễ thấp hoặc nếu trên tập test người gán kết luận Q1–Q5 không khác biệt so với `phobert`.
-3. **Bước kế tiếp bắt buộc trước khi chốt `MODEL_VERSION` mặc định (mục 3.5 của [kế hoạch](../0-chung/ke-hoach.md#gd3-mô-hình-absa)):**
-   - Khi nhóm hoàn thành và khóa **tập test người gán (~1.000 bình luận của video test)**, chạy một lệnh duy nhất `python -m src.models.evaluate` (theo [hướng dẫn mục 4](huong-dan.md#4-bước-3-chấm-điểm-độc-lập-trên-tập-test-người-gán-khi-có)) để chấm đồng thời `rule-v1.1`, `absa-tfidf-lr-v1.0`, `absa-visobert-v1.0`, `absa-phobert-v1.0` và chính nhãn Gemini có trọng số tầng.
+3. **Bước kế tiếp bắt buộc trước khi chốt `MODEL_VERSION` mặc định (mục 3.5 của [kế hoạch](../0-chung/ke-hoach.md#gđ3-mô-hình-absa)):**
+   - Khi nhóm hoàn thành và khóa **tập test người gán (~1.000 bình luận của video test)**, chạy `python -m src.models.evaluate` (`eval-1.0`, theo [hướng dẫn mục 4](huong-dan.md#4-bước-3-chấm-điểm-độc-lập-trên-tập-test-người-gán-khi-có)) để chấm một lần `rule-v1.1`, `tfidf-lr`, `visobert`, `absa-phobert-v1.0` (`full_train`) và nhãn Gemini có trọng số tầng.
    - Áp dụng luật chọn mô hình ở [muc-tieu.md mục 6](../0-chung/muc-tieu.md#6-quy-ước-dùng-chung-cho-mọi-câu): chọn mô hình đơn giản nhất mà kết luận Q1–Q5 không khác mô hình tốt nhất.

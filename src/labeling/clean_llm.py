@@ -1,10 +1,13 @@
-"""Mục đích: Làm sạch file nhãn LLM đã gộp theo docs/3-gan-nhan/dac-ta.md mục 3 ("Làm sạch"): bỏ dòng không dùng được, sửa chỗ chắc chắn, kiểm bằng checker, giữ khía cạnh và thái độ của dòng chỉ sai phần máy, gắn cờ nghi vấn, ghi bảng phẳng cho đội mô hình; cập nhật lần cuối: 2026-12-02.
+"""Mục đích: Làm sạch file nhãn LLM đã gộp theo docs/3-gan-nhan/dac-ta.md mục 3 ("Làm sạch"): bỏ dòng không dùng được, sửa chỗ chắc chắn, kiểm bằng checker, giữ khía cạnh và thái độ của dòng chỉ sai phần máy, gắn cờ nghi vấn, ghi bảng phẳng cho đội mô hình; cập nhật lần cuối: 2026-12-03.
 
 Chạy từ gốc repo:
     python -m src.labeling.clean_llm
     python -m src.labeling.clean_llm --vao <file.csv> --ra <thư mục>
 
-Đầu ra (ngoài git): data/labels/llm/lam_sach/nhan_sach.jsonl, nhan_sach.csv, bi_bo.csv, bao_cao.json.
+Đầu vào mặc định nằm trong git dưới dạng zip (toan_bo_merged_labelled_train.zip): lệnh tự giải nén khi chưa có
+CSV, và báo lỗi khi CSV đã có mà khác bản zip (src/io_utils.py, hàm giai_nen).
+Đầu ra: data/labels/llm/lam_sach/nhan_sach.jsonl, nhan_sach.csv (ngoài git, tạo lại bằng lệnh này), bi_bo.csv,
+bao_cao.json (có trong git).
 Không sửa file đầu vào, không chia train và validation, không đổi nhãn theo đa số. Chạy lại ra cùng kết quả.
 """
 
@@ -12,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import hashlib
 import json
 import os
 import re
@@ -20,11 +22,11 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from src.io_utils import GOC, LoiGiaiNen, giai_nen, sha256
 from src.models.target_model import doc_danh_muc
 
 from . import final_labels as FL
 from .check_sheet import TEN_HANG, LoiPhieu, bo_phan_may, chuan_hoa_may, doc_dong, tach
-from .sample import GOC
 from .sheet import DANH_MUC
 
 PHIEN_BAN = "clean-1.0"
@@ -65,14 +67,6 @@ LOAI_BO = (
 
 class LoiLamSach(ValueError):
     """Không đọc được file đầu vào."""
-
-
-def _sha256(p: Path) -> str:
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for khoi in iter(lambda: f.read(1 << 20), b""):
-            h.update(khoi)
-    return h.hexdigest()
 
 
 def doc_vao(p: Path) -> list[dict]:
@@ -231,6 +225,10 @@ def _ghi_csv(p: Path, cot: list[str], dong: list[dict]) -> None:
 
 
 def chay(vao: Path = VAO, ra: Path = RA, danh_muc: Path = DANH_MUC) -> dict:
+    try:
+        vao = giai_nen(vao)   # file gộp để trong git dạng zip: giải nén khi chưa có CSV, kiểm khớp khi đã có
+    except LoiGiaiNen as loi:
+        raise LoiLamSach(str(loi)) from loi
     if not vao.exists():
         raise LoiLamSach(f"không thấy {vao}")
     dong = doc_vao(vao)
@@ -255,7 +253,7 @@ def chay(vao: Path = VAO, ra: Path = RA, danh_muc: Path = DANH_MUC) -> dict:
         theo_nguon[r.get("nguoi_gan", "")]["bo_theo_ly_do"][r["ly_do"]] += 1
     bao_cao = {
         "phien_ban": PHIEN_BAN,
-        "nguon": {"file": vao.name, "sha256": _sha256(vao), "so_dong": len(dong)},
+        "nguon": {"file": vao.name, "sha256": sha256(vao), "so_dong": len(dong)},
         "so_dong": {"vao": len(dong), "giu": len(giu), "giu_may_hong": sum(x["may_hong"] for x in giu),
                     "bo": len(bo), "bo_theo_ly_do": dict(Counter(r["ly_do"] for r in bo).most_common())},
         "da_sua": dict(Counter(s for x in giu for s in x["da_sua"]).most_common()),
@@ -264,7 +262,7 @@ def chay(vao: Path = VAO, ra: Path = RA, danh_muc: Path = DANH_MUC) -> dict:
         "llm_tu_danh_dau_chua_chac": sum(bool(x["chua_chac"]) for x in giu),
         "theo_nguon": {k: {**v, "bo_theo_ly_do": dict(v["bo_theo_ly_do"].most_common())}
                        for k, v in sorted(theo_nguon.items(), key=lambda kv: -kv[1]["vao"])},
-        "ra": {ten: {"sha256": _sha256(ra / ten)} for ten in ("nhan_sach.jsonl", "nhan_sach.csv", "bi_bo.csv")},
+        "ra": {ten: {"sha256": sha256(ra / ten)} for ten in ("nhan_sach.jsonl", "nhan_sach.csv", "bi_bo.csv")},
     }
     _ghi(ra / "bao_cao.json", lambda f: f.write(json.dumps(bao_cao, ensure_ascii=False, indent=1) + "\n"))
     return bao_cao

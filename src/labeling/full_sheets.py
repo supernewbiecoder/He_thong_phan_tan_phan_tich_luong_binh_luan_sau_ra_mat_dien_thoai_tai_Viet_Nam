@@ -1,4 +1,4 @@
-"""Mục đích: Chia toàn bộ bình luận có chữ trong file tiền xử lý cho 11 người theo video, xuất mỗi người một phiếu Excel cùng cột với phiếu chính thức (docs/3-gan-nhan/dac-ta.md mục 10.1); cập nhật lần cuối: 2026-12-01.
+"""Mục đích: Chia toàn bộ bình luận có chữ trong file tiền xử lý cho 11 người theo video, xuất mỗi người một phiếu Excel cùng cột với phiếu chính thức (docs/3-gan-nhan/dac-ta.md mục 10.1); cập nhật lần cuối: 2026-12-03.
 
 Chạy từ gốc repo, sau tầng 2:
     python -m src.labeling.full_sheets                 # 11 người, mã n01…n11
@@ -20,8 +20,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from src.io_utils import sha256
+
 from .check_sheet import da_dien, doc_tep
-from .sample import _sha256
 from .sheet import DANH_MUC, RA, VAO, danh_muc_may, danh_sach_nhan, dong_phieu, ghi_xlsx
 
 RA_TOAN_BO = RA / "phieu_toan_bo"
@@ -96,7 +97,7 @@ def chay(vao: Path = VAO, ra: Path = RA_TOAN_BO, nguoi: tuple[str, ...] = NGUOI,
         tong_ket[n] = {"file": tep[n].name, "so_video": len(video), "so_binh_luan": len(dong), "video_ids": video}
         print(f"  {n}: {len(video):,} video, {len(dong):,} bình luận → {tep[n].name}", file=sys.stderr)
 
-    ket_qua = {"nguon": {"file": vao.name, "sha256": _sha256(vao), "so_dong": so_dong},
+    ket_qua = {"nguon": {"file": vao.name, "sha256": sha256(vao), "so_dong": so_dong},
                "so_binh_luan_co_chu": sum(so_bl.values()), "so_video": len(so_bl), "nguoi": tong_ket}
     tam = ra / "chia_viec.json.tam"
     tam.write_text(json.dumps(ket_qua, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

@@ -81,6 +81,10 @@ def create_app(db=None, settings: Optional[Settings] = None) -> FastAPI:
     def compare(model: Optional[str] = Query(None), model_version: Optional[str] = Query(None)):
         return store.compare(model, model_version)
 
+    @app.get("/api/questions")
+    def questions(model: Optional[str] = Query(None), model_version: Optional[str] = Query(None)):
+        return store.questions(model, model_version)
+
     @app.get("/api/system")
     def system():
         return store.system({

@@ -1,7 +1,8 @@
-"""Mục đích: Từ nhãn người của mẫu A, ước lượng cho cả dữ liệu tỷ lệ spam, không phải tiếng Việt, từng loại "liên quan", có nhãn chiều 2, kèm khoảng tin cậy; và đo precision, recall của luật gắn cờ spam và luật tiếng Việt (src/processing/flags.py) (docs/3-gan-nhan/dac-ta.md mục 3; Công việc 11); cập nhật lần cuối: 2026-11-26.
+"""Mục đích: Từ nhãn người của mẫu A, ước lượng cho cả dữ liệu tỷ lệ spam, không phải tiếng Việt, từng loại "liên quan", có nhãn chiều 2, kèm khoảng tin cậy; và đo precision, recall của luật gắn cờ spam và luật tiếng Việt (src/processing/flags.py) (docs/3-gan-nhan/dac-ta.md mục 3; docs/4-mo-hinh/dac-ta-spam.md mục 3; Công việc 11). Thêm chế độ so luật với nhãn Gemini (số tạm, không phải nhãn người); cập nhật lần cuối: 2026-12-02.
 
 Chạy từ gốc repo, sau `python -m src.labeling.check_sheet gop`:
     python -m src.labeling.estimate      # ghi data/labels/uoc_luong_mau_a.json
+    python -m src.labeling.estimate --gemini data/labels/gemini/<file>.csv   # ghi data/labels/luat_vs_gemini.json
 
 Nhãn spam thật = mục đích có `quang_cao` (bộ nhãn chốt gộp lừa đảo, cờ bạc vào đây). Luật nói spam = cờ `is_spam`
 lúc lấy mẫu (ghi trong mau_a.jsonl). Không dùng accuracy: spam hiếm.
@@ -18,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from . import final_labels as FL
-from .sheet import RA
+from .sheet import RA, VAO
 from .weighted_metrics import bootstrap_ci, cluster_resamples, prf, recall_lower_bound, stratum_weights
 
 Z95 = 1.96
@@ -111,13 +112,77 @@ def uoc_luong(mau: list[dict], nhan: list[dict]) -> dict:
     }
 
 
+def co_luat(vao: Path, can: set[str]) -> dict[str, dict]:
+    """Cờ của luật tầng 2 (is_spam, is_vietnamese) cho các comment_id cần, đọc từ file tiền xử lý."""
+    ra = {}
+    with open(vao, encoding="utf-8") as f:
+        for d in f:
+            if d.strip():
+                r = json.loads(d)
+                if r.get("comment_id") in can:
+                    ra[r["comment_id"]] = {"is_spam": bool(r.get("is_spam")), "is_vietnamese": r.get("is_vietnamese")}
+    return ra
+
+
+def vi_du(dong: list[dict], that: str, luat: str, so: int = 10) -> dict:
+    """comment_id để duyệt tay: luật gắn mà Gemini không gán, và Gemini gán mà luật bỏ sót (bốc cố định theo seed)."""
+    rng = np.random.default_rng(SEED)
+    lay = {"luat_co_gemini_khong": [r["comment_id"] for r in dong if r[luat] and not r[that]],
+           "gemini_co_luat_khong": [r["comment_id"] for r in dong if r[that] and not r[luat]]}
+    return {k: sorted(rng.choice(v, size=min(so, len(v)), replace=False).tolist()) if v else [] for k, v in lay.items()}
+
+
+def so_voi_gemini(gemini: list[dict], luat: dict[str, dict], bo: dict | None = None) -> dict:
+    """Precision, recall, F1 của luật spam và luật tiếng Việt khi coi nhãn Gemini là đúng.
+
+    Đây là SỐ TẠM: Gemini cũng sai, nên số này chỉ cho biết luật và Gemini lệch nhau bao nhiêu. Mọi dòng một tầng,
+    trọng số bằng nhau; khoảng tin cậy rút lại theo video. Bình luận không có trong file tiền xử lý thì bỏ."""
+    dong = [{**g, "luat_spam": luat[g["comment_id"]]["is_spam"],
+             "luat_ngoai_ngu": luat[g["comment_id"]]["is_vietnamese"] is False, "tang": "gemini"}
+            for g in gemini if g["comment_id"] in luat]
+    if not dong:
+        raise SystemExit("Không bình luận nào trong file Gemini khớp comment_id của file tiền xử lý.")
+    tong_the = {"gemini": len(dong)}
+
+    def do(that, l):
+        y, yhat = [int(r[that]) for r in dong], [int(r[l]) for r in dong]
+        return {"so_that": sum(y), "so_luat_gan": sum(yhat), "so_ca_hai": sum(a and b for a, b in zip(y, yhat)),
+                **prf(y, yhat), "ktc95": bootstrap_ci(y, yhat, [r["tang"] for r in dong], tong_the,
+                                                      clusters=[r["video_id"] for r in dong],
+                                                      n_boot=SO_LAN_BOOTSTRAP, seed=SEED),
+                "vi_du_duyet_tay": vi_du(dong, that, l)}
+
+    return {"LUU_Y": "So với nhãn Gemini, KHÔNG phải nhãn người: số liệu minh họa, không dùng để quyết giữ hay đổi luật.",
+            "so_dong_gemini": len(gemini), "so_khop_tien_xu_ly": len(dong), "so_video": len({r["video_id"] for r in dong}),
+            "dong_bo_qua": dict(bo or {}),
+            "luat_spam": do("spam", "luat_spam"), "luat_tieng_viet": do("ngoai_ngu", "luat_ngoai_ngu")}
+
+
+def ghi_json(p: Path, kq: dict) -> None:
+    tam = p.with_suffix(p.suffix + ".tmp")
+    tam.write_text(json.dumps(kq, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tam.replace(p)
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Ước lượng từ nhãn mẫu A và đo luật gắn cờ")
-    p.add_argument("--ra", type=Path, default=RA / "uoc_luong_mau_a.json")
+    p.add_argument("--ra", type=Path, default=None)
+    p.add_argument("--gemini", type=Path, default=None, help="file nhãn Gemini (CSV/xlsx dạng phiếu): so luật với Gemini")
+    p.add_argument("--vao", type=Path, default=VAO, help="file tiền xử lý (cờ của luật)")
     a = p.parse_args(argv)
-    kq = uoc_luong(doc_jsonl(RA / "mau_a.jsonl"), doc_jsonl(RA / "nhan_binh_luan.jsonl"))
-    a.ra.write_text(json.dumps(kq, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
+    if a.gemini:
+        from .gemini_labels import doc_gemini
+
+        gemini, bo = doc_gemini(a.gemini)
+        kq = so_voi_gemini(gemini, co_luat(a.vao, {g["comment_id"] for g in gemini}), bo)
+        ghi_json(a.ra or RA / "luat_vs_gemini.json", kq)
+        print(json.dumps({k: kq[k] for k in ("LUU_Y", "so_dong_gemini", "so_khop_tien_xu_ly", "dong_bo_qua")} |
+                         {t: {m: kq[t][m] for m in ("so_that", "so_luat_gan", "so_ca_hai", "precision", "recall", "f1")}
+                          for t in ("luat_spam", "luat_tieng_viet")}, ensure_ascii=False, indent=2))
+        return
+    kq = uoc_luong(doc_jsonl(RA / "mau_a.jsonl"), doc_jsonl(RA / "nhan_binh_luan.jsonl"))
+    ghi_json(a.ra or RA / "uoc_luong_mau_a.json", kq)
     print(json.dumps({k: kq[k] for k in ("so_binh_luan_mau_a", "so_co_nhan")} |
                      {"spam": kq["ty_le"]["spam"]["uoc_luong"],
                       "precision_luat_spam": kq["luat_spam"]["quy_ve_ca_du_lieu"]["precision"],

@@ -1,4 +1,4 @@
-"""Mục đích: Mô hình BERT tiếng Việt nhiều đầu ra (ViSoBERT / PhoBERT) cho bài toán ABSA cấp bình luận, kèm vòng lặp huấn luyện mixed-precision, tối ưu ngưỡng trên validation, hỗ trợ full-train và lưu/nạp checkpoint an toàn (Công việc 8, 9; docs/4-mo-hinh/dac-ta.md mục 6)."""
+"""Mục đích: Mô hình BERT tiếng Việt nhiều đầu ra (ViSoBERT / PhoBERT) cho bài toán ABSA cấp bình luận, kèm vòng lặp huấn luyện mixed-precision, tối ưu ngưỡng trên validation, hỗ trợ full-train và lưu/nạp checkpoint an toàn (Công việc 8, 9; docs/4-mo-hinh/dac-ta.md mục 6); cập nhật lần cuối: 2026-12-05."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from torch import nn
 from torch.utils.data import BatchSampler, DataLoader, Dataset
 from transformers import AutoConfig, AutoModel, AutoTokenizer, PretrainedConfig
 
-from src.models.evaluate import cham_chieu_2, cham_thai_do, kc_sang_khia_canh
+from .metrics import cham_chieu_2, cham_thai_do, kc_sang_khia_canh
 
 from . import (
     BACKBONE_ALIASES,
@@ -615,7 +615,12 @@ class BoSuyLuanBertABSA:
     def __init__(self, thu_muc: Path, thiet_bi: str | None = None, batch_size: int = 64):
         self.thu_muc = Path(thu_muc)
         self.meta = json.loads((self.thu_muc / "metadata.json").read_text(encoding="utf-8"))
-        self.nguong = json.loads((self.thu_muc / "thresholds.json").read_text(encoding="utf-8"))
+        tep_nguong = self.thu_muc / "thresholds.json"
+        self.nguong = (
+            json.loads(tep_nguong.read_text(encoding="utf-8"))
+            if tep_nguong.exists()
+            else {"nguong_kc": [0.5] * len(KC_PAIRS), "nguong_dien_thoai": 0.0}
+        )
         self.max_length = int(self.meta.get("hyperparameters", {}).get("max_length", 192))
         self.tach_tu = bool(self.meta.get("tach_tu", False))
         self.batch_size = batch_size

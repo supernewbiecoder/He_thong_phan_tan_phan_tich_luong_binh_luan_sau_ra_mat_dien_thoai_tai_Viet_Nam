@@ -1,4 +1,4 @@
-"""Mục đích: Bộ nhãn chốt ngày 26/11 (docs/3-gan-nhan/dac-ta-bo-nhan.md mục 8) dưới dạng hằng: mã nhãn từng chiều, tên tiếng Việt, chữ viết tắt trên phiếu (docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md mục 2). Là nguồn duy nhất cho contract v3, luật mốc, phân tích, DB, dashboard và phiếu gán; cập nhật lần cuối: 2026-11-30.
+"""Mục đích: Bộ nhãn chốt ngày 26/11 (docs/3-gan-nhan/dac-ta-bo-nhan.md mục 8) dưới dạng hằng: mã nhãn từng chiều, tên tiếng Việt, chữ viết tắt trên phiếu (docs/3-gan-nhan/huong-dan-gan-nhan-chinh-thuc.md mục 2). Là nguồn duy nhất cho contract v3, luật mốc, phân tích, DB, dashboard và phiếu gán; cập nhật lần cuối: 2026-12-03.
 
 Các file khác import từ đây, không chép tay danh sách nhãn. Sửa bộ nhãn thì sửa đặc tả bộ nhãn, file này,
 contracts/aspect-mention.schema.json và test trong cùng một lần (tests/test_labeling_sheet.py kiểm contract khớp).
@@ -54,7 +54,8 @@ ABBR_OWNER = {"c": "co", "k": "khong_ro"}
 ABBR_MODEL_MENTION = {"t": "goi_ten_may", "h": "chi_hang", "k": "khong_nhac"}
 ABBR_VIETNAMESE = {"co": True, "khong": False}
 
-# Nhãn khám phá (src/labeling/label_set.py) -> nhãn chốt; bảng GOP của src/labeling/b8.py
+# Nhãn của bước khám phá nhãn đã gộp vào nhãn chốt ở bước B8 (26/11). Code khám phá nhãn gỡ ngày 03/12, bản cũ ở commit
+# e6f8215 (label_set.py, b8.py); bảng dưới chỉ để tra, không file nào dùng.
 MERGED_FROM_EXPLORATION = {"nhiet_do": "hieu_nang", "am_thanh": "phan_cung_khac", "khong_noi_dung": "khong_xac_dinh"}
 
 

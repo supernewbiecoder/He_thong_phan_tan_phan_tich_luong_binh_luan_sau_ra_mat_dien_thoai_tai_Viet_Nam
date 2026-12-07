@@ -1,6 +1,6 @@
 # Hướng dẫn tầng 4: huấn luyện, chấm điểm và suy luận mô hình ABSA
 
-> Mục đích: Cách làm sạch nhãn LLM, huấn luyện các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`), chấm điểm kèm khoảng tin cậy theo cụm video, phân tích lỗi và chạy suy luận ra `aspect_mentions`; cập nhật lần cuối: 2026-12-02.
+> Mục đích: Cách làm sạch nhãn LLM, huấn luyện các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`) theo `train_valid.zip` (`split-2.0`), chấm điểm trên tập test người gán bằng `src/models/evaluate.py` và chạy suy luận ra `aspect_mentions`; cập nhật lần cuối: 2026-12-05.
 
 Đặc tả mô hình và quy tắc chống rò rỉ nằm ở [dac-ta.md](dac-ta.md). Quy tắc bước suy luận và chọn mệnh đề bằng chứng nằm ở [dac-ta-suy-luan.md](dac-ta-suy-luan.md). Mọi lệnh dưới đây đều chạy từ **thư mục gốc của repo** bằng Python 3.11.
 
@@ -17,45 +17,27 @@ python -m pip install transformers accelerate safetensors sentencepiece protobuf
 python -m pip install -r src/analysis/requirements.txt -r src/serving/requirements.txt pytest
 ```
 
-## 2. Bước 1: làm sạch file nhãn LLM
+## 2. Bước 1: chuẩn bị dữ liệu train/validation (`split-2.0`)
 
-Đặt file CSV nhãn LLM đã lọc bỏ video test vào `data/labels/phieu_toan_bo_labelled/toan_bo_merged_labelled_train.csv` (hoặc truyền đường dẫn qua `--vao`), rồi chạy:
+Gói dữ liệu chính thức `data/labels/train_valid/train_valid.zip` có sẵn trong git (tạo bởi `python -m src.models.train_data --xuat`, đã bỏ trọn 270 video test của `data/labels/split.json` và gắn cột `phan` 1–5 cho 154.690 câu). Khi chạy `src.models.absa.train`, file `train_valid.csv` được tự động giải nén nếu chưa có.
+
+Nếu cần tạo lại nhãn sạch từ file gộp gốc:
 
 ```powershell
 python -m src.labeling.clean_llm
-# Hoặc chỉ rõ đường dẫn file CSV của bạn:
-python -m src.labeling.clean_llm --vao data/Du_lieu_da_loc_test.csv
+python -m src.models.train_data --xuat data/labels/train_valid
 ```
 
-Đầu ra ghi vào `data/labels/llm/lam_sach/` (ngoài git):
-- `nhan_sach.jsonl`: nhãn đã chuẩn hóa của từng bình luận (dùng trực tiếp cho huấn luyện).
-- `nhan_sach.csv`: bảng phẳng có sẵn 56 cột nhị phân `kc__<nhãn>__<thái_độ>` và 13 cột `md__<mục_đích>`.
-- `bi_bo.csv`: các dòng lỗi không đọc được kèm lý do.
-- `bao_cao.json`: thống kê số dòng giữ, bỏ, sửa tự động, cờ nghi vấn và SHA-256.
+## 3. Bước 2: huấn luyện theo 5 vòng (`--fold 1..5`) và trọn bộ (`--full-train`)
 
-## 3. Bước 2: huấn luyện và so sánh mô hình
-
-Script `src/models/absa/train.py` tự động:
-1. Kiểm tra và loại bỏ mọi bình luận thuộc `test_video_ids` (nếu có `data/labels/split.json`).
-2. Chia tập Train / Validation theo **cụm `video_id`** (mặc định 10% video vào Validation, phân tầng theo `may_video`) và loại khỏi Train mọi câu trùng nội dung với Validation.
-3. Chấm luật từ khóa mốc `rule-v1.1` trên cùng tập Validation để đối chiếu.
-4. Huấn luyện mô hình, tối ưu ngưỡng xác suất riêng cho từng nhãn trên Validation, và lưu mô hình kèm hồ sơ đầy đủ vào `artifacts/absa/`.
+Script `src/models/absa/train.py` đọc mặc định `data/labels/train_valid/train_valid.csv`:
 
 ```powershell
-# 1. Huấn luyện nhanh mô hình mốc TF-IDF + Hồi quy Logistic (~1–2 phút)
-python -m src.models.absa.train --model tfidf-lr
+# 1. Huấn luyện và chọn tham số / ngưỡng theo từng phần validation 1..5
+python -m src.models.absa.train --fold 1 --model all --epochs 3 --batch-size 64 --resume
 
-# 2. Huấn luyện mô hình chính ViSoBERT đa đầu ra trên GPU (~8–12 phút cho 3 epoch trên RTX 4060)
-python -m src.models.absa.train --model visobert --epochs 3 --batch-size 32
-
-# 3. Huấn luyện PhoBERT đa đầu ra (tự động tách từ tiếng Việt bằng pyvi trước khi tokenize)
-python -m src.models.absa.train --model phobert --epochs 3 --batch-size 32
-
-# Hoặc chạy cả chuỗi (rule-v1.1 + tfidf-lr + visobert + phobert) trong một lệnh:
-python -m src.models.absa.train --model all --epochs 3 --batch-size 64
-
-# Dừng giữa chừng rồi chạy tiếp (tự lưu checkpoint_last.pt mỗi 500 bước và cuối mỗi epoch, bỏ qua mô hình đã xong):
-python -m src.models.absa.train --model all --epochs 3 --batch-size 64 --resume --save-steps 500
+# 2. Huấn luyện trọn bộ trên cả 5 phần (lấy ngưỡng trung bình từ các fold đã chạy)
+python -m src.models.absa.train --full-train --model phobert --epochs 3 --batch-size 64 --resume
 ```
 
 Muốn chạy thử nhanh trên vài nghìn dòng để kiểm tra máy trước khi chạy thật, thêm `--limit 3000 --epochs 1`.
@@ -70,15 +52,21 @@ Bảng tổng hợp đặt các mô hình cạnh `rule-v1.1` nằm ở `artifact
 
 ## 4. Bước 3: chấm điểm độc lập trên tập Test người gán (khi có)
 
-Khi nhóm khóa tập test người gán (Công việc 1), dùng `src/models/evaluate.py` để chấm một lần tất cả mô hình kèm luật mốc (tự nhận cột `trong_so` nếu là mẫu phân tầng):
+Khi nhóm khóa tập test người gán (`nhan_binh_luan.jsonl` và `mau_gop.jsonl`), chạy suy luận bằng mô hình bản `full_train` rồi chấm một lần bằng khung chính thức `src/models/evaluate.py` (`eval-1.0`):
 
 ```powershell
+# Suy luận bằng bản PhoBERT full-train (split-2.0) ra aspect_mentions
+python -m src.models.run `
+  --absa-dir artifacts/absa/full_train/phobert `
+  --output data/aspect_mentions.phobert.jsonl
+
+# Chấm trên tập test người gán kèm trọng số tầng và bootstrap phân tầng theo video
 python -m src.models.evaluate `
-  --data data/labels/mau_gop_da_gan.jsonl `
-  --kem-luat-moc `
-  --model-dirs artifacts/absa/tfidf-lr artifacts/absa/visobert artifacts/absa/phobert `
-  --bootstrap 2000 `
-  --output artifacts/absa/test_evaluation.json
+  --gold data/labels/nhan_binh_luan.jsonl `
+  --pred data/aspect_mentions.phobert.jsonl `
+  --split data/labels/split.json `
+  --mau data/labels/mau_gop.jsonl `
+  --output data/danh_gia/absa-phobert-v1.0
 ```
 
 ## 5. Bước 4: chạy suy luận ra `aspect_mentions` (contract v3)
@@ -86,7 +74,7 @@ python -m src.models.evaluate `
 Sau khi có file tiền xử lý tầng 2 (`data/processed/comments.jsonl`), chạy suy luận bằng mô hình đã huấn luyện:
 
 ```powershell
-python -m src.models.run --absa-dir artifacts/absa/visobert
+python -m src.models.run --absa-dir artifacts/absa/full_train/phobert
 ```
 
 Đầu ra `data/aspect_mentions.jsonl` tuân thủ đầy đủ `contracts/aspect-mention.schema.json` (v3) với `label_source = "model"`, xác suất `confidence` thật và `purposes`.

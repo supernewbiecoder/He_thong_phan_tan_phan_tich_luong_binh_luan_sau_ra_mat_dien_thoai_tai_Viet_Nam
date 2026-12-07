@@ -1,4 +1,4 @@
-"""Mục đích: Đọc nhãn LLM đã làm sạch (JSONL hoặc train_valid.csv), kiểm tra không rò rỉ video test, chia tập train/validation theo cụm video hoặc cột `phan` và loại trùng câu, mã hóa vector đích đa nhiệm (docs/4-mo-hinh/dac-ta.md mục 2, 5, 9)."""
+"""Mục đích: Đọc nhãn LLM đã làm sạch (`train_valid.csv` tự giải nén từ `train_valid.zip`, hoặc `nhan_sach.jsonl`), kiểm tra không rò rỉ video test, chia tập train/validation theo cụm video hoặc cột `phan` và loại trùng câu, mã hóa vector đích đa nhiệm (docs/4-mo-hinh/dac-ta.md mục 2, 5, 9); cập nhật lần cuối: 2026-12-05."""
 
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ import re
 from typing import Callable
 
 import numpy as np
+
+from src.io_utils import giai_nen
 
 from . import (
     DIM2_LABELS,
@@ -93,12 +95,14 @@ def _chuyen_dong_csv(row: dict[str, str]) -> dict:
 
 
 def doc_nhan_sach(
-    duong_dan: Path = NHAN_SACH_MAC_DINH,
+    duong_dan: Path = TRAIN_VALID_MAC_DINH,
     split_path: Path | None = SPLIT_MAC_DINH,
     bo_ngoai_ngu: bool = False,
 ) -> tuple[list[dict], dict]:
-    """Đọc file `nhan_sach.jsonl` hoặc `train_valid.csv` và lọc bỏ mọi bình luận thuộc video test (nếu có `split.json`)."""
+    """Đọc file `train_valid.csv` (tự giải nén từ `train_valid.zip` nếu cần) hoặc `nhan_sach.jsonl` và lọc bỏ mọi bình luận thuộc video test."""
     duong_dan = Path(duong_dan)
+    if not duong_dan.exists() and duong_dan.suffix.lower() == ".csv" and duong_dan.with_suffix(".zip").exists():
+        duong_dan = giai_nen(duong_dan)
     if not duong_dan.exists():
         raise FileNotFoundError(
             f"Không thấy file nhãn sạch: {duong_dan}. Kiểm tra lại đường dẫn --input."

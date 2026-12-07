@@ -1,4 +1,4 @@
-"""Mục đích: Bước suy luận theo bình luận (phương án A): đọc file tầng 2, ghi `aspect_mentions` đúng contract v3 (bộ nhãn chốt) và file bình luận Công việc 12 cần, kèm manifest (docs/4-mo-hinh/dac-ta-suy-luan.md); cập nhật lần cuối: 2026-12-02.
+"""Mục đích: Bước suy luận theo bình luận (phương án A): đọc file tầng 2, ghi `aspect_mentions` đúng contract v3 (bộ nhãn chốt) và file bình luận Công việc 12 cần, kèm manifest (docs/4-mo-hinh/dac-ta-suy-luan.md); cập nhật lần cuối: 2026-12-05.
 
 Chạy từ gốc repo, sau lệnh tầng 2:
     python -m src.models.run
@@ -24,11 +24,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .aspect import keywords as KC
-from src.labeling.label_set import HANG, MAY_CU_THE
 
 from .owner_defect import da_dung_may
 from .sentiment import rules as CX
-from .target_model import BoNhanMay, doc_danh_muc, so_ngay_tu_ra_mat, xac_dinh_may
+from .target_model import HANG, MAY_CU_THE, BoNhanMay, doc_danh_muc, so_ngay_tu_ra_mat, xac_dinh_may
 
 MODEL_VERSION = "rule-v1.1"
 SCHEMA_VERSION = 3
@@ -269,17 +268,17 @@ def chay(vao: Path, ra: Path, danh_muc: Path = DANH_MUC_MAC_DINH, limit: int | N
     phien_ban_mh = MODEL_VERSION
     nguon_nhan = "rule"
     if absa_dir is not None:
-        from src.models.absa.baselines import MoHinhTfidfLR
-        from src.models.absa.bert_model import BoSuyLuanBertABSA
-
         meta_mh = json.loads((Path(absa_dir) / "metadata.json").read_text(encoding="utf-8"))
         phien_ban_mh = meta_mh["model_version"]
         nguon_nhan = "model"
-        bo_mo_hinh = (
-            MoHinhTfidfLR.load(Path(absa_dir))[0]
-            if meta_mh["model_family"] == "tfidf-lr"
-            else BoSuyLuanBertABSA(Path(absa_dir))
-        )
+        if meta_mh["model_family"] == "tfidf-lr":
+            from src.models.absa.baselines import MoHinhTfidfLR
+
+            bo_mo_hinh = MoHinhTfidfLR.load(Path(absa_dir))[0]
+        else:
+            from src.models.absa.bert_model import BoSuyLuanBertABSA
+
+            bo_mo_hinh = BoSuyLuanBertABSA(Path(absa_dir))
 
     h_vao, dem, theo_kc, theo_cx, theo_may = hashlib.sha256(), Counter(), Counter(), Counter(), Counter()
     so_bl = so_bl_co_mention = so_mention = 0

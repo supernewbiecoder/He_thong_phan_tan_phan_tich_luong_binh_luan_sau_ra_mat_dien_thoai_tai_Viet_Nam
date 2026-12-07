@@ -1,4 +1,4 @@
-"""Mục đích: Kiểm thử toàn bộ khung dữ liệu, chống rò rỉ, đánh giá, mô hình mốc TF-IDF+LR, mô hình BERT đa đầu ra (dùng cấu hình nhỏ chạy offline) và tích hợp suy luận contract v3 bằng câu tự soạn; cập nhật lần cuối: 2026-12-02."""
+"""Mục đích: Kiểm thử toàn bộ khung dữ liệu (`train_valid.csv` và JSONL), chia phần 5-fold, chống rò rỉ, chấm validation, mô hình mốc TF-IDF+LR, mô hình BERT đa đầu ra (dùng cấu hình nhỏ chạy offline) và tích hợp suy luận contract v3 bằng câu tự soạn; cập nhật lần cuối: 2026-12-05."""
 
 from __future__ import annotations
 
@@ -8,14 +8,14 @@ import re
 
 import jsonschema
 import numpy as np
-from transformers import BertConfig
+import pytest
 
 from src.models import run as suy_luan_run
-from src.models.absa import KC_PAIRS, KC_TO_IDX
+from src.models.absa import KC_KEYS, KC_PAIRS, KC_TO_IDX, PURPOSES
 from src.models.absa.baselines import MoHinhTfidfLR, du_doan_luat_moc, toi_uu_nguong
-from src.models.absa.data import chia_train_val, doc_nhan_sach, ma_hoa_nhan
+from src.models.absa.data import chia_theo_phan, chia_train_val, doc_nhan_sach, ma_hoa_nhan
+from src.models.absa.metrics import danh_gia_toan_dien
 from src.models.absa.train import chay_bert, chay_tfidf_lr, du_doan_tu_thu_muc
-from src.models.evaluate import danh_gia_toan_dien
 from src.processing import chuan_hoa, gan_co, lam_sach, tach_menh_de
 
 
@@ -197,6 +197,11 @@ def test_tfidf_lr_evaluate_va_suy_luan_contract_v3(tmp_path: Path):
 
 
 def test_bert_absa_da_dau_ra_offline(tmp_path: Path):
+    torch = pytest.importorskip("torch")
+    if not hasattr(torch, "nn"):
+        pytest.skip("torch chưa được cài đầy đủ")
+    transformers = pytest.importorskip("transformers")
+    BertConfig = transformers.BertConfig
     from src.models.absa.bert_model import MultiTaskBertABSA, huan_luyen_bert
 
     ds = _bo_du_lieu_gia()
@@ -274,3 +279,54 @@ def test_bert_absa_da_dau_ra_offline(tmp_path: Path):
     assert len(kq2["lich_su"]) == 2
     assert [d["epoch"] for d in kq2["lich_su"]] == [1, 2]
     assert not (ra_resume / "checkpoint_last.pt").exists()
+
+
+def test_doc_train_valid_csv_va_chia_5_phan(tmp_path: Path):
+    import csv
+
+    ds = _bo_du_lieu_gia()
+    tep_csv = tmp_path / "train_valid.csv"
+    cot = [
+        "comment_id", "video_id", "phan", "may_video", "la_reply", "binh_luan", "binh_luan_cha",
+        "nguon", "tieng_viet", "lien_quan", "da_dung", "nghi_van",
+        *(f"md__{m}" for m in PURPOSES),
+        *(f"kc__{k}" for k in KC_KEYS),
+    ]
+    with open(tep_csv, "w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cot)
+        w.writeheader()
+        for idx, r in enumerate(ds):
+            phan = (idx % 5) + 1
+            dong_csv = {
+                "comment_id": r["comment_id"],
+                "video_id": r["video_id"],
+                "phan": str(phan),
+                "may_video": r["may_video"],
+                "la_reply": "1" if r["la_reply"] else "0",
+                "binh_luan": r["binh_luan"],
+                "binh_luan_cha": r["binh_luan_cha"],
+                "nguon": r["nguon"],
+                "tieng_viet": "1",
+                "lien_quan": r["lien_quan"],
+                "da_dung": r["da_dung"],
+                "nghi_van": "",
+            }
+            for m in PURPOSES:
+                dong_csv[f"md__{m}"] = "1" if m in r["muc_dich"] else "0"
+            cap_co = {(p["aspect"], t) for p in r["noi_ve"] for t in p["thai_do"]}
+            for k in KC_KEYS:
+                a, t = k.split("__", 1)
+                dong_csv[f"kc__{k}"] = "1" if (a, t) in cap_co else "0"
+            w.writerow(dong_csv)
+
+    tep_split = tmp_path / "split.json"
+    tep_split.write_text(json.dumps({"test_video_ids": ["vid_6"]}), encoding="utf-8")
+
+    giu, tk = doc_nhan_sach(tep_csv, split_path=tep_split)
+    assert tk["dinh_dang"] == "csv"
+    assert all(r["video_id"] != "vid_6" for r in giu)
+
+    tr, va, tk_phan = chia_theo_phan(giu, phan_val=1)
+    assert tk_phan["phan_val"] == 1
+    assert all(r["phan"] == 1 for r in va)
+    assert all(r["phan"] != 1 for r in tr)

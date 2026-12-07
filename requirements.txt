@@ -1,0 +1,29 @@
+# Mục đích: Thư viện cho cả chuỗi xử lý (tiền xử lý, gán nhãn, mô hình mốc, phân tích, MongoDB, API, dashboard), notebook và bộ test; cập nhật lần cuối: 2026-12-03.
+# Cài: python -m pip install -r requirements.txt (từ gốc repo, trong .venv). Crawler có file riêng: src/ingest/requirements.txt.
+# Gộp từ 4 file cũ ngày 03/12: src/analysis, src/labeling, src/storage, src/serving.
+
+# Dữ liệu và thống kê
+numpy>=1.26,<3
+scipy>=1.11,<2
+PyYAML>=6,<7
+tzdata>=2024.1
+jsonschema>=4.18,<5
+
+# Gán nhãn: phiếu Excel; mô hình mốc spam
+openpyxl>=3.1,<4
+scikit-learn>=1.4,<1.8
+joblib>=1.3,<2
+
+# Lưu trữ, API, dashboard
+pymongo>=4.6,<5
+fastapi>=0.110,<1
+uvicorn>=0.29,<1
+
+# Notebook
+pandas>=2.1,<4
+matplotlib>=3.8,<4
+
+# Test
+pytest>=8,<10
+httpx>=0.27,<1
+mongomock>=4.3,<5

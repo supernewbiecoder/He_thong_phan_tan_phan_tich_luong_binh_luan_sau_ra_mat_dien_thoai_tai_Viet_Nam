@@ -1,6 +1,6 @@
 # Hướng dẫn tầng 5: tính aggregates và trả lời Q1–Q5
 
-> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-11-26.
+> Mục đích: Cách chuẩn bị đầu vào, chạy, đọc kết quả và điều kiện kết luận của Công việc 12 (`src/analysis/`); cập nhật lần cuối: 2026-12-03.
 
 Đặc tả các câu hỏi và quy ước thống kê: [muc-tieu.md](../0-chung/muc-tieu.md) mục 5–6. Viết bởi người làm Công việc 12; trưởng nhóm chỉ thêm tiêu đề này khi chuyển file từ `src/analysis/README.md` sang (19/11), và ngày 20/11 sửa dòng file bình luận ở mục 1 theo bước suy luận mới. Ngày 26/11 (Nguyễn Lê Quân) sửa theo contract v3 và bộ nhãn chốt: mã khía cạnh, thái độ, `n_cmp`, Q5 theo khía cạnh, bootstrap mặc định 2.000 lần, chạy lại demo ở mục 7.
 
@@ -25,7 +25,7 @@ Chạy PowerShell tại **thư mục gốc project**, dùng Python 3.10 trở l�
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r src/analysis/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 $env:PYTHONDONTWRITEBYTECODE = '1'
 ```
 

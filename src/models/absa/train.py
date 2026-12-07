@@ -1,4 +1,4 @@
-"""Mục đích: Lệnh huấn luyện, lưu trữ hồ sơ mô hình và so sánh các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`) đặt cạnh luật mốc `rule-v1.1` theo cụm video, theo từng vòng `--fold 1..5`, hoặc huấn luyện trọn bộ `--full-train` trên `train_valid.csv`.
+"""Mục đích: Lệnh huấn luyện, lưu trữ hồ sơ mô hình và so sánh các mô hình ABSA (`tfidf-lr`, `visobert`, `phobert`) đặt cạnh luật mốc `rule-v1.1` theo cụm video, theo từng vòng `--fold 1..5`, hoặc huấn luyện trọn bộ `--full-train` trên `train_valid.csv`; cập nhật lần cuối: 2026-12-05.
 
 Chạy từ gốc repo:
     python -m src.models.absa.train --input data/labels/train_valid/train_valid.csv --fold 1 --model all --epochs 3 --batch-size 64 --resume
@@ -17,7 +17,7 @@ import time
 
 import numpy as np
 
-from src.models.evaluate import danh_gia_toan_dien
+from .metrics import danh_gia_toan_dien
 
 from . import (
     ABSA_PIPELINE_VERSION,
@@ -34,6 +34,7 @@ from .data import (
     NHAN_SACH_MAC_DINH,
     SEED_CHIA_VAL,
     SPLIT_MAC_DINH,
+    TRAIN_VALID_MAC_DINH,
     TY_LE_VAL_MAC_DINH,
     chia_theo_phan,
     chia_train_val,
@@ -458,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
         default="visobert",
         help="mô hình cần huấn luyện: tfidf-lr | visobert | phobert | all, hoặc danh sách phẩy (vd tfidf-lr,visobert)",
     )
-    p.add_argument("--input", type=Path, default=NHAN_SACH_MAC_DINH, help="file nhan_sach.jsonl hoặc train_valid.csv")
+    p.add_argument("--input", type=Path, default=TRAIN_VALID_MAC_DINH, help="file train_valid.csv (tự giải nén từ zip) hoặc nhan_sach.jsonl")
     p.add_argument("--split", type=Path, default=SPLIT_MAC_DINH, help="file split.json để kiểm tra loại bỏ video test")
     p.add_argument("--output-dir", type=Path, default=ARTIFACTS_MAC_DINH, help="thư mục lưu mô hình và kết quả")
     p.add_argument("--fold", type=int, default=None, choices=[1, 2, 3, 4, 5], help="chọn phần validation (1..5) theo cột `phan` trong train_valid.csv")

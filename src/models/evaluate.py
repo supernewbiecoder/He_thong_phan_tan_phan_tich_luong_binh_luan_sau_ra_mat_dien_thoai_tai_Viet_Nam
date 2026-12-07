@@ -1,476 +1,523 @@
-"""Mục đích: Khung đánh giá dùng chung cho mọi mô hình ABSA, luật mốc và nhãn LLM (Công việc 7, docs/4-mo-hinh/dac-ta.md mục 5): điểm từng nhãn chiều 2, thái độ khen/chê, có trọng số tầng, khoảng tin cậy bootstrap theo cụm video và phân tích lỗi (phủ định, mỉa mai, so sánh, reply); cập nhật lần cuối: 2026-12-02."""
+"""Mục đích: Khung chấm điểm chung (Công việc 7, docs/4-mo-hinh/dac-ta.md mục 5) cho luật mốc rule-v1.1, nhãn LLM, TF-IDF + LR, BERT: kiểm chống rò rỉ theo split.json, precision/recall/F1 từng nhãn chiều 2 và từng thái độ, macro-F1, micro-F1, có và không có trọng số tầng, khoảng tin cậy bootstrap phân tầng theo video, ma trận nhầm lẫn tổng và theo (máy của video, nhãn chiều 2); cập nhật lần cuối: 2026-12-04.
+
+Chạy từ gốc repo:
+    python -m src.models.evaluate --gold data/labels/nhan_binh_luan.jsonl --pred data/aspect_mentions.jsonl \
+        --split data/labels/split.json --output data/danh_gia/rule-v1.1 [--mau data/labels/mau_gop.jsonl] \
+        [--n-bootstrap 1000] [--seed 42] [--model-version rule-v1.1]
+
+Đầu vào:
+- `--gold`: nhãn người của tập test. Nhận `nhan_binh_luan.jsonl` (`check_sheet gop`, trường `noi_ve`) hay
+  `gold_labels.jsonl` (thiết kế dữ liệu mục 7, trường `aspects`). Mọi dòng phải có `label_source = "human"`. Dòng
+  `split` khác `test` và bình luận không thuộc mẫu gộp (vd 50 câu hiệu chỉnh) bị bỏ và được đếm.
+- `--mau`: `mau_gop.jsonl` (src/labeling/human_sample.py): video, máy của video, tầng, N_h của từng bình luận.
+- `--pred`: một trong bốn dạng: `aspect_mentions` theo contract v3 (mỗi dòng một `aspect`, `sentiment`; luật mốc và mô
+  hình qua src/models/run.py); dòng có `noi_ve` (nhãn LLM sạch `nhan_sach.jsonl`); dòng có `aspects` (dạng
+  `gold_labels`); CSV có `comment_id` và cột `kc__<nhãn chiều 2>__<thái độ>` 0/1 (dạng `nhan_sach.csv`).
+  Bình luận của tập test không có dòng nào trong file dự đoán được tính là dự đoán rỗng (luật mốc bỏ qua spam và câu
+  không phải tiếng Việt); số câu như vậy ghi ở metadata.
+- `--split`: `split.json` bản `split-2.0`. Mọi bình luận được chấm phải thuộc video trong `test_video_ids`, không thì dừng.
+
+Cách chấm (đã chốt với người giao việc 04/12):
+- Nhãn chiều 2 (14 nhãn của `final_labels.DIM2_LABELS`): mỗi bình luận, có nhắc nhãn đó hay không.
+- Thái độ (`tich_cuc`, `tieu_cuc`, `so_sanh`, `khong_danh_gia`): chỉ trên các cặp (bình luận, nhãn chiều 2) mà cả đáp
+  án lẫn dự đoán đều có. Một cặp có thể vừa khen vừa chê, nên mỗi thái độ chấm như một nhãn nhị phân; ma trận nhầm lẫn
+  đếm theo tổ hợp thái độ của cặp (vd `tich_cuc+tieu_cuc`).
+- F1 = 2·TP / (2·TP + FP + FN): nhãn có đáp án dương mà dự đoán không bắt được ca nào có F1 = 0 (precision để trống).
+  Nhãn không có cả đáp án dương lẫn dự đoán dương thì không tính và không vào macro-F1. Macro-F1 là trung bình F1 các
+  nhãn tính được; micro-F1 cộng TP, FP, FN của mọi nhãn.
+- Trọng số tầng N_h / n_h (src/labeling/weighted_metrics.py `stratum_weights`), n_h đếm lại trên các bình luận được
+  chấm. Khoảng tin cậy 95%: bootstrap phân tầng theo cụm video (`cluster_resamples`), phân vị 2,5 và 97,5; dưới 90% lần
+  rút tính được chỉ số thì không báo khoảng (như `bootstrap_ci`).
+- Ma trận nhầm lẫn theo máy dùng máy của video (trường `model` của mẫu gộp), không dùng máy được nhắc, để không phụ thuộc
+  quyết định 2 đang chờ (docs/0-chung/ke-hoach.md mục 3).
+
+Đầu ra trong `--output`: `danh_gia.json` (chỉ số, khoảng tin cậy, ma trận nhầm lẫn, metadata), `tom_tat.md`,
+`tom_tat.csv` (chỉ số dạng dài), `nham_lan_may_khia_canh.csv` (ma trận theo máy × nhãn chiều 2, cho phép kiểm sai số mô
+hình ở Q2–Q4, docs/0-chung/muc-tieu.md mục 6). Mọi file ghi qua file tạm rồi đổi tên.
+"""
 
 from __future__ import annotations
 
 import argparse
-from collections import Counter
+import csv
 import json
-from pathlib import Path
-import re
+import os
 import sys
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
 
 import numpy as np
 
-from src.models.absa import (
-    ASPECTS,
-    ATTITUDES,
-    ATTITUDE_TO_IDX,
-    DIM2_LABELS,
-    DIM2_TO_IDX,
-    KC_PAIRS,
-    KC_TO_IDX,
-    NAMES,
-    PURPOSES,
-    RELEVANCE,
-    RELEVANCE_TO_IDX,
-)
-from src.models.absa.data import ma_hoa_nhan
+from src.io_utils import GOC, ghi_csv, sha256, tuong_doi
+from src.labeling import final_labels as FL
+from src.labeling.weighted_metrics import cluster_resamples, confusion, stratum_weights
+from src.models.split import RA as SPLIT_MAC_DINH
+from src.models.split import SPLIT_VERSION
 
 EVAL_VERSION = "eval-1.0"
-
-_PHU_DINH_RE = re.compile(
-    r"(?<!\w)(?:không|ko|k|chẳng|chả|chưa|không hề|chẳng hề|đâu có|hết|đỡ|bớt)(?!\w)",
-    re.IGNORECASE,
-)
-_SO_SANH_RE = re.compile(
-    r"(?<!\w)(?:hơn|thua|ăn đứt|vượt trội|kém hơn|tốt hơn|ngon hơn|trâu hơn|mượt hơn|rẻ hơn|đắt hơn|ngang)(?!\w)",
-    re.IGNORECASE,
-)
-_KHEN_MIA_RE = re.compile(
-    r"(?<!\w)(?:tuyệt vời|đỉnh cao|xuất sắc|quá đỉnh|siêu phẩm|ông hoàng|chúa tể)(?!\w)",
-    re.IGNORECASE,
-)
+MAU_MAC_DINH = GOC / "data" / "labels" / "mau_gop.jsonl"
+NHAN = FL.DIM2_LABELS            # 14 nhãn chiều 2
+THAI_DO = FL.ATTITUDES           # 4 thái độ
+MUC_TIN_CAY = 0.95
+TOI_THIEU_LAN_RUT = 0.9          # như weighted_metrics.bootstrap_ci
+KHONG_CO = "(không có)"          # tổ hợp thái độ rỗng trong ma trận nhầm lẫn
 
 
-def kc_sang_khia_canh(kc_bin: np.ndarray) -> np.ndarray:
-    """Từ ma trận `(N, 56)` cặp `(aspect, attitude)` suy ra ma trận `(N, 14)` có nhắc nhãn chiều 2 hay không."""
-    n = kc_bin.shape[0]
-    ra = kc_bin.reshape(n, len(DIM2_LABELS), len(ATTITUDES))
-    return (ra.sum(axis=2) > 0).astype(np.int32)
+class LoiDanhGia(ValueError):
+    """Đầu vào sai định dạng, rò rỉ video, hay không có gì để chấm."""
 
 
-def prf_co_trong_so(
-    y_true: np.ndarray,
-    y_pred: np.ndarray,
-    weights: np.ndarray | None = None,
-) -> dict[str, float]:
-    """Tính precision, recall, F1 có trọng số trên mảng nhị phân 1D (hoặc đã làm phẳng)."""
-    yt = y_true.astype(np.float64).ravel()
-    yp = y_pred.astype(np.float64).ravel()
-    w = np.ones_like(yt) if weights is None else np.broadcast_to(weights, y_true.shape).astype(np.float64).ravel()
-
-    tp = float(np.sum(w * yt * yp))
-    fp = float(np.sum(w * (1.0 - yt) * yp))
-    fn = float(np.sum(w * yt * (1.0 - yp)))
-    support = float(np.sum(w * yt))
-    support_tho = int(np.sum(yt > 0.5))
-
-    p = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-    r = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-    f1 = 2.0 * p * r / (p + r) if (p + r) > 0 else 0.0
-    return {
-        "precision": round(p, 4),
-        "recall": round(r, 4),
-        "f1": round(f1, 4),
-        "support": support_tho,
-        "weighted_support": round(support, 2),
-    }
+# ---- Đọc ----------------------------------------------------------------------------------------------------------
+def _doc_jsonl(p: Path) -> list[dict]:
+    with open(p, encoding="utf-8") as f:
+        return [json.loads(d) for d in f if d.strip()]
 
 
-def cham_chieu_2(
-    aspect_true: np.ndarray,
-    aspect_pred: np.ndarray,
-    weights: np.ndarray | None = None,
-) -> dict:
-    """Chấm nhận diện nhãn chiều 2 (11 khía cạnh chính và toàn bộ 14 nhãn chiều 2)."""
-    tung_nhan: dict[str, dict] = {}
-    for j, nhan in enumerate(DIM2_LABELS):
-        tung_nhan[nhan] = {
-            "ten": NAMES.get(nhan, nhan),
-            "la_khia_canh": nhan in ASPECTS,
-            **prf_co_trong_so(aspect_true[:, j], aspect_pred[:, j], weights),
-        }
-
-    idx_11 = [DIM2_TO_IDX[a] for a in ASPECTS]
-    w_mat_11 = None if weights is None else weights[:, None]
-    micro_11 = prf_co_trong_so(aspect_true[:, idx_11], aspect_pred[:, idx_11], w_mat_11)
-    micro_14 = prf_co_trong_so(aspect_true, aspect_pred, None if weights is None else weights[:, None])
-
-    f1_11 = [tung_nhan[a]["f1"] for a in ASPECTS]
-    f1_11_co_mau = [tung_nhan[a]["f1"] for a in ASPECTS if tung_nhan[a]["support"] > 0]
-    f1_14 = [tung_nhan[a]["f1"] for a in DIM2_LABELS]
-    f1_14_co_mau = [tung_nhan[a]["f1"] for a in DIM2_LABELS if tung_nhan[a]["support"] > 0]
-
-    return {
-        "micro_11_khia_canh": micro_11,
-        "macro_f1_11_khia_canh": round(float(np.mean(f1_11)), 4),
-        "macro_f1_11_co_mau": round(float(np.mean(f1_11_co_mau)), 4) if f1_11_co_mau else 0.0,
-        "micro_14_nhan": micro_14,
-        "macro_f1_14_nhan": round(float(np.mean(f1_14)), 4),
-        "macro_f1_14_co_mau": round(float(np.mean(f1_14_co_mau)), 4) if f1_14_co_mau else 0.0,
-        "tung_nhan": tung_nhan,
-    }
+def _them_cap(cap: set, aspect, thai_do, noi: str) -> None:
+    if aspect not in NHAN:
+        raise LoiDanhGia(f"{noi}: '{aspect}' không phải nhãn chiều 2 của bộ nhãn chốt")
+    if thai_do not in THAI_DO:
+        raise LoiDanhGia(f"{noi}: '{thai_do}' không phải thái độ của bộ nhãn chốt")
+    cap.add((aspect, thai_do))
 
 
-def cham_thai_do(
-    kc_true: np.ndarray,
-    kc_pred: np.ndarray,
-    weights: np.ndarray | None = None,
-) -> dict:
-    """Chấm thái độ trên 56 cặp `(nhãn chiều 2, thái độ)` và trên các cặp có nhắc nhãn chiều 2."""
-    n = kc_true.shape[0]
-    gt_3d = kc_true.reshape(n, len(DIM2_LABELS), len(ATTITUDES))
-    pr_3d = kc_pred.reshape(n, len(DIM2_LABELS), len(ATTITUDES))
-    w_2d = None if weights is None else np.repeat(weights[:, None], len(DIM2_LABELS), axis=1)
-
-    # 1. Điểm theo từng lớp thái độ trên toàn không gian (bình luận × nhãn chiều 2)
-    theo_lop_toan_cuc: dict[str, dict] = {}
-    for k, td in enumerate(ATTITUDES):
-        theo_lop_toan_cuc[td] = prf_co_trong_so(gt_3d[:, :, k], pr_3d[:, :, k], w_2d)
-
-    # 2. Điểm thái độ khi cả đáp án và mô hình cùng nhận ra nhãn chiều 2 đó
-    cung_nhac = (gt_3d.sum(axis=2) > 0) & (pr_3d.sum(axis=2) > 0)
-    theo_lop_khi_trung: dict[str, dict] = {}
-    ma_tran_nham_lan = np.zeros((len(ATTITUDES), len(ATTITUDES)), dtype=int)
-    if np.any(cung_nhac):
-        gt_sub = gt_3d[cung_nhac]
-        pr_sub = pr_3d[cung_nhac]
-        w_sub = None if w_2d is None else w_2d[cung_nhac]
-        for k, td in enumerate(ATTITUDES):
-            theo_lop_khi_trung[td] = prf_co_trong_so(gt_sub[:, k], pr_sub[:, k], w_sub)
-        # Ma trận nhầm lẫn trên các cặp đơn thái độ ở cả hai phía
-        don = (gt_sub.sum(axis=1) == 1) & (pr_sub.sum(axis=1) == 1)
-        if np.any(don):
-            gt_cls = np.argmax(gt_sub[don], axis=1)
-            pr_cls = np.argmax(pr_sub[don], axis=1)
-            for g, p in zip(gt_cls, pr_cls):
-                ma_tran_nham_lan[int(g), int(p)] += 1
+def cap_cua_dong(r: dict, noi: str) -> set[tuple[str, str]]:
+    """Các cặp (nhãn chiều 2, thái độ) của một dòng JSON ở một trong ba dạng: `noi_ve`, `aspects`, mention."""
+    cap: set[tuple[str, str]] = set()
+    if "noi_ve" in r:
+        for p in r["noi_ve"] or ():
+            for t in p.get("thai_do") or ():
+                _them_cap(cap, p.get("aspect"), t, noi)
+    elif "aspects" in r:
+        for p in r["aspects"] or ():
+            _them_cap(cap, p.get("aspect"), p.get("sentiment"), noi)
+    elif "aspect" in r and "sentiment" in r:
+        _them_cap(cap, r["aspect"], r["sentiment"], noi)
     else:
-        for td in ATTITUDES:
-            theo_lop_khi_trung[td] = prf_co_trong_so(np.zeros(0), np.zeros(0))
-
-    # 3. Điểm gộp toàn bộ 56 đầu ra (nhãn chiều 2 × thái độ) và riêng 44 đầu ra của 11 khía cạnh
-    idx_44 = [KC_TO_IDX[(a, t)] for a in ASPECTS for t in ATTITUDES]
-    micro_56 = prf_co_trong_so(kc_true, kc_pred, None if weights is None else weights[:, None])
-    micro_44 = prf_co_trong_so(kc_true[:, idx_44], kc_pred[:, idx_44], None if weights is None else weights[:, None])
-    tung_cap = {
-        f"{a}__{t}": prf_co_trong_so(kc_true[:, KC_TO_IDX[(a, t)]], kc_pred[:, KC_TO_IDX[(a, t)]], weights)
-        for a, t in KC_PAIRS
-    }
-    f1_44_co_mau = [tung_cap[f"{a}__{t}"]["f1"] for a in ASPECTS for t in ATTITUDES if tung_cap[f"{a}__{t}"]["support"] > 0]
-    f1_td_toan_cuc = [theo_lop_toan_cuc[t]["f1"] for t in ATTITUDES if theo_lop_toan_cuc[t]["support"] > 0]
-    f1_td_khi_trung = [theo_lop_khi_trung[t]["f1"] for t in ATTITUDES if theo_lop_khi_trung[t]["support"] > 0]
-
-    return {
-        "joint_44_khia_canh_thai_do": {
-            **micro_44,
-            "macro_f1_co_mau": round(float(np.mean(f1_44_co_mau)), 4) if f1_44_co_mau else 0.0,
-        },
-        "joint_56_cap": micro_56,
-        "theo_thai_do_toan_cuc": theo_lop_toan_cuc,
-        "macro_f1_thai_do_toan_cuc": round(float(np.mean(f1_td_toan_cuc)), 4) if f1_td_toan_cuc else 0.0,
-        "so_cap_cung_nhac_chieu_2": int(np.sum(cung_nhac)),
-        "theo_thai_do_khi_trung_chieu_2": theo_lop_khi_trung,
-        "macro_f1_thai_do_khi_trung": round(float(np.mean(f1_td_khi_trung)), 4) if f1_td_khi_trung else 0.0,
-        "thu_tu_ma_tran_nham_lan": list(ATTITUDES),
-        "ma_tran_nham_lan_don_nhan": ma_tran_nham_lan.tolist(),
-    }
+        raise LoiDanhGia(f"{noi}: không nhận ra định dạng (cần `noi_ve`, `aspects`, hay `aspect` + `sentiment`)")
+    return cap
 
 
-def bootstrap_theo_video(
-    kc_true: np.ndarray,
-    kc_pred: np.ndarray,
-    video_ids: list[str],
-    weights: np.ndarray | None = None,
-    so_lan: int = 1000,
-    seed: int = 42,
-) -> dict:
-    """Tính khoảng tin cậy 95% bằng cách rút lại theo cụm `video_id` (vector hóa theo tổng từng cụm video)."""
-    if so_lan <= 0 or len(video_ids) == 0:
-        return {}
-    videos_duy_nhat, chi_so_cum = np.unique(video_ids, return_inverse=True)
-    so_cum = len(videos_duy_nhat)
-    if so_cum < 2:
-        return {}
-
-    yt_kc = kc_true.astype(np.float64)
-    yp_kc = kc_pred.astype(np.float64)
-    yt_asp = kc_sang_khia_canh(kc_true).astype(np.float64)
-    yp_asp = kc_sang_khia_canh(kc_pred).astype(np.float64)
-    w = np.ones((len(video_ids), 1), dtype=np.float64) if weights is None else weights.astype(np.float64)[:, None]
-
-    idx_11 = [DIM2_TO_IDX[a] for a in ASPECTS]
-    idx_44 = [KC_TO_IDX[(a, t)] for a in ASPECTS for t in ATTITUDES]
-
-    def _gop_theo_cum(arr: np.ndarray) -> np.ndarray:
-        ra = np.zeros((so_cum, arr.shape[1]), dtype=np.float64)
-        np.add.at(ra, chi_so_cum, arr)
-        return ra
-
-    tp_asp = _gop_theo_cum(w * yt_asp[:, idx_11] * yp_asp[:, idx_11])
-    fp_asp = _gop_theo_cum(w * (1.0 - yt_asp[:, idx_11]) * yp_asp[:, idx_11])
-    fn_asp = _gop_theo_cum(w * yt_asp[:, idx_11] * (1.0 - yp_asp[:, idx_11]))
-
-    tp_j44 = _gop_theo_cum(w * yt_kc[:, idx_44] * yp_kc[:, idx_44])
-    fp_j44 = _gop_theo_cum(w * (1.0 - yt_kc[:, idx_44]) * yp_kc[:, idx_44])
-    fn_j44 = _gop_theo_cum(w * yt_kc[:, idx_44] * (1.0 - yp_kc[:, idx_44]))
-
-    rng = np.random.default_rng(seed)
-    mau_micro_asp = np.empty(so_lan, dtype=np.float64)
-    mau_macro_asp = np.empty(so_lan, dtype=np.float64)
-    mau_micro_j44 = np.empty(so_lan, dtype=np.float64)
-
-    for b in range(so_lan):
-        chon = rng.integers(0, so_cum, size=so_cum)
-        tpa, fpa, fna = tp_asp[chon].sum(axis=0), fp_asp[chon].sum(axis=0), fn_asp[chon].sum(axis=0)
-        denom_a = 2.0 * tpa + fpa + fna
-        f1_tung_a = np.where(denom_a > 0, 2.0 * tpa / np.maximum(denom_a, 1e-12), 0.0)
-        co_mau = (tpa + fna) > 0
-        mau_macro_asp[b] = float(np.mean(f1_tung_a[co_mau])) if np.any(co_mau) else 0.0
-        tot_a = float(2.0 * tpa.sum() + fpa.sum() + fna.sum())
-        mau_micro_asp[b] = float(2.0 * tpa.sum() / tot_a) if tot_a > 0 else 0.0
-
-        tpj, fpj, fnj = tp_j44[chon].sum(), fp_j44[chon].sum(), fn_j44[chon].sum()
-        tot_j = float(2.0 * tpj + fpj + fnj)
-        mau_micro_j44[b] = float(2.0 * tpj / tot_j) if tot_j > 0 else 0.0
-
-    def _ktc(m: np.ndarray) -> list[float]:
-        return [round(float(np.percentile(m, 2.5)), 4), round(float(np.percentile(m, 97.5)), 4)]
-
-    return {
-        "so_cum_video": so_cum,
-        "so_lan_bootstrap": so_lan,
-        "micro_f1_11_khia_canh": _ktc(mau_micro_asp),
-        "macro_f1_11_co_mau": _ktc(mau_macro_asp),
-        "joint_micro_f1_44": _ktc(mau_micro_j44),
-    }
-
-
-def nhom_nguyen_nhan_loi(r: dict, gt_row: np.ndarray, pr_row: np.ndarray) -> list[str]:
-    """Gắn các nhãn nguyên nhân tiềm năng cho một bình luận đoán lệch (phủ định, mỉa mai/đùa, so sánh, reply)."""
-    chu = (r.get("binh_luan") or "").strip()
-    md = set(r.get("muc_dich") or [])
-    idx_ss = [KC_TO_IDX[(a, "so_sanh")] for a in DIM2_LABELS]
-    idx_neg = [KC_TO_IDX[(a, "tieu_cuc")] for a in DIM2_LABELS]
-
-    nhom: list[str] = []
-    if _PHU_DINH_RE.search(chu):
-        nhom.append("phu_dinh")
-    if "dua" in md or "cong_kich" in md or (np.any(gt_row[idx_neg] > 0) and _KHEN_MIA_RE.search(chu)):
-        nhom.append("mia_mai_dua")
-    if np.any(gt_row[idx_ss] > 0) or np.any(pr_row[idx_ss] > 0) or _SO_SANH_RE.search(chu):
-        nhom.append("so_sanh")
-    if r.get("la_reply"):
-        nhom.append("reply")
-    if not nhom:
-        nhom.append("khac")
-    return nhom
-
-
-def _tom_tat_cap(vec: np.ndarray) -> list[str]:
-    return [f"{a}:{t}" for i, (a, t) in enumerate(KC_PAIRS) if vec[i] > 0.5]
-
-
-def phan_tich_loi(
-    dong: list[dict],
-    kc_true: np.ndarray,
-    kc_pred: np.ndarray,
-    so_mau_toi_da: int = 30,
-) -> dict:
-    """Thống kê điểm trên từng lát cắt khó (phủ định, mỉa mai/đùa, so sánh, reply) và trích các ca sai tiêu biểu."""
-    n = len(dong)
-    idx_44 = [KC_TO_IDX[(a, t)] for a in ASPECTS for t in ATTITUDES]
-    gt_b = (kc_true > 0.5).astype(np.int32)
-    pr_b = (kc_pred > 0.5).astype(np.int32)
-
-    # Mặt nạ lát cắt trên toàn tập để biết mô hình mạnh/yếu ở hiện tượng ngôn ngữ nào
-    mask_phu_dinh = np.array([bool(_PHU_DINH_RE.search(r.get("binh_luan") or "")) for r in dong], dtype=bool)
-    mask_mia_mai = np.array(
-        [
-            ("dua" in (r.get("muc_dich") or []))
-            or ("cong_kich" in (r.get("muc_dich") or []))
-            or bool(_KHEN_MIA_RE.search(r.get("binh_luan") or ""))
-            for r in dong
-        ],
-        dtype=bool,
-    )
-    idx_ss = [KC_TO_IDX[(a, "so_sanh")] for a in DIM2_LABELS]
-    mask_so_sanh = np.array(
-        [
-            bool(np.any(gt_b[i, idx_ss]) or _SO_SANH_RE.search(dong[i].get("binh_luan") or ""))
-            for i in range(n)
-        ],
-        dtype=bool,
-    )
-    mask_reply = np.array([bool(r.get("la_reply")) for r in dong], dtype=bool)
-
-    diem_theo_lat_cat: dict[str, dict] = {}
-    for ten, m in (
-        ("phu_dinh", mask_phu_dinh),
-        ("mia_mai_dua", mask_mia_mai),
-        ("so_sanh", mask_so_sanh),
-        ("reply", mask_reply),
-    ):
-        if np.any(m):
-            diem_theo_lat_cat[ten] = {
-                "so_binh_luan": int(np.sum(m)),
-                **prf_co_trong_so(gt_b[m][:, idx_44], pr_b[m][:, idx_44]),
-            }
-        else:
-            diem_theo_lat_cat[ten] = {"so_binh_luan": 0, "precision": 0.0, "recall": 0.0, "f1": 0.0, "support": 0}
-
-    dem_nguyen_nhan: Counter[str] = Counter()
-    mau_theo_nhom: dict[str, list[dict]] = {k: [] for k in ("phu_dinh", "mia_mai_dua", "so_sanh", "reply", "khac")}
-    so_dong_sai = 0
-    quota_moi_nhom = max(4, so_mau_toi_da // 4)
-
-    for i, r in enumerate(dong):
-        if np.array_equal(gt_b[i, idx_44], pr_b[i, idx_44]):
+def doc_gold(p: Path) -> tuple[dict[str, dict], Counter]:
+    """{comment_id: {"cap": set, "video_id": str | None}} và số dòng bị bỏ theo lý do."""
+    gold: dict[str, dict] = {}
+    bo: Counter = Counter()
+    for i, r in enumerate(_doc_jsonl(p), start=1):
+        noi = f"{p.name} dòng {i}"
+        if r.get("label_source") != "human":
+            raise LoiDanhGia(f"{noi}: label_source là {r.get('label_source')!r}; tập test chỉ chứa nhãn người "
+                             "(AGENTS.md mục 5)")
+        if "split" in r and r["split"] != "test":
+            bo["dòng split khác test"] += 1
             continue
-        so_dong_sai += 1
-        nhom = nhom_nguyen_nhan_loi(r, gt_b[i], pr_b[i])
-        for nh in nhom:
-            dem_nguyen_nhan[nh] += 1
-        nh_chinh = nhom[0]
-        if len(mau_theo_nhom[nh_chinh]) < quota_moi_nhom:
-            mau_theo_nhom[nh_chinh].append(
-                {
-                    "comment_id": r.get("comment_id"),
-                    "video_id": r.get("video_id"),
-                    "la_reply": bool(r.get("la_reply")),
-                    "nguyen_nhan": nhom,
-                    "binh_luan": (r.get("binh_luan") or "")[:300],
-                    "binh_luan_cha": ((r.get("binh_luan_cha") or "")[:180] if r.get("la_reply") else ""),
-                    "dap_an": _tom_tat_cap(gt_b[i]),
-                    "du_doan": _tom_tat_cap(pr_b[i]),
-                }
-            )
+        if not r.get("comment_id"):
+            raise LoiDanhGia(f"{noi}: thiếu comment_id")
+        if "noi_ve" not in r and "aspects" not in r:
+            raise LoiDanhGia(f"{noi}: đáp án cần trường `noi_ve` (nhan_binh_luan.jsonl) hay `aspects` (gold_labels.jsonl)")
+        x = gold.setdefault(r["comment_id"], {"cap": set(), "video_id": r.get("video_id")})
+        x["cap"] |= cap_cua_dong(r, noi)            # gold_labels: một dòng mỗi (bình luận, máy, nhãn) → gộp
+    return gold, bo
 
-    mau_gop: list[dict] = []
-    for nh in ("phu_dinh", "mia_mai_dua", "so_sanh", "reply", "khac"):
-        for m in mau_theo_nhom[nh]:
-            if len(mau_gop) < so_mau_toi_da:
-                mau_gop.append(m)
 
-    return {
-        "so_binh_luan_doan_lech_44": so_dong_sai,
-        "ty_le_doan_lech_44": round(so_dong_sai / n, 4) if n else 0.0,
-        "so_loi_theo_nguyen_nhan": dict(dem_nguyen_nhan.most_common()),
-        "diem_joint_44_theo_lat_cat": diem_theo_lat_cat,
-        "vi_du_sai": mau_gop,
+def _la_duong(v) -> bool:
+    s = str(v).strip().lower()
+    if s in ("", "0", "0.0", "false", "khong", "none"):
+        return False
+    if s in ("1", "1.0", "true", "co"):
+        return True
+    raise LoiDanhGia(f"giá trị '{v}' trong cột kc__ phải là 0 hay 1")
+
+
+def doc_pred(p: Path) -> tuple[dict[str, set], dict]:
+    """{comment_id: các cặp (nhãn chiều 2, thái độ)} và thông tin file (định dạng, model_version thấy trong file)."""
+    pred: dict[str, set] = defaultdict(set)
+    phien_ban: Counter = Counter()
+    if p.suffix.lower() == ".csv":
+        with open(p, encoding="utf-8-sig", newline="") as f:
+            doc = csv.DictReader(f)
+            cot = [c for c in doc.fieldnames or () if c.startswith("kc__")]
+            if "comment_id" not in (doc.fieldnames or ()) or not cot:
+                raise LoiDanhGia(f"{p.name}: CSV dự đoán cần cột comment_id và các cột kc__<nhãn>__<thái độ>")
+            tach = {}
+            for c in cot:
+                _, a, t = (c.split("__") + ["", ""])[:3]
+                _them_cap(set(), a, t, f"{p.name} cột {c}")
+                tach[c] = (a, t)
+            for r in doc:
+                cap = pred[r["comment_id"]]
+                cap.update(tach[c] for c in cot if _la_duong(r.get(c)))
+                for k in ("model_version", "annotator"):
+                    if r.get(k):
+                        phien_ban[r[k]] += 1
+                        break
+        return dict(pred), {"dinh_dang": "csv kc__", "model_version_trong_file": sorted(phien_ban)}
+    dang: Counter = Counter()
+    for i, r in enumerate(_doc_jsonl(p), start=1):
+        if not r.get("comment_id"):
+            raise LoiDanhGia(f"{p.name} dòng {i}: thiếu comment_id")
+        dang["noi_ve" if "noi_ve" in r else "aspects" if "aspects" in r else "aspect_mentions"] += 1
+        pred[r["comment_id"]] |= cap_cua_dong(r, f"{p.name} dòng {i}")
+        for k in ("model_version", "annotator", "nguon"):
+            if r.get(k):
+                phien_ban[r[k]] += 1
+                break
+    return dict(pred), {"dinh_dang": "+".join(sorted(dang)) or "rỗng", "model_version_trong_file": sorted(phien_ban)}
+
+
+def doc_mau(p: Path) -> tuple[dict[str, dict], dict[str, int]]:
+    """{comment_id: dòng mẫu gộp} và cỡ tầng {tầng: N_h}."""
+    mau, N = {}, {}
+    for i, r in enumerate(_doc_jsonl(p), start=1):
+        for k in ("comment_id", "video_id", "tang", "N_h"):
+            if r.get(k) in (None, ""):
+                raise LoiDanhGia(f"{p.name} dòng {i}: thiếu {k}")
+        if N.setdefault(r["tang"], int(r["N_h"])) != int(r["N_h"]):
+            raise LoiDanhGia(f"{p.name}: tầng {r['tang']} có hai giá trị N_h khác nhau")
+        mau[r["comment_id"]] = r
+    return mau, N
+
+
+def doc_split_test(p: Path) -> set[str]:
+    d = json.loads(Path(p).read_text(encoding="utf-8"))
+    if d.get("split_version") != SPLIT_VERSION:
+        raise LoiDanhGia(f"{p} là bản {d.get('split_version')!r}, cần {SPLIT_VERSION}")
+    return set(d["test_video_ids"])
+
+
+def kiem_ro_ri(gold: dict[str, dict], mau: dict[str, dict], test: set[str]) -> tuple[list[str], Counter]:
+    """Giữ bình luận đáp án thuộc mẫu gộp; mọi video của chúng phải nằm trong tập test. Trả (mã bình luận, số bỏ)."""
+    giu, bo, ro_ri = [], Counter(), []
+    for cid in sorted(gold):
+        if cid not in mau:
+            bo["không thuộc mẫu gộp (vd câu hiệu chỉnh)"] += 1
+            continue
+        v = mau[cid]["video_id"]
+        if gold[cid]["video_id"] not in (None, v):
+            raise LoiDanhGia(f"{cid}: video_id trong đáp án ({gold[cid]['video_id']}) khác mẫu gộp ({v})")
+        if v not in test:
+            ro_ri.append(f"{cid} (video {v})")
+        giu.append(cid)
+    if ro_ri:
+        raise LoiDanhGia(f"Rò rỉ: {len(ro_ri)} bình luận thuộc video không nằm trong tập test của {SPLIT_VERSION}, "
+                         f"vd {ro_ri[:10]}. Không chấm.")
+    if not giu:
+        raise LoiDanhGia("Không có bình luận nào của đáp án thuộc mẫu gộp: không có gì để chấm")
+    return giu, bo
+
+
+# ---- Dựng mảng -----------------------------------------------------------------------------------------------------
+class DuLieu:
+    """Mảng nhị phân của tập chấm. Hàng là bình luận (xếp theo comment_id); cặp thái độ trỏ về hàng bình luận."""
+
+    def __init__(self, cids: list[str], gold: dict[str, dict], pred: dict[str, set], mau: dict[str, dict]):
+        self.cids = cids
+        self.video = np.asarray([mau[c]["video_id"] for c in cids])
+        self.tang = np.asarray([mau[c]["tang"] for c in cids])
+        self.may = np.asarray([mau[c].get("model") or "(không rõ)" for c in cids])
+        g = [gold[c]["cap"] for c in cids]
+        d = [pred.get(c, set()) for c in cids]
+        self.g_nhan = np.asarray([[any(a == x for x, _ in s) for a in NHAN] for s in g], dtype=bool).reshape(-1, len(NHAN))
+        self.d_nhan = np.asarray([[any(a == x for x, _ in s) for a in NHAN] for s in d], dtype=bool).reshape(-1, len(NHAN))
+        hang, nhan, gt, dt = [], [], [], []
+        for i in range(len(cids)):
+            for j, a in enumerate(NHAN):
+                if self.g_nhan[i, j] and self.d_nhan[i, j]:
+                    hang.append(i)
+                    nhan.append(j)
+                    gt.append([(a, t) in g[i] for t in THAI_DO])
+                    dt.append([(a, t) in d[i] for t in THAI_DO])
+        self.cap_hang = np.asarray(hang, dtype=int)
+        self.cap_nhan = np.asarray(nhan, dtype=int)
+        self.g_td = np.asarray(gt, dtype=bool).reshape(-1, len(THAI_DO))
+        self.d_td = np.asarray(dt, dtype=bool).reshape(-1, len(THAI_DO))
+        self.so_cap = np.bincount(self.cap_hang, minlength=len(cids))
+        self.dau = np.concatenate([[0], np.cumsum(self.so_cap)[:-1]]).astype(int)   # cặp đã xếp theo hàng
+
+    def cap_cua(self, index: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Chỉ số cặp và trọng số của các cặp thuộc những hàng bình luận được rút (có lặp)."""
+        n = self.so_cap[index]
+        if n.sum() == 0:
+            return np.zeros(0, dtype=int), np.zeros(0)
+        lap = np.repeat(np.arange(len(index)), n)
+        bu = np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)
+        return self.dau[index][lap] + bu, w[lap]
+
+
+# ---- Chỉ số -------------------------------------------------------------------------------------------------------
+def prf_o(tp: float, fp: float, fn: float) -> dict:
+    """Precision, recall, F1 từ ô đếm (có thể có trọng số). Không có dương ở cả hai bên thì F1 = None."""
+    p = tp / (tp + fp) if tp + fp else None
+    r = tp / (tp + fn) if tp + fn else None
+    f = 2 * tp / (2 * tp + fp + fn) if tp + fp + fn else None
+    return {"precision": p, "recall": r, "f1": f}
+
+
+def _khoi(y_true: np.ndarray, y_pred: np.ndarray, w: np.ndarray, ten: tuple) -> dict:
+    """Chỉ số từng cột, macro-F1, micro-F1 cho ma trận nhị phân (hàng × nhãn)."""
+    ra, f1, tong = {}, [], {"tp": 0.0, "fp": 0.0, "fn": 0.0}
+    for j, a in enumerate(ten):
+        o = confusion(y_true[:, j], y_pred[:, j], w)
+        ra[a] = {**prf_o(o["tp"], o["fp"], o["fn"]), "duong_dap_an": o["tp"] + o["fn"], "duong_du_doan": o["tp"] + o["fp"]}
+        if ra[a]["f1"] is not None:
+            f1.append(ra[a]["f1"])
+        for k in tong:
+            tong[k] += o[k]
+    micro = prf_o(tong["tp"], tong["fp"], tong["fn"])
+    return {"theo_nhan": ra, "macro_f1": float(np.mean(f1)) if f1 else None, "so_nhan_tinh_macro": len(f1),
+            "micro_precision": micro["precision"], "micro_recall": micro["recall"], "micro_f1": micro["f1"]}
+
+
+def tinh(du: DuLieu, index: np.ndarray, w: np.ndarray) -> dict:
+    """Mọi chỉ số chính trên các hàng `index` (có thể lặp) với trọng số `w`."""
+    ci, cw = du.cap_cua(index, w)
+    return {"khia_canh": _khoi(du.g_nhan[index], du.d_nhan[index], w, NHAN),
+            "thai_do": _khoi(du.g_td[ci], du.d_td[ci], cw, THAI_DO)}
+
+
+def _phang(d: dict, tien_to: str = "") -> dict[str, float | None]:
+    """Làm phẳng chỉ số để gom qua các lần rút: chỉ giữ precision, recall, F1, macro, micro."""
+    ra = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            ra.update(_phang(v, f"{tien_to}{k}."))
+        elif k in ("precision", "recall", "f1", "macro_f1", "micro_precision", "micro_recall", "micro_f1"):
+            ra[tien_to + k] = v
+    return ra
+
+
+def khoang_tin_cay(du: DuLieu, N: dict[str, int], n_boot: int, seed: int) -> dict[str, dict]:
+    """{"co_trong_so": {khóa: [dưới, trên] | None}, "khong_trong_so": {...}} bằng bootstrap phân tầng theo video."""
+    rut = {"co_trong_so": defaultdict(list), "khong_trong_so": defaultdict(list)}
+    for index, w in cluster_resamples(du.tang, N, du.video, n_boot, seed):
+        for kieu, ww in (("co_trong_so", w), ("khong_trong_so", np.ones(len(index)))):
+            for k, v in _phang(tinh(du, index, ww)).items():
+                if v is not None:
+                    rut[kieu][k].append(v)
+    duoi, tren = (1 - MUC_TIN_CAY) / 2 * 100, (1 + MUC_TIN_CAY) / 2 * 100
+    ra = {}
+    for kieu, theo_khoa in rut.items():
+        ra[kieu] = {k: ([float(np.percentile(v, duoi)), float(np.percentile(v, tren))]
+                        if len(v) >= TOI_THIEU_LAN_RUT * n_boot else None) for k, v in theo_khoa.items()}
+    return ra
+
+
+def gan_ci(diem: dict, ci: dict[str, list | None], tien_to: str = "") -> dict:
+    """Thay mỗi chỉ số chính x bằng {"gia_tri": x, "ci95": [dưới, trên] | None}."""
+    ra = {}
+    for k, v in diem.items():
+        khoa = tien_to + k
+        if isinstance(v, dict):
+            ra[k] = gan_ci(v, ci, khoa + ".")
+        elif khoa in _phang({k: v}, tien_to):
+            ra[k] = {"gia_tri": v, "ci95": ci.get(khoa)}
+        else:
+            ra[k] = v
+    return ra
+
+
+# ---- Ma trận nhầm lẫn ---------------------------------------------------------------------------------------------
+def _to_hop(hang: np.ndarray) -> str:
+    return "+".join(t for t, co in zip(THAI_DO, hang) if co) or KHONG_CO
+
+
+def _o(y_true, y_pred, w) -> dict:
+    """Ô 2×2: số câu (không trọng số) và số có trọng số."""
+    so = confusion(y_true, y_pred)
+    tw = confusion(y_true, y_pred, w)
+    return {k: int(so[k]) for k in so} | {f"{k}_trong_so": round(tw[k], 6) for k in tw}
+
+
+def nham_lan(du: DuLieu, w: np.ndarray, rows: np.ndarray | None = None) -> dict:
+    """Ma trận nhầm lẫn trên các hàng `rows` (mặc định mọi hàng): 2×2 từng nhãn chiều 2, 2×2 từng thái độ trên cặp,
+    và bảng tổ hợp thái độ đáp án × dự đoán."""
+    rows = np.arange(len(du.cids)) if rows is None else rows
+    chon = np.isin(du.cap_hang, rows)
+    to_hop: dict[str, dict[str, dict]] = defaultdict(lambda: defaultdict(lambda: {"so_cap": 0, "trong_so": 0.0}))
+    for g, d, h in zip(du.g_td[chon], du.d_td[chon], du.cap_hang[chon]):
+        o = to_hop[_to_hop(g)][_to_hop(d)]
+        o["so_cap"] += 1
+        o["trong_so"] = round(o["trong_so"] + float(w[h]), 6)
+    return {"khia_canh": {a: _o(du.g_nhan[rows, j], du.d_nhan[rows, j], w[rows]) for j, a in enumerate(NHAN)},
+            "thai_do": {t: _o(du.g_td[chon, j], du.d_td[chon, j], w[du.cap_hang[chon]]) for j, t in enumerate(THAI_DO)},
+            "thai_do_to_hop": {g: dict(sorted(v.items())) for g, v in sorted(to_hop.items())}}
+
+
+def nham_lan_may_khia_canh(du: DuLieu, w: np.ndarray) -> tuple[list[dict], dict]:
+    """Ma trận theo (máy của video, nhãn chiều 2): dòng phẳng cho CSV và dạng lồng cho JSON. Chỉ giữ ô có ít nhất một
+    dương ở đáp án hay dự đoán."""
+    dong, long = [], defaultdict(dict)
+    for may in sorted(set(du.may)):
+        rows = np.flatnonzero(du.may == may)
+        for j, a in enumerate(NHAN):
+            g, d = du.g_nhan[rows, j], du.d_nhan[rows, j]
+            if not (g.any() or d.any()):
+                continue
+            o_kc = _o(g, d, w[rows])
+            chon = np.isin(du.cap_hang, rows) & (du.cap_nhan == j)
+            o_td = {t: _o(du.g_td[chon, k], du.d_td[chon, k], w[du.cap_hang[chon]]) for k, t in enumerate(THAI_DO)}
+            long[may][a] = {"khia_canh": o_kc, "thai_do": o_td, "so_cap_thai_do": int(chon.sum())}
+            dong.append({"may": may, "nhan": a, "loai": "khia_canh", **o_kc})
+            dong += [{"may": may, "nhan": a, "loai": f"thai_do:{t}", **o} for t, o in o_td.items()]
+    return dong, dict(long)
+
+
+# ---- Ghi ----------------------------------------------------------------------------------------------------------
+def _ghi_chu(p: Path, noi_dung: str) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tam = p.with_name(p.name + ".tam")
+    tam.write_text(noi_dung, encoding="utf-8")
+    os.replace(tam, p)
+
+
+def _so(x, ci=None) -> str:
+    if x is None:
+        return "—"
+    s = f"{x:.3f}"
+    return s + (f" [{ci[0]:.3f}; {ci[1]:.3f}]" if ci else "")
+
+
+def _dong_dai(chi_so: dict) -> list[dict]:
+    """Chỉ số dạng dài cho tom_tat.csv."""
+    ra = []
+    for kieu in ("co_trong_so", "khong_trong_so"):
+        for nhom in ("khia_canh", "thai_do"):
+            k = chi_so[kieu][nhom]
+            muc = [(a, m, v) for a, x in k["theo_nhan"].items() for m, v in x.items() if isinstance(v, dict)]
+            muc += [("(tổng)", m, k[m]) for m in ("macro_f1", "micro_precision", "micro_recall", "micro_f1")]
+            for nhan, m, v in muc:
+                ci = v["ci95"] or [None, None]
+                ra.append({"kieu": kieu, "nhom": nhom, "nhan": nhan, "chi_so": m, "gia_tri": v["gia_tri"],
+                           "ci95_duoi": ci[0], "ci95_tren": ci[1]})
+    return ra
+
+
+def _bang_md(chi_so: dict, nhom: str, dem: dict) -> list[str]:
+    cw, cu = chi_so["co_trong_so"][nhom], chi_so["khong_trong_so"][nhom]
+    ten = "Nhãn chiều 2" if nhom == "khia_canh" else "Thái độ"
+    ra = [f"| {ten} | Dương (đáp án, số câu) | Precision có TS | Recall có TS | F1 có TS [CI 95%] | F1 không TS [CI 95%] |",
+          "|---|---|---|---|---|---|"]
+    for a in cw["theo_nhan"]:
+        w, u = cw["theo_nhan"][a], cu["theo_nhan"][a]
+        ra.append(f"| `{a}` ({FL.NAMES.get(a, a)}) | {int(dem[a])} | {_so(w['precision']['gia_tri'])} | "
+                  f"{_so(w['recall']['gia_tri'])} | {_so(w['f1']['gia_tri'], w['f1']['ci95'])} | "
+                  f"{_so(u['f1']['gia_tri'], u['f1']['ci95'])} |")
+    for m, nhan in (("macro_f1", "Macro-F1"), ("micro_f1", "Micro-F1")):
+        ra.append(f"| **{nhan}** | | | | {_so(cw[m]['gia_tri'], cw[m]['ci95'])} | {_so(cu[m]['gia_tri'], cu[m]['ci95'])} |")
+    return ra
+
+
+def tom_tat_md(kq: dict) -> str:
+    md, cs, nl = kq["metadata"], kq["chi_so"], kq["nham_lan"]["tong"]
+    dem_kc = {a: o["tp"] + o["fn"] for a, o in nl["khia_canh"].items()}
+    dem_td = {t: o["tp"] + o["fn"] for t, o in nl["thai_do"].items()}
+    dong = [f"# Đánh giá {md['model_version']} trên tập test người gán", "",
+            f"> Mục đích: Điểm của `{md['model_version']}` trên mẫu người gán của video test, sinh bằng "
+            f"`python -m src.models.evaluate` ({EVAL_VERSION}); cập nhật lần cuối: {md['ngay_chay'][:10]}.", "",
+            "## Dữ liệu", "",
+            "| Mục | Giá trị |", "|---|---|",
+            f"| Bình luận được chấm | {md['so_binh_luan']} (từ {md['so_video']} video, {md['so_tang']} tầng) |",
+            f"| Cặp (bình luận, nhãn chiều 2) cả hai bên có, dùng chấm thái độ | {md['so_cap_thai_do']} |",
+            f"| Bình luận không có dòng dự đoán (tính là dự đoán rỗng) | {md['so_binh_luan_khong_co_du_doan']} |",
+            f"| Bình luận đáp án bị bỏ | {json.dumps(md['bo_khoi_dap_an'], ensure_ascii=False)} |",
+            f"| Định dạng dự đoán | {md['pred']['dinh_dang']} |",
+            f"| Bootstrap | {md['n_bootstrap']} lần, seed {md['seed']}, phân tầng, rút theo video |"]
+    dong += [f"| SHA-256 `{k}` | `{x['sha256']}` ({x['file']}) |" for k, x in md["nguon"].items()]
+    dong += ["", "TS: trọng số tầng N_h/n_h. Mỗi video góp tối đa 15 câu vào mẫu nên trọng số chỉ gần đúng "
+             "(đặc tả gán nhãn mục 4). Ô F1 '—': nhãn không có dương ở cả đáp án lẫn dự đoán. Không có khoảng [ ]: "
+             "dưới 90% lần rút tính được chỉ số (nhãn dồn vào ít video), không báo khoảng.", "",
+             "## Nhãn chiều 2", ""] + _bang_md(cs, "khia_canh", dem_kc)
+    dong += ["", "## Thái độ (trên cặp cả hai bên có)", ""] + _bang_md(cs, "thai_do", dem_td)
+    dong += ["", "## Ma trận nhầm lẫn tổ hợp thái độ (số cặp; có trọng số trong ngoặc)", "",
+             "Hàng là đáp án, cột là dự đoán.", ""]
+    th = nl["thai_do_to_hop"]
+    cot = sorted({d for v in th.values() for d in v})
+    dong += ["| Đáp án \\ Dự đoán | " + " | ".join(cot) + " |", "|---" * (len(cot) + 1) + "|"]
+    for g, v in th.items():
+        dong.append(f"| {g} | " + " | ".join(f"{v[d]['so_cap']} ({v[d]['trong_so']:.1f})" if d in v else "0"
+                                              for d in cot) + " |")
+    dong += ["", "Ma trận theo (máy của video, nhãn chiều 2): `nham_lan_may_khia_canh.csv` và `danh_gia.json`.", ""]
+    return "\n".join(dong)
+
+
+# ---- Chạy ---------------------------------------------------------------------------------------------------------
+def chay(gold_p: Path, pred_p: Path, split_p: Path, ra: Path, mau_p: Path = MAU_MAC_DINH, n_boot: int = 1000,
+         seed: int = 42, model_version: str | None = None) -> dict:
+    for ten, p in (("gold", gold_p), ("pred", pred_p), ("split", split_p), ("mau", mau_p)):
+        if not Path(p).exists():
+            raise LoiDanhGia(f"Không thấy file {ten}: {p}")
+    if n_boot < 1:
+        raise LoiDanhGia("--n-bootstrap phải từ 1")
+    gold, bo = doc_gold(gold_p)
+    mau, N = doc_mau(mau_p)
+    cids, bo_mau = kiem_ro_ri(gold, mau, doc_split_test(split_p))
+    pred, thong_tin_pred = doc_pred(pred_p)
+
+    du = DuLieu(cids, gold, pred, mau)
+    w = stratum_weights(du.tang, N)
+    mot = np.ones(len(cids))
+    tat_ca = np.arange(len(cids))
+    ci = khoang_tin_cay(du, N, n_boot, seed)
+    chi_so = {"co_trong_so": gan_ci(tinh(du, tat_ca, w), ci["co_trong_so"]),
+              "khong_trong_so": gan_ci(tinh(du, tat_ca, mot), ci["khong_trong_so"])}
+    dong_may, long_may = nham_lan_may_khia_canh(du, w)
+
+    phien_ban = model_version or ", ".join(thong_tin_pred["model_version_trong_file"]) or "không rõ"
+    metadata = {
+        "eval_version": EVAL_VERSION, "model_version": phien_ban, "split_version": SPLIT_VERSION,
+        "ngay_chay": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "nguon": {k: {"file": tuong_doi(Path(p)), "sha256": sha256(Path(p))}
+                  for k, p in (("gold", gold_p), ("pred", pred_p), ("split", split_p), ("mau", mau_p))},
+        "pred": thong_tin_pred,
+        "so_binh_luan": len(cids), "so_video": len(set(du.video)), "so_tang": len(set(du.tang)),
+        "so_cap_thai_do": int(len(du.cap_hang)),
+        "so_binh_luan_khong_co_du_doan": sum(c not in pred for c in cids),
+        "so_binh_luan_du_doan_ngoai_tap_cham": len(set(pred) - set(cids)),
+        "bo_khoi_dap_an": dict(bo + bo_mau),
+        "n_bootstrap": n_boot, "seed": seed, "muc_tin_cay": MUC_TIN_CAY,
+        "nhan_chieu_2": list(NHAN), "thai_do": list(THAI_DO),
+        "cach_cham": {"thai_do": "chỉ cặp (bình luận, nhãn chiều 2) cả đáp án và dự đoán đều có",
+                      "may": "máy của video (trường model của mẫu gộp)",
+                      "trong_so": "N_h từ mẫu gộp, n_h đếm trên bình luận được chấm",
+                      "f1": "2TP/(2TP+FP+FN); None khi không có dương ở cả hai bên"},
     }
+    kq = {"metadata": metadata, "chi_so": chi_so,
+          "nham_lan": {"tong": nham_lan(du, w), "theo_may_khia_canh": long_may}}
 
-
-def danh_gia_toan_dien(
-    dong: list[dict],
-    du_doan: dict[str, np.ndarray],
-    ten_mo_hinh: str,
-    weights: np.ndarray | None = None,
-    so_lan_bootstrap: int = 1000,
-    seed: int = 42,
-    so_mau_loi: int = 30,
-) -> dict:
-    """Chấm một mô hình (hay luật mốc) trên danh sách bản ghi chuẩn `dong`."""
-    dich = ma_hoa_nhan(dong)
-    kc_true = (dich["kc"] > 0.5).astype(np.int32)
-    kc_pred = (du_doan["kc"] > 0.5).astype(np.int32)
-    asp_true = dich["aspect"]
-    asp_pred = kc_sang_khia_canh(kc_pred)
-
-    phu: dict[str, dict] = {}
-    if "lq" in du_doan and du_doan["lq"] is not None:
-        lq_true = dich["lq"]
-        lq_pred = du_doan["lq"].astype(np.int64)
-        idx_dt = RELEVANCE_TO_IDX["dien_thoai"]
-        phu["lien_quan"] = {
-            "accuracy": round(float(np.mean(lq_true == lq_pred)), 4) if len(lq_true) else 0.0,
-            "dien_thoai": prf_co_trong_so((lq_true == idx_dt).astype(int), (lq_pred == idx_dt).astype(int), weights),
-        }
-    if "md" in du_doan and du_doan["md"] is not None:
-        phu["muc_dich_micro"] = prf_co_trong_so(
-            dich["md"], (du_doan["md"] > 0.5).astype(int), None if weights is None else weights[:, None]
-        )
-    if "dd" in du_doan and du_doan["dd"] is not None:
-        phu["da_dung"] = prf_co_trong_so(dich["dd"], (du_doan["dd"] > 0.5).astype(int), weights)
-
-    return {
-        "eval_version": EVAL_VERSION,
-        "ten_mo_hinh": ten_mo_hinh,
-        "so_binh_luan": len(dong),
-        "so_video": len({r["video_id"] for r in dong}),
-        "co_trong_so_tang": weights is not None,
-        "chieu_2": cham_chieu_2(asp_true, asp_pred, weights),
-        "thai_do": cham_thai_do(kc_true, kc_pred, weights),
-        "dau_ra_phu": phu,
-        "ktc95_bootstrap_video": bootstrap_theo_video(
-            kc_true, kc_pred, [r["video_id"] for r in dong], weights=weights, so_lan=so_lan_bootstrap, seed=seed
-        ),
-        "phan_tich_loi": phan_tich_loi(dong, kc_true, kc_pred, so_mau_toi_da=so_mau_loi),
-    }
-
-
-def doc_tap_danh_gia(duong_dan: Path) -> tuple[list[dict], np.ndarray | None]:
-    """Đọc tập đánh giá định dạng `nhan_sach.jsonl` (hoặc mẫu gộp có cột `trong_so`)."""
-    dong: list[dict] = []
-    with open(duong_dan, encoding="utf-8") as f:
-        for line in f:
-            if line.strip():
-                dong.append(json.loads(line))
-    if dong and all(r.get("trong_so") is not None for r in dong):
-        w = np.array([float(r["trong_so"]) for r in dong], dtype=np.float64)
-        return dong, w
-    return dong, None
+    ra = Path(ra)
+    _ghi_chu(ra / "danh_gia.json", json.dumps(kq, ensure_ascii=False, indent=1) + "\n")
+    _ghi_chu(ra / "tom_tat.md", tom_tat_md(kq))
+    ghi_csv(ra / "tom_tat.csv", ("kieu", "nhom", "nhan", "chi_so", "gia_tri", "ci95_duoi", "ci95_tren"),
+            _dong_dai(chi_so))
+    cot_o = ("tp", "fp", "fn", "tn", "tp_trong_so", "fp_trong_so", "fn_trong_so", "tn_trong_so")
+    ghi_csv(ra / "nham_lan_may_khia_canh.csv", ("may", "nhan", "loai") + cot_o, dong_may)
+    return kq
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Chấm điểm các mô hình ABSA và luật mốc (Công việc 7, 8, 9)")
-    p.add_argument("--data", type=Path, required=True, help="file JSONL nhãn đánh giá (val hoặc tập test người gán)")
-    p.add_argument("--model-dirs", nargs="*", type=Path, default=[], help="các thư mục mô hình trong artifacts/absa/")
-    p.add_argument("--kem-luat-moc", action="store_true", help="chấm kèm luật từ khóa rule-v1.1")
-    p.add_argument("--bootstrap", type=int, default=1000, help="số lần bootstrap theo video (mặc định 1000)")
-    p.add_argument("--output", type=Path, default=None, help="file JSON ghi kết quả đầy đủ")
+    p = argparse.ArgumentParser(description="Chấm một bộ dự đoán trên tập test người gán (docs/4-mo-hinh/dac-ta.md mục 5)")
+    p.add_argument("--gold", type=Path, required=True, help="nhan_binh_luan.jsonl hay gold_labels.jsonl (nhãn người)")
+    p.add_argument("--pred", type=Path, required=True, help="aspect_mentions.jsonl, nhan_sach.jsonl, hay CSV kc__")
+    p.add_argument("--split", type=Path, default=SPLIT_MAC_DINH, help="split.json bản split-2.0")
+    p.add_argument("--mau", type=Path, default=MAU_MAC_DINH, help="mau_gop.jsonl (tầng, N_h, máy của video)")
+    p.add_argument("--output", type=Path, required=True, help="thư mục ghi kết quả")
+    p.add_argument("--n-bootstrap", type=int, default=1000)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--model-version", default=None, help="tên phiên bản mô hình ghi vào metadata (mặc định đọc từ file)")
     a = p.parse_args(argv)
-
-    dong, weights = doc_tap_danh_gia(a.data)
-    ket_qua: list[dict] = []
-
-    if a.kem_luat_moc:
-        from src.models.absa.baselines import du_doan_luat_moc
-
-        ket_qua.append(
-            danh_gia_toan_dien(dong, du_doan_luat_moc(dong), "rule-v1.1", weights=weights, so_lan_bootstrap=a.bootstrap)
-        )
-
-    for thu_muc in a.model_dirs:
-        from src.models.absa.train import du_doan_tu_thu_muc
-
-        ten, pred = du_doan_tu_thu_muc(thu_muc, dong)
-        ket_qua.append(
-            danh_gia_toan_dien(dong, pred, ten, weights=weights, so_lan_bootstrap=a.bootstrap)
-        )
-
-    goi = {"eval_version": EVAL_VERSION, "data": str(a.data), "ket_qua": ket_qua}
-    if a.output:
-        a.output.parent.mkdir(parents=True, exist_ok=True)
-        tam = a.output.with_name(a.output.name + ".tam")
-        tam.write_text(json.dumps(goi, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        tam.replace(a.output)
-
-    for kq in ket_qua:
-        c2 = kq["chieu_2"]
-        td = kq["thai_do"]
-        print(
-            f"[{kq['ten_mo_hinh']}] 11-khía-cạnh Micro-F1={c2['micro_11_khia_canh']['f1']:.4f} "
-            f"Macro-F1={c2['macro_f1_11_co_mau']:.4f} | "
-            f"44-(khía cạnh×thái độ) Micro-F1={td['joint_44_khia_canh_thai_do']['f1']:.4f} "
-            f"Macro-F1={td['joint_44_khia_canh_thai_do']['macro_f1_co_mau']:.4f} | "
-            f"Thái độ khi trùng KC Macro-F1={td['macro_f1_thai_do_khi_trung']:.4f}",
-            file=sys.stderr,
-        )
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        kq = chay(a.gold, a.pred, a.split, a.output, a.mau, a.n_bootstrap, a.seed, a.model_version)
+    except (LoiDanhGia, json.JSONDecodeError) as loi:
+        print(f"Không chấm được: {loi}", file=sys.stderr)
+        return 2
+    md, cs = kq["metadata"], kq["chi_so"]["co_trong_so"]
+    print(f"{md['model_version']}: {md['so_binh_luan']} bình luận, {md['so_video']} video | nhãn chiều 2 macro-F1 "
+          f"{_so(cs['khia_canh']['macro_f1']['gia_tri'], cs['khia_canh']['macro_f1']['ci95'])} | thái độ macro-F1 "
+          f"{_so(cs['thai_do']['macro_f1']['gia_tri'], cs['thai_do']['macro_f1']['ci95'])} (có trọng số) → {a.output}")
     return 0
 
 
 if __name__ == "__main__":
-    if hasattr(sys.stderr, "reconfigure"):
-        sys.stderr.reconfigure(encoding="utf-8")
     raise SystemExit(main())

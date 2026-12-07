@@ -1,4 +1,4 @@
-"""Mục đích: Chạy cả tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam) cho cả file bình luận, ghi file đã xử lý và manifest (số dòng, SHA-256, số bình luận mỗi bước đã sửa, thống kê mệnh đề và cờ); cập nhật lần cuối: 2026-11-20.
+"""Mục đích: Chạy cả tầng 2 (làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ tiếng Việt và spam) cho cả file bình luận, ghi file đã xử lý và manifest (số dòng, SHA-256, số bình luận mỗi bước đã sửa, thống kê mệnh đề và cờ); cập nhật lần cuối: 2026-12-03.
 
 Chạy từ gốc repo (vài phút với ~470 nghìn bình luận):
     python -m src.processing.run
@@ -20,30 +20,16 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.io_utils import GOC, sha256, tuong_doi
+
 from . import PIPELINE_VERSION
 from . import clauses as L3
 from . import clean as L1
 from . import flags as L4
 from . import normalize as L2
 
-GOC_REPO = Path(__file__).resolve().parents[2]
-VAO_MAC_DINH = GOC_REPO / "src" / "ingest" / "data" / "raw" / "comments.jsonl"
-RA_MAC_DINH = GOC_REPO / "data" / "processed" / "comments.jsonl"
-
-
-def _tuong_doi(p: Path) -> str:
-    try:
-        return p.resolve().relative_to(GOC_REPO).as_posix()
-    except ValueError:
-        return str(p)
-
-
-def _sha256(p: Path) -> str:
-    h = hashlib.sha256()
-    with open(p, "rb") as f:
-        for khoi in iter(lambda: f.read(1 << 20), b""):
-            h.update(khoi)
-    return h.hexdigest()
+VAO_MAC_DINH = GOC / "src" / "ingest" / "data" / "raw" / "comments.jsonl"
+RA_MAC_DINH = GOC / "data" / "processed" / "comments.jsonl"
 
 
 def xu_ly_ban_ghi(rec: dict, processed_at: str, dem: Counter | None = None, dem_md: Counter | None = None,
@@ -136,12 +122,12 @@ def chay(vao: Path, ra: Path, limit: int | None = None, in_tien_do: bool = True)
         "pipeline_version": PIPELINE_VERSION,
         "processed_at": processed_at,
         "thoi_gian_chay_giay": round(time.time() - t0, 1),
-        "vao": {"file": _tuong_doi(vao), "so_dong": so_dong_vao, "sha256": h_vao.hexdigest()},
-        "ra": {"file": _tuong_doi(ra), "so_dong": so_dong_ra, "sha256": _sha256(ra)},
+        "vao": {"file": tuong_doi(vao), "so_dong": so_dong_vao, "sha256": h_vao.hexdigest()},
+        "ra": {"file": tuong_doi(ra), "so_dong": so_dong_ra, "sha256": sha256(ra)},
         "chi_chay_thu": limit is not None,
         "kieu_dau_thanh": L2.KIEU_DAU,
-        "tu_dien_viet_tat": {"file": _tuong_doi(L2.TU_DIEN_VIET_TAT), "so_muc": len(L2.doc_tu_dien()),
-                             "sha256": _sha256(L2.TU_DIEN_VIET_TAT)},
+        "tu_dien_viet_tat": {"file": tuong_doi(L2.TU_DIEN_VIET_TAT), "so_muc": len(L2.doc_tu_dien()),
+                             "sha256": sha256(L2.TU_DIEN_VIET_TAT)},
         "so_binh_luan_rong": so_rong,
         "so_binh_luan_moi_buoc_sua": dict(sorted(dem.items())),
         "menh_de": {"tong_so": so_menh_de, **dict(sorted(dem_md.items()))},
@@ -154,8 +140,8 @@ def chay(vao: Path, ra: Path, limit: int | None = None, in_tien_do: bool = True)
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Tầng 2: làm sạch, chuẩn hóa, tách mệnh đề, gắn cờ (docs/2-tien-xu-ly/dac-ta.md)")
-    p.add_argument("--input", type=Path, default=VAO_MAC_DINH, help=f"file raw (mặc định {_tuong_doi(VAO_MAC_DINH)})")
-    p.add_argument("--output", type=Path, default=RA_MAC_DINH, help=f"file ra (mặc định {_tuong_doi(RA_MAC_DINH)})")
+    p.add_argument("--input", type=Path, default=VAO_MAC_DINH, help=f"file raw (mặc định {tuong_doi(VAO_MAC_DINH)})")
+    p.add_argument("--output", type=Path, default=RA_MAC_DINH, help=f"file ra (mặc định {tuong_doi(RA_MAC_DINH)})")
     p.add_argument("--limit", type=int, default=None, help="chỉ xử lý N bình luận đầu, để chạy thử")
     a = p.parse_args(argv)
     if not a.input.exists():
